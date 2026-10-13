@@ -21,7 +21,7 @@ At most three follow-up workers run concurrently. Each has an isolated worktree.
 
 Start 010 for app-unit-test infrastructure and 001 for the known core failures. Once 010's infrastructure commit passes its focused Mac gate and its opposite-family reviewer approves, later model tasks can use the new target. Coordinate 007's design contract with 005 before its implementation. Review every change with the paired opposite-family seat, and integrate serially. A review is read-only; revisions return to the original executor. Recheck the exact final commit before merge.
 
-The earlier Linux/iOS workflow commit `e789287` is locally recorded. Task 005 reviews that Sol-authored work before it is published. The Feather IPA 1.0 build 1 was published and verified separately; these follow-ups do not overwrite that version.
+The earlier Linux/iOS workflow commit `9423e08` is locally recorded. Task 005 reviews that Sol-authored work before it is published. The Feather IPA 1.0 build 1 was published and verified separately; these follow-ups do not overwrite that version.
 
 ## Scope decisions preserved
 

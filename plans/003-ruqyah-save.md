@@ -1,6 +1,6 @@
 # Preserve ruqyah completion and counters through storage failures
 
-Planned at `e789287` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
+Planned at `9423e08` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
 Executor: Claude Opus 5.5 xhigh on Jupiter. Independent final reviewer: task 008, from the other model family.
 Dependencies: 010 app-unit-test target.
 

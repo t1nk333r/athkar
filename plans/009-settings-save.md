@@ -1,6 +1,6 @@
 # Keep reading settings consistent when SQLite rejects a change
 
-Planned at `e789287` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
+Planned at `9423e08` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
 Executor: GPT-6.1 Sol xhigh on Luna. Independent final reviewer: task 004, from the other model family.
 Dependencies: 010 app-unit-test target.
 

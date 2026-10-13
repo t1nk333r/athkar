@@ -1,6 +1,6 @@
 # Add the planned quick card index to native decks
 
-Planned at `e789287` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
+Planned at `9423e08` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
 Executor: Claude Opus 5.5 xhigh on Mars. Independent final reviewer: task 010, from the other model family.
 Dependencies: 010 testing target; design packet review by task 005.
 

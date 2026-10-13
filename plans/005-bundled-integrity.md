@@ -1,6 +1,6 @@
 # Reject inconsistent bundled content in Release builds
 
-Planned at `e789287` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
+Planned at `9423e08` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
 Executor: Claude Opus 5.5 xhigh on Jupiter. Independent final reviewer: task 001, from the other model family.
 Dependencies: 010 app-unit-test target.
 
@@ -20,7 +20,7 @@ Do not edit religious text, content pack versions, PWA behavior, golden fixtures
 
 ## Steps
 
-Separate validation from recording while keeping bundled resources and their pack versions unchanged. Add tests with a temporary resource directory and in-memory database. Exercise a changed byte, incorrect digest, missing pack, duplicate IDs and invalid noteIndex. Ensure zero partial content_installs writes on refusal. Review the earlier ios-linux workflow commit e789287 independently before it is published and return a verdict to the coordinator.
+Separate validation from recording while keeping bundled resources and their pack versions unchanged. Add tests with a temporary resource directory and in-memory database. Exercise a changed byte, incorrect digest, missing pack, duplicate IDs and invalid noteIndex. Ensure zero partial content_installs writes on refusal. Review the earlier ios-linux workflow commit 9423e08 independently before it is published and return a verdict to the coordinator.
 
 Before editing, read AGENTS.md, NATIVE_APP_PLAN.md and the relevant existing tests. Compare the scoped files against the planned commit. If scope must expand, report the exact reason to the coordinator before editing overlapping files. Use the smallest necessary seams; avoid broad refactors and dependencies.
 

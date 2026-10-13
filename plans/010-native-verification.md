@@ -1,6 +1,6 @@
 # Make native model tests runnable from Linux through the Mac lane
 
-Planned at `e789287` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
+Planned at `9423e08` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
 Executor: GPT-6.1 Sol xhigh on Luna. Independent final reviewer: task 005, from the other model family.
 Dependencies: None; full green suite depends on task 001.
 
