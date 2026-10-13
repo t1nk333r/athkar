@@ -20,6 +20,12 @@ publisher-identity details.
 
 ## Agent skills
 
+### iOS tests and sideload builds
+
+Before testing native iOS code, building an IPA, or deciding Linux blocks verification, read
+[`docs/agents/ios-linux.md`](docs/agents/ios-linux.md). It covers Linux core tests, the shared Mac
+over SSH, isolated workspaces, the simulator lane lock, and Feather publishing.
+
 ### Issue tracker
 
 Issues live in GitHub Issues for `t1nk333r/athkar`, driven through the `gh` CLI. See `docs/agents/issue-tracker.md`.

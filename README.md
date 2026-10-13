@@ -4,6 +4,11 @@ A mobile-first Arabic PWA for morning and evening adhkar.
 
 **Live app:** https://t1nk333r.github.io/athkar/
 
+## Native iOS testing and builds
+
+[Test from Linux and build an IPA for Feather](docs/agents/ios-linux.md). Run AthkarCore tests
+directly on Linux and drive simulator tests and device builds on the shared Mac over SSH.
+
 ## Planning
 
 - [Native app plan: Swift first, Kotlin later](NATIVE_APP_PLAN.md). This is the current stack and sequencing decision.
