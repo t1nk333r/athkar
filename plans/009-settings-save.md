@@ -1,0 +1,42 @@
+# Keep reading settings consistent when SQLite rejects a change
+
+Planned at `e789287` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
+Executor: GPT-6.1 Sol xhigh on Luna. Independent final reviewer: task 004, from the other model family.
+Dependencies: 010 app-unit-test target.
+
+## Current state
+
+SettingsModel's theme/textSize/lineSpacing/haptics/homePrayerRow didSet observers call write(), which reports errors but retains the changed value. setLongOrder changes memory before write and AppModel always reorders cards. markLongOrderPromptAnswered also marks memory answered on a failed write.
+
+## Goal
+
+The visible setting and long-order deck behavior always reflect the last committed value. Failed changes report one error, revert safely without recursive writes, and allow a later successful change. The one-time prompt is considered answered only after successful persistence.
+
+## Scope
+
+ios/Athkar/App/AppModel.swift SettingsModel and long-order methods only; new ios/AthkarTests/SettingsPersistenceTests.swift.
+
+Do not edit religious text, content pack versions, PWA behavior, golden fixtures, Apple identity/authentication, or features gated after Slice 4. This task fixes existing implementation or its approved deck workflow. No App Store Connect, TestFlight, bundle ID reservation, authentication migration or new fleet credentials.
+
+## Steps
+
+Use real SQLite with a controlled failure to test each setting family. Make writes return success or use candidate commit setters while preserving SwiftUI bindings. Prevent observer recursion on rollback. Apply deck reordering only after long-order save succeeds. Decide and test the two-write prompt response ordering so a partial failure has a recoverable meaning without schema changes.
+
+Before editing, read AGENTS.md, NATIVE_APP_PLAN.md and the relevant existing tests. Compare the scoped files against the planned commit. If scope must expand, report the exact reason to the coordinator before editing overlapping files. Use the smallest necessary seams; avoid broad refactors and dependencies.
+
+## Verification
+
+tools/ios-mac-run.sh test AthkarTests/SettingsPersistenceTests; settings/long-order cases in existing DeckUITests and DeckRegressionUITests. Existing successful settings reload behavior must pass.
+
+Run `git diff --check`. Content checks are `node tools/content-validate.mjs` and `node tools/content-export-pwa.mjs --check --ruqyah /home/t1nk33r/Projects/ruqyah-al-qareen/content.js` on Luna. Workers lacking the sibling checkout must state that and let the coordinator run the check. Core tests use Swift 6.4 and a unique scratch directory with at most four jobs. App tests run on the Mac only when the coordinator grants its shared lane; remote workers return source bundles for coordinator execution and never receive credentials.
+
+## Delivery
+
+Use the assigned isolated worktree and branch. Commit source and tests after verification. Return a git bundle plus structured result with commit SHA, changed files, exact checks/results, skipped checks, owned processes and released locks. Do not push/merge, change main, remove worktrees or settle your own thread. The coordinator integrates serially after independent review. Do not update PROJECT_MAP.md or other tasks' plan files; coordinator owns those.
+
+Stop and report if the selected model differs from the assigned family/effort, the predecessor gate is not released, a needed lane is busy, an out-of-scope product decision is required, or a shared resource has another owner. Never kill processes by name, stop shared daemons, shut down all simulators or remove another owner's lock. Preserve Eris on CPA and do not launch workers there or on Terra. Only stop PIDs/process groups started for this task.
+
+## Done criteria
+
+The stated goal is covered by meaningful regressions; relevant existing tests pass; no unintended product/content changes; all source committed in the assigned worktree; verification evidence matches the commit; no owned tests/dev servers/lane locks remain running. Final completion additionally requires the opposite-family review and serial merge by the coordinator.
+
