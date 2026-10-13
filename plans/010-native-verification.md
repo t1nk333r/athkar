@@ -14,13 +14,13 @@ Add an AthkarTests unit target with @testable access to the app and a working sc
 
 ## Scope
 
-ios/project.yml; new ios/AthkarTests/NativeTestSupport.swift and TestInfrastructureTests.swift; tools/test-native-core.sh; tools/ios-mac-run.sh small testing-only additions; docs/agents/ios-linux.md; README testing section.
+ios/project.yml; new ios/AthkarTests/NativeTestSupport.swift and TestInfrastructureTests.swift; AppModel.swift existing database/content initializer access level only; tools/test-native-core.sh; tools/ios-mac-run.sh small testing-only additions; docs/agents/ios-linux.md; README testing section.
 
 Do not edit religious text, content pack versions, PWA behavior, golden fixtures, Apple identity/authentication, or features gated after Slice 4. This task fixes existing implementation or its approved deck workflow. No App Store Connect, TestFlight, bundle ID reservation, authentication migration or new fleet credentials.
 
 ## Steps
 
-Inspect the project and existing test hooks first. Add unit target and a meaningful infrastructure smoke test loading the actual bundled content into an isolated in-memory database. Keep product entry point unchanged; do not refactor others' model sources. Add Linux wrapper selecting installed Swift without installing packages or assuming HOME is a scratch variable. Runner supports --filter arguments and at most four jobs, with per-worktree scratch. Document app-unit-test and core commands, expected Swift Testing output, and baseline four history failures until task001 lands. Return the infrastructure commit first so other workers can rebase and add tests. Validate Mac runner fail-closed lock/simulator constraints and make only necessary corrections.
+Inspect the project and existing test hooks first. Add an XCTest app-unit-test target and a meaningful infrastructure smoke test loading the actual bundled content into an isolated in-memory database. Make the existing AppModel(database:content:today:) initializer internal for @testable use if needed; keep the product entry point unchanged and do not refactor other model sources. Add Linux wrapper selecting installed Swift without installing packages or assuming HOME is a scratch variable. Runner supports --filter arguments and at most four jobs, with per-worktree scratch. Document app-unit-test and core commands, expected Swift Testing output, and baseline four history failures until task001 lands. Return the infrastructure commit first so other workers can rebase and add tests. Validate Mac runner fail-closed lock/simulator constraints and make only necessary corrections.
 
 Before editing, read AGENTS.md, NATIVE_APP_PLAN.md and the relevant existing tests. Compare the scoped files against the planned commit. If scope must expand, report the exact reason to the coordinator before editing overlapping files. Use the smallest necessary seams; avoid broad refactors and dependencies.
 

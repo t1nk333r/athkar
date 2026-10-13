@@ -14,13 +14,13 @@ The visible setting and long-order deck behavior always reflect the last committ
 
 ## Scope
 
-ios/Athkar/App/AppModel.swift SettingsModel and long-order methods only; new ios/AthkarTests/SettingsPersistenceTests.swift.
+ios/Athkar/App/AppModel.swift SettingsModel and long-order methods only; ios/AthkarCore/Sources/AthkarCore/Storage/SettingsStorage.swift a narrow atomic long-order-decision method if needed; new ios/AthkarTests/SettingsPersistenceTests.swift and focused Settings storage regressions.
 
 Do not edit religious text, content pack versions, PWA behavior, golden fixtures, Apple identity/authentication, or features gated after Slice 4. This task fixes existing implementation or its approved deck workflow. No App Store Connect, TestFlight, bundle ID reservation, authentication migration or new fleet credentials.
 
 ## Steps
 
-Use real SQLite with a controlled failure to test each setting family. Make writes return success or use candidate commit setters while preserving SwiftUI bindings. Prevent observer recursion on rollback. Apply deck reordering only after long-order save succeeds. Decide and test the two-write prompt response ordering so a partial failure has a recoverable meaning without schema changes.
+Use real SQLite with a controlled failure to test each setting family. Make writes return success or use candidate commit setters while preserving SwiftUI bindings. Prevent observer recursion on rollback. Apply deck reordering only after long-order save succeeds. Save the two prompt-response settings atomically, using a narrow repository method if necessary, without schema changes. A failed prompt decision must leave both persisted values and the deck ordering unchanged.
 
 Before editing, read AGENTS.md, NATIVE_APP_PLAN.md and the relevant existing tests. Compare the scoped files against the planned commit. If scope must expand, report the exact reason to the coordinator before editing overlapping files. Use the smallest necessary seams; avoid broad refactors and dependencies.
 
