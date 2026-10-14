@@ -1,179 +1,192 @@
-# iOS tests and Feather builds from Linux
+# Native verification from Linux
 
-Adapted from session `c6aafac4-6d5b-4c8d-914f-de3bbec462d1` and Hikaya's
-`scripts/ios-detached.sh` and `scripts/ci-ios.sh`. That session's Jenkins iOS
-tests ran on the Mac agent `terra`. Athkar uses the same shared Mac lock.
+All new iOS checks run on Linux under the current user instruction and
+`/home/t1nk33r/.agents/AGENTS.md`. The coordinator owns the native execution queue.
+Source work and light shell checks may proceed before a native grant. Return a
+`linux-request.json` with the exact head, commands, selectors and required gates;
+do not start a native run without that turn's grant.
 
-| Check | Execution host | Evidence |
+| Check | Tool and host | Evidence |
 | --- | --- | --- |
-| AthkarCore rules, storage, content, backups and prayer calculations | Linux, native Swift | `swift test` exit status and Swift Testing summary |
-| SwiftUI app and UI tests | Mac, driven from Linux over SSH | `xcodebuild test`, `.xcresult`, exit status |
-| Device IPA for sideloading | Mac, driven from Linux over SSH | Release build, signature verification, IPA size and SHA-256 |
-| Notification delivery after termination or reboot | Physical iPhone | Device test log |
+| AthkarCore rules, SQLite storage, content, backups and prayer calculations | Installed Linux Swift, Luna | Nonempty Swift Testing summary and exit status |
+| Portable app deck models, bundled content and production database writes | Installed Linux Swift and real swift-crypto, Luna | Executed production-source XCTest method identifiers, count and exit status |
+| All app sources and optional app-unit test compilation | Existing Linux Darwin SDK, Luna | Compiler and packaging outcomes, zero executed tests |
+| AppModel integration, UI, accessibility, location, heading, haptics and notification delivery | An authorized iOS device route orchestrated from Linux | Exact device, test identifiers and runtime result |
 
-Hikaya also has an xtool/SwiftBuild cross-compilation check on Linux. Its adapter
-has not been ported to Athkar. A cross-compiled test bundle does not execute iOS
-tests on Linux; use the remote Mac for app verification.
+Linux XCTest covers the production files selected by `ios/Package.swift`. It
+does not import CoreLocation, UserNotifications or SwiftUI. AppModel's iOS
+dependencies therefore remain outside that portable target. A compiled Darwin
+XCTest bundle cannot execute as Linux XCTest. Keep its compilation result
+separate from tests that actually ran.
 
-## Run core tests locally
+## Installed tools
 
-From the repo root on this workstation:
+On Luna, inspected on 2026-10-14:
 
-```bash
-export PATH="$HOME/.local/share/swift-6.4.0/usr/bin:$PATH"
-swift --version
-swift test --package-path ios/AthkarCore \
-  --scratch-path "$HOME/.cache/athkar-swift-core" --jobs 4
-```
-
-An installed Swift 6 toolchain on another host can run the same command. Keep the
-whole repository available because the tests read `spec/`, `content/` and `data/`
-relative to their source files. Build output stays outside the checkout.
-
-The tests use Swift Testing. The earlier XCTest message saying "Executed 0 tests"
-is not the suite result. Read the final Swift Testing summary and process status.
-Use `--filter` for a focused run; retain the full-suite result when reporting coverage.
-
-## Connect and copy the current source
-
-Verified on 2026-10-13: `tinker@terra`, identity `~/.ssh/omp-terra`, Xcode 27.0,
-XcodeGen 2.46.0 and the iOS 26.5 simulator runtime. The key stays outside the repo.
-Pass the identity explicitly because a bare SSH invocation may choose the wrong key.
+- `/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift` reports Swift 6.4,
+  `swift-6.4-RELEASE`, target `x86_64-unknown-linux-gnu`.
+- `/home/t1nk33r/.local/bin/xtool` reports commit
+  `f0a1f90efdbb0dc023e276ff529da92618da7a87`. Its app build route takes a SwiftPM
+  project and exposes no job-count argument. The bounded repository adapter uses
+  SwiftPM directly instead.
+- The existing `~/.swiftpm/swift-sdks/darwin.artifactbundle` contains iOS 27.0 SDKs,
+  toolset metadata and Apple XCTest frameworks. Implicit `swift sdk list` found
+  no SDKs during inventory. Explicit selection works:
 
 ```bash
-set -euo pipefail
-export ATHKAR_MAC=tinker@terra
-export ATHKAR_MAC_KEY="$HOME/.ssh/omp-terra"
-athkar_ssh() {
-  ssh -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes \
-    -o IdentityAgent=none -i "$ATHKAR_MAC_KEY" "$ATHKAR_MAC" "$@"
-}
-athkar_ssh /bin/bash -s <<'REMOTE'
-set -e
-xcodebuild -version
-/opt/homebrew/bin/xcodegen --version
-xcrun simctl list runtimes
-REMOTE
-
-athkar_remote=$(athkar_ssh 'mktemp -d /tmp/athkar-ios.XXXXXX')
-[[ $athkar_remote =~ ^/tmp/athkar-ios\.[A-Za-z0-9]+$ ]]
-rsync -az --exclude=.git/ --exclude=.build/ --exclude=DerivedData/ \
-  --exclude='*.xcresult/' \
-  -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none -i $ATHKAR_MAC_KEY" \
-  ./ "$ATHKAR_MAC:$athkar_remote/repo/"
+/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift sdk list \
+  --swift-sdks-path /home/t1nk33r/.swiftpm/swift-sdks
+# darwin
 ```
 
-Use a new snapshot for each source revision. This copies uncommitted edits too.
-It preserves the resource and fixture paths without changing another checkout.
-Keep `athkar_remote` for polling and downloading that run's results.
+The SDK adapter always supplies this directory explicitly. Set
+`ATHKAR_SWIFT_SDKS_PATH` if the same existing bundle lives elsewhere. It does not
+install SDKs or modify their metadata. SDK discovery is not compiler verification.
+Mars and Jupiter lack Swift/xtool; send their committed source bundles to the
+coordinator. Do not provision hosts or use Terra for new checks.
 
-## Run simulator tests
+The portable package pins official `apple/swift-crypto` 5.0.1. Its manifest
+requires Swift 6.2, which Luna's Swift 6.4 satisfies. BundledContent uses CryptoKit
+on Apple platforms and Crypto on Linux, with the same SHA-256 operation. The
+first granted portable run resolves dependencies inside its source snapshot and
+retains `repo/ios/Package.resolved`. Return that file for a signed-off source
+revision and rerun the committed head. Subsequent runs use the lockfile with
+`--force-resolved-versions`. Do not report an unresolved first run as the final
+reproducible dependency gate.
 
-The runner creates or reuses its dedicated `Athkar-Agent` iPhone 16 Pro simulator.
-`ATHKAR_SIMULATOR` may select another unique `Athkar-*` name. It selects the device
-by UDID and disables parallel test clones. Existing personal and Hikaya simulators
-retain their data.
+## Queue ownership and isolated output
 
-Start a launch smoke test, detached so an SSH interruption does not stop Xcode:
+The runners acquire `/tmp/hikaya-build-suite.lock` first, then
+`/tmp/athkar-build-suite.lock`, using nonblocking exclusive flock. A busy lane
+returns exit 3. If the project lane is busy, the runner immediately releases the
+shared lane. It never waits while holding only one lock and never removes a
+shared lock file. Existing lock files are not evidence that a lane is free.
+`ATHKAR_SHARED_BUILD_LOCK` may select an absolute shared-lane path for a separately
+coordinated host or harmless fixture. Luna's native grants use the default above.
+
+The runners select `ATHKAR_SWIFT`, Swift on PATH, or the installed Swift 6.4 path.
+They accept only one or two build jobs and disable test parallelism. They archive
+the exact clean Git HEAD into a fresh directory outside the checkout. Tests retain
+the whole repository because core fixtures and portable content use repository
+paths. Scratch, dependency caches, test bundles and logs belong to that run.
+
+After the coordinator grants the selected check, run from the checkout:
 
 ```bash
-athkar_ssh /bin/bash -s <<REMOTE
-nohup env ATHKAR_RESULTS='$athkar_remote/results' \
-  /bin/bash '$athkar_remote/repo/tools/ios-mac-run.sh' test AthkarUITests/LaunchTests \
-  > '$athkar_remote/test.log' 2>&1 < /dev/null &
-echo \$!
-REMOTE
-athkar_ssh "tail -30 '$athkar_remote/test.log'"
-athkar_ssh "cat '$athkar_remote/results/test.done'"
+ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift \
+  tools/test-native-core.sh --jobs 2 --filter 'Storage|BackupContentTests'
+
+ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift \
+  tools/test-native-models.sh --jobs 2 --filter PortableModelTests
+
+ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift \
+  tools/test-native-models.sh --jobs 2 -c release --filter PortableModelTests
 ```
 
-The `.done` file appears only when the runner exits and contains its exit code.
-Zero means the selected tests passed. A missing marker means completion is still
-unknown; inspect the log and process before retrying. A fresh snapshot with `test`
-and no identifier runs all `AthkarUITests`; a class or method identifier focuses
-the run. `AthkarCoreTests` are run separately with `swift test`, not by this scheme.
+Omit `--filter` for the full selected suite. The full core suite follows Task
+001's integrated history fix. `--results /absolute/new-directory` selects a fresh
+output directory with an existing parent. Otherwise the runner creates a unique
+directory under `$XDG_CACHE_HOME/athkar-native-checks` or
+`$HOME/.cache/athkar-native-checks`. It prints the output path and retains:
 
-`tools/ios-mac-run.sh` acquires `/tmp/mangasync-ios-lane.lock` before project
-generation or testing. Hikaya's Jenkins and manual runs use that same lock.
-A busy lane returns code 3 and prints its owner. Retry after the owner finishes.
-For a suspected stalled owner, inspect its PID and log and coordinate with its
-operator before removing anything. The runner releases only its own lock on exit.
+- `resource.log`, with host, source head, lane paths, ownership, process/group IDs
+  and terminal/release state.
+- `toolchain.log`, `command.log`, `check.log` and `exit-status`.
+- `repo/`, the source snapshot, and private `scratch/`, caches and test data.
 
-Copy the log and `.xcresult` to a local evidence directory with rsync after completion.
-Report the test selection, simulator, toolchain and exit status; a launch smoke test
-does not establish that the full UI suite or physical-device matrix passed.
+Count the final Swift Testing result for core coverage. An earlier XCTest
+"Executed 0 tests" line is not the Swift Testing count. For portable coverage,
+record the actual `PortableModelTests` XCTest method names and count. The runners
+fail a zero-test selection even if Swift exits successfully.
+Release test runs explicitly pass `-Xswiftc -enable-testing` so XCTest can import
+the actual production module with `@testable`.
 
-## Build a sideload IPA
+### Caller-held lanes
 
-After the test run completes, start the device build using the same snapshot:
+A coordinator that already owns both locks can pass their inherited descriptors.
+The wrapper verifies each descriptor's exact lane path and exclusive flock in
+`/proc`. An environment claim alone is insufficient. For example, inside the
+coordinator's granted turn:
 
 ```bash
-athkar_ssh /bin/bash -s <<REMOTE
-nohup env ATHKAR_RESULTS='$athkar_remote/results' \
-  /bin/bash '$athkar_remote/repo/tools/ios-mac-run.sh' ipa \
-  > '$athkar_remote/ipa.log' 2>&1 < /dev/null &
-echo \$!
-REMOTE
-athkar_ssh "tail -30 '$athkar_remote/ipa.log'"
-athkar_ssh "cat '$athkar_remote/results/ipa.done'"
-mkdir -p "$HOME/Projects/athkar-builds"
-rsync -az -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none -i $ATHKAR_MAC_KEY" \
-  "$ATHKAR_MAC:$athkar_remote/results/*.ipa" "$HOME/Projects/athkar-builds/"
+(
+  exec 8>>/tmp/hikaya-build-suite.lock
+  flock -n 8 || exit 3
+  exec 9>>/tmp/athkar-build-suite.lock
+  if ! flock -n 9; then
+    exec 8>&-
+    exit 3
+  fi
+  tools/test-native-core.sh --caller-held-locks 8 9 --jobs 2 --filter Storage
+)
 ```
 
-The runner builds Release for `iphoneos` with signing disabled, then signs the
-bundle ad hoc with no certificate or device-bound provisioning profile. Feather
-or the installing client re-signs it. It verifies the signature before packaging
-`Payload/Athkar.app`, and prints the IPA's SHA-256. No Apple sign-in is needed.
+The wrapper does not unlock the caller's file descriptions. The coordinator
+releases them after the wrapper's terminal return. For runner-owned lanes,
+cleanup waits for the owned Linux subreaper to reap the whole process tree before
+closing lock descriptors or writing the completion marker. The subreaper adopts
+orphaned children, including descendants that start separate sessions. TERM/INT
+cleanup signals only those owned processes, allows five seconds for termination,
+then kills resistant owned descendants and waits for their actual exit.
+Never stop shared daemons,
+historical jobs or processes belonging to another owner.
 
-Version fields currently live in `ios/Athkar/Info.plist`. Before a later publish,
-check Feather's catalogue and increment the version and build for new bytes.
-Retain `local.dev.athkar` for this sideload app until the owner decides its product
-identity. Sideload publishing does not create an App Store Connect record or reserve
-a product bundle ID. The App Store publisher gate in `NATIVE_APP_PLAN.md` still applies.
+## Compile against the existing iOS SDK
 
-## Publish when the owner requests Feather delivery
-
-The source is `https://feather.aloqaili.xyz/source.json`. The upload route is
-`POST /api/publish`, with multipart field `file`; the server reads identity and
-version from the IPA. The API token is in `~/.config/feather/token`, mode 0600.
-Supply it through curl's stdin configuration so it stays out of command arguments.
+Request a separate SDK turn before running either command:
 
 ```bash
-athkar_ipa="$HOME/Projects/athkar-builds/Athkar-1.0+1.ipa"
-python3 -c 'from pathlib import Path; token=(Path.home()/".config/feather/token").read_text().strip(); print("header = \"Authorization: Bearer " + token + "\"")' | \
-  curl --config - --fail-with-body --silent --show-error \
-    -F "file=@$athkar_ipa" -F 'name=بكرة وأصيلا' -F 'developerName=t1nk33r' \
-    https://feather.aloqaili.xyz/api/publish
-sha256sum "$athkar_ipa"
+ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift \
+  tools/ios-linux-compile.sh --jobs 2
+
+ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift \
+  tools/ios-linux-compile.sh --jobs 2 --build-tests
 ```
 
-Require `success: true` in the receipt. `added: false` is an existing version and
-does not replace its bytes. Verify the catalogue's bundle ID, version, build and
-size, then download its `downloadURL` and compare SHA-256 with the local IPA.
-Report the download URL and verification limits with the delivery.
+The adapter stages the exact shipped manifest, adhkar/ruqyah packs, both fonts
+and city list in its isolated snapshot. SDK mode selects every actual app source
+and the real assets. SwiftPM uses `--build-system swiftbuild`,
+`--swift-sdks-path`, `--swift-sdk arm64-apple-ios` and at most two jobs. The
+optional test build adds the SDK's actual XCTest framework search path.
 
-## Baseline verification
+This adapter does not execute iOS tests, compile asset catalogues with actool,
+sign an app, package an installable IPA or install anything. Report the exact
+compiler outcome, each failed build/packaging step and the retained log. A
+successful source compilation leaves packaging and device gates open. The
+adapter's first compiler run is pending; these commands describe the requested
+route, not a passed SDK check. Hikaya's inert CI candidate is not an approved
+route. Leave live CI and historical remote jobs unchanged.
 
-On 2026-10-13, before any app changes, the Linux core build succeeded and Swift
-Testing ran 108 tests in 23 suites. Four fixture cases failed in
-`SessionsFixtureTests.loadState` and `rollStateToDate`. History normalization and
-retention differ, including a 31-day window in the fixtures versus seven entries
-in the native session rules. This is existing PWA/native divergence, not a Linux
-build failure. Keep it visible in build reports.
-Content validation and the PWA export checks passed, using the ruqyah checkout at
-`~/Projects/ruqyah-al-qareen/content.js` on this workstation.
+## Required runtime cases and historical results
 
-The dedicated `Athkar-Agent` simulator passed
-`AthkarUITests/LaunchTests.testLaunchShowsPrayerRow` with one test and zero failures.
-The Release device build and signature verification passed. Feather published
-`local.dev.athkar` version `1.0`, build `1`, with 4,513,557 bytes at
-`https://feather.aloqaili.xyz/ipas/local.dev.athkar/1.0.ipa`. Its downloaded SHA-256
-matched the local IPA:
+Without an authorized iOS device result, these app-unit cases remain required
+unrun:
 
-```text
-4ca66bbe9a61ec0d5c2be28e148517fadccb483ee1571478d4fe29ad7ada79bd
-```
+- `TestInfrastructureTests.testBundledPacksRecordActualChecksumsAndVersions`
+- `TestInfrastructureTests.testAppModelBuildsDecksFromBundledContent`
+- `TestInfrastructureTests.testInMemoryModelsPersistWithoutSharingDatabaseState`
+- `AthkarUITests/LaunchTests.testLaunchShowsPrayerRow`
 
-Local artifacts and evidence are under `~/Projects/athkar-builds/`. This record
-covers the launch smoke test and sideload package, not full UI or physical-device testing.
+Keep any task's UI, accessibility, sensor, notification, allocation and device
+acceptance criteria open as well. A remaining required runtime gate means
+`BLOCKED`, even when committed source is ready for paired review. The coordinator
+integrates reviewed source serially; workers do not merge or settle themselves.
+
+`tools/ios-mac-run.sh` is retired from current verification. Its historical
+signal cleanup does not provide the required process-tree and marker lifetime.
+Leave existing historical jobs and their running copies untouched. Do not use
+the runner for new checks or request Mac keys, wake-up or provisioning. Preserve the
+user's physical-device data and the existing signing/publisher identity.
+
+XcodeGen generates `ios/Athkar/Info.plist`. Declare future version/build bumps in
+`ios/project.yml` under `targets.Athkar.info.properties`, using
+`CFBundleShortVersionString` and `CFBundleVersion`. Their current values remain
+`1.0` and `1`, matching the published version.
+
+Historical evidence from 2026-10-13 predates this infrastructure: Linux Swift
+Testing ran 108 tests in 23 suites, with four session history-fixture failures.
+Task 001 owns that divergence. The historical Mac simulator passed the single
+LaunchTests case, and Feather published `local.dev.athkar` version 1.0, build 1,
+with 4,513,557 bytes. Its downloaded SHA-256 matched
+`4ca66bbe9a61ec0d5c2be28e148517fadccb483ee1571478d4fe29ad7ada79bd`.
+Those records do not verify the current source head or the new tests.
