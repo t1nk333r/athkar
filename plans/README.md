@@ -1,25 +1,25 @@
 # Athkar follow-up work
 
-The user requested ten Athkar follow-up threads, five on Opus 5.5 xhigh and five on Sol 6.1 xhigh, monitored through review and merge. Worker dispatch waits for NAS Player thread `a544d6dd-c20a-404f-98ca-371e5dfa253d`, then Hikaya thread `c6aafac4-6d5b-4c8d-914f-de3bbec462d1`, including their descendants and shared-resource owners. A stopped/error projection is not completion.
+The user requested ten Athkar follow-up threads, five on Opus 5.5 xhigh and five on Sol 6.1 xhigh, monitored through review and merge. The explicit START on 2026-10-14 supersedes the earlier wait for Hikaya settlement. Athkar has no source, review, CI-migration, proxy-repair or acceptance dependency on NAS or Hikaya. Each coordinator retains its own unfinished work and rechecks shared resources before use.
 
-At most three follow-up workers run concurrently. Each has an isolated worktree. Terra provides one serialized Mac build/test lane under `/tmp/mangasync-ios-lane.lock`; it does not host a worker. No workers run on Eris. CPU jobs are bounded to four, and scratch directories are separate. Mac tests are requested through the coordinator, without credential copying. Only the coordinator merges and settles threads.
+At most three workers run concurrently in isolated worktrees. New checks run on Linux. Luna owns the installed Swift/iOS SDK lane under `/tmp/hikaya-build-suite.lock` then `/tmp/athkar-build-suite.lock`, acquired nonblocking, with at most two jobs and separate scratch directories. The coordinator grants native execution, integrates reviewed heads and settles threads after required checks and cleanup. Historical Mac work retains its owner and is not replayed.
 
 | Task | Work | Executor | Host | Reviewer | Status |
 | --- | --- | --- | --- | --- | --- |
-| [001](001-session-history.md) | Restore native session history parity | Sol xhigh | Luna | 002 | QUEUED |
-| [002](002-adhkar-save.md) | Commit adhkar UI state only after a successful save | Opus xhigh | Mars | 006 | QUEUED |
-| [003](003-ruqyah-save.md) | Preserve ruqyah completion and counters through storage failures | Opus xhigh | Jupiter | 008 | QUEUED |
-| [004](004-reminder-races.md) | Serialize reminder replans so obsolete requests cannot return | Opus xhigh | Mars | 009 | QUEUED |
-| [005](005-bundled-integrity.md) | Reject inconsistent bundled content in Release builds | Opus xhigh | Jupiter | 001 | QUEUED |
-| [006](006-location-wait.md) | Bound one-shot location waits and reject invalid fixes | Sol xhigh | Luna | 003 | QUEUED |
-| [007](007-card-index.md) | Add the planned quick card index to native decks | Opus xhigh | Mars | 010 | QUEUED |
-| [008](008-compass-validity.md) | Stop reporting Qibla alignment from invalid or stale headings | Sol xhigh | Jupiter | 007 | QUEUED |
-| [009](009-settings-save.md) | Keep reading settings consistent when SQLite rejects a change | Sol xhigh | Luna | 004 | QUEUED |
-| [010](010-native-verification.md) | Make native model tests runnable from Linux through the Mac lane | Sol xhigh | Luna | 005 | QUEUED |
+| [001](001-session-history.md) | Restore native session history parity | Sol xhigh | Luna | 002 | RELEASED |
+| [002](002-adhkar-save.md) | Commit adhkar UI state only after a successful save | Opus xhigh | Mars | 006 | RELEASED |
+| [003](003-ruqyah-save.md) | Preserve ruqyah completion and counters through storage failures | Opus xhigh | Jupiter | 008 | RELEASED |
+| [004](004-reminder-races.md) | Serialize reminder replans so obsolete requests cannot return | Opus xhigh | Mars | 009 | RELEASED |
+| [005](005-bundled-integrity.md) | Reject inconsistent bundled content in Release builds | Opus xhigh | Jupiter | 001 | RELEASED |
+| [006](006-location-wait.md) | Bound one-shot location waits and reject invalid fixes | Sol xhigh | Luna | 003 | RELEASED |
+| [007](007-card-index.md) | Add the planned quick card index to native decks | Opus xhigh | Mars | 010 | RELEASED |
+| [008](008-compass-validity.md) | Stop reporting Qibla alignment from invalid or stale headings | Sol xhigh | Jupiter | 007 | RELEASED |
+| [009](009-settings-save.md) | Keep reading settings consistent when SQLite rejects a change | Sol xhigh | Luna | 004 | RELEASED |
+| [010](010-native-verification.md) | Make native model tests runnable on Linux | Sol xhigh | Luna | 005 | RELEASED |
 
 ## Ordering
 
-Start 010 for app-unit-test infrastructure and 001 for the known core failures. Once 010's infrastructure commit passes its focused Mac gate and its opposite-family reviewer approves, later model tasks can use the new target. Coordinate 007's design contract with 005 before its implementation. Review every change with the paired opposite-family seat, and integrate serially. A review is read-only; revisions return to the original executor. Recheck the exact final commit before merge.
+Start 010 for app-unit-test infrastructure and 001 for the known core failures. Once 010's actual Linux tests pass and its opposite-family reviewer approves the exact infrastructure head, later model tasks can use the portable target. Required device cases remain separate and open where unrun. Coordinate 007's design contract with 005 before its implementation. Review every change with the paired opposite-family seat, and integrate serially. A review is read-only; revisions return to the original executor. Recheck the exact final commit before merge.
 
 The earlier Linux/iOS workflow commit `9423e08` is locally recorded. Task 005 reviews that Sol-authored work before it is published. The Feather IPA 1.0 build 1 was published and verified separately; these follow-ups do not overwrite that version.
 
@@ -37,4 +37,3 @@ Directly inspected native sessions/storage, app/deck models, notifications, loca
 - Unbounded database history: already the storage policy; do not delete rows for PWA parity.
 - New religious collections and suwar bundling: require content/scope decisions beyond this wave.
 - Tracker, backup UI and new notification features: sequencing gates remain pending; this wave fixes existing code.
-

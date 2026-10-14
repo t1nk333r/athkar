@@ -38,8 +38,9 @@ publisher-identity details.
 ### iOS tests and sideload builds
 
 Before testing native iOS code, building an IPA, or deciding Linux blocks verification, read
-[`docs/agents/ios-linux.md`](docs/agents/ios-linux.md). It covers Linux core tests, the shared Mac
-over SSH, isolated workspaces, the simulator lane lock, and Feather publishing.
+[`docs/agents/ios-linux.md`](docs/agents/ios-linux.md). All new checks run on Linux under
+the shared and project lane locks. Record SDK compilation, executed tests, and iOS device
+results separately. The dated Mac/Feather record documents earlier work.
 
 ### Issue tracker
 

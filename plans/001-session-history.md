@@ -1,6 +1,6 @@
 # Restore native session history parity
 
-Planned at `9423e08` on 2026-10-13. Status: QUEUED behind the completed NAS Player then Hikaya waves.
+Planned at `9423e08` on 2026-10-13. Status: RELEASED for independent Athkar work on 2026-10-14; the user superseded the full-settlement hold.
 Executor: GPT-6.1 Sol xhigh on Luna. Independent final reviewer: task 002, from the other model family.
 Dependencies: None.
 
@@ -28,7 +28,7 @@ Before editing, read AGENTS.md, NATIVE_APP_PLAN.md and the relevant existing tes
 
 swift test --package-path ios/AthkarCore --scratch-path "$ATHKAR_SCRATCH" --jobs 4 --filter Sessions; then full core suite. All fixture cases must pass with no golden fixture edits.
 
-Run `git diff --check`. Content checks are `node tools/content-validate.mjs` and `node tools/content-export-pwa.mjs --check --ruqyah /home/t1nk33r/Projects/ruqyah-al-qareen/content.js` on Luna. Workers lacking the sibling checkout must state that and let the coordinator run the check. Core tests use Swift 6.4 and a unique scratch directory with at most four jobs. App tests run on the Mac only when the coordinator grants its shared lane; remote workers return source bundles for coordinator execution and never receive credentials.
+Run `git diff --check`. Content checks are `node tools/content-validate.mjs` and `node tools/content-export-pwa.mjs --check --ruqyah /home/t1nk33r/Projects/ruqyah-al-qareen/content.js` on Luna. Workers lacking the sibling checkout must state that and let the coordinator run the check. All new Swift/XCTest/SDK checks run on Linux under the coordinator queue, with /tmp/hikaya-build-suite.lock then /tmp/athkar-build-suite.lock acquired nonblocking and at most two jobs on Luna. Remote workers return source bundles. SDK compilation, executed portable tests and iOS runtime results are separate evidence; required unrun device cases remain open.
 
 ## Delivery
 
@@ -39,4 +39,3 @@ Stop and report if the selected model differs from the assigned family/effort, t
 ## Done criteria
 
 The stated goal is covered by meaningful regressions; relevant existing tests pass; no unintended product/content changes; all source committed in the assigned worktree; verification evidence matches the commit; no owned tests/dev servers/lane locks remain running. Final completion additionally requires the opposite-family review and serial merge by the coordinator.
-
