@@ -27,9 +27,11 @@ let package = Package(
             name: "AthkarModels", dependencies: [core, crypto], path: "Athkar",
             exclude: ["App/AppModel.swift", "Assets.xcassets", "AthkarApp.swift", "Deck/DeckCardView.swift",
                       "Deck/DeckView.swift", "Design/Palette.swift", "Design/ReadingMetrics.swift",
-                      "DeviceLocation.swift", "Info.plist", "Platform", "Prayer", "Qibla", "Reminders", "Screens"],
+                      "DeviceLocation.swift", "Info.plist", "Platform", "Prayer", "Qibla",
+                      "Reminders/ReminderNotifications.swift", "Reminders/ReminderViews.swift", "Screens"],
             sources: ["Deck/DeckModel.swift", "Deck/AdhkarDeckModel.swift", "Deck/RuqyahDeckModel.swift",
-                      "Design/ArabicFormat.swift", "Content/BundledContent.swift", "App/TestHooks.swift"]
+                      "Design/ArabicFormat.swift", "Content/BundledContent.swift", "App/TestHooks.swift",
+                      "Reminders/ReminderModel.swift"]
         ),
         .testTarget(name: "AthkarPortableTests", dependencies: ["AthkarModels", core, crypto],
                     path: "AthkarPortableTests"),
