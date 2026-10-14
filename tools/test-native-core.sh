@@ -155,7 +155,8 @@ if [[ $suite == sdk ]]; then
   [[ ! -f $snapshot/ios/Package.resolved ]] || command+=(--force-resolved-versions)
   if [[ $build_tests == 1 ]]; then
     frameworks="$sdk_bundle/Developer/Platforms/iPhoneOS.platform/Developer/Library/Frameworks"
-    command+=(--build-tests --target AthkarTests -Xswiftc -enable-testing
+    # SwiftPM forbids --build-tests together with --target. Select the test target directly.
+    command+=(--target AthkarTests -Xswiftc -enable-testing
               -Xswiftc -F -Xswiftc "$frameworks" -Xlinker -F -Xlinker "$frameworks")
   else
     command+=(--target Athkar)
