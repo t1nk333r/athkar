@@ -62,7 +62,12 @@ final class PortableModelTests: XCTestCase {
     @MainActor
     func testInvalidIndicesAndReviewCardsDoNotPersistCounters() throws {
         let support = try PortableTestSupport()
-        let deck = AdhkarDeckModel(period: .morning, session: try support.makeAdhkar())
+        // The shipped pack has no review cards. Change only one in-memory item's review classification.
+        var content = support.content
+        _ = try XCTUnwrap(content.packs.adhkar.morning.first)
+        content.packs.adhkar.morning[0].review = true
+        content.adhkar.morning[0].kind = "review"
+        let deck = AdhkarDeckModel(period: .morning, session: try support.makeAdhkar(content: content))
         let review = try XCTUnwrap(deck.cards.firstIndex(where: \.isReview))
         XCTAssertNil(deck.tap(cardAt: review))
         XCTAssertNil(deck.tap(cardAt: -1))

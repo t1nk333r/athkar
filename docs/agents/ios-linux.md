@@ -47,12 +47,12 @@ coordinator. Do not provision hosts or use Terra for new checks.
 
 The portable package pins official `apple/swift-crypto` 5.0.1. Its manifest
 requires Swift 6.2, which Luna's Swift 6.4 satisfies. BundledContent uses CryptoKit
-on Apple platforms and Crypto on Linux, with the same SHA-256 operation. The
-first granted portable run resolves dependencies inside its source snapshot and
-retains `repo/ios/Package.resolved`. Return that file for a signed-off source
-revision and rerun the committed head. Subsequent runs use the lockfile with
-`--force-resolved-versions`. Do not report an unresolved first run as the final
-reproducible dependency gate.
+on Apple platforms and Crypto on Linux, with the same SHA-256 operation.
+`ios/Package.resolved` records the actual resolved revisions, including
+swift-crypto `1c80d3aff53fedc445b60692980cb4f19a618657`. Runs use that lockfile with
+`--force-resolved-versions`. A dependency update must resolve in an isolated
+snapshot, return the generated resolution file for a signed-off source revision,
+and rerun the committed head.
 
 ## Queue ownership and isolated output
 

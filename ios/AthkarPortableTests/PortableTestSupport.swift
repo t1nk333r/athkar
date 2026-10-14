@@ -47,8 +47,8 @@ final class PortableTestSupport {
     deinit { try? FileManager.default.removeItem(at: directory) }
 
     @MainActor
-    func makeAdhkar() throws -> AdhkarSessionModel {
-        try AdhkarSessionModel(database: database, content: content, longAdhkarLast: false, today: today,
+    func makeAdhkar(content override: BundledContent? = nil) throws -> AdhkarSessionModel {
+        try AdhkarSessionModel(database: database, content: override ?? content, longAdhkarLast: false, today: today,
                               report: { XCTFail("Production database write failed: \($0)") })
     }
 
