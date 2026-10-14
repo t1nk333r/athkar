@@ -151,21 +151,42 @@ SwiftPM uses `--build-system swiftbuild`, `--triple arm64-apple-ios`, the existi
 `toolset-swb.json` and at most two jobs. The command environment supplies
 `XCODE_EXTRA_PLATFORM_FOLDERS` with the existing bundle's `Developer/Platforms`,
 prepends its `toolset/bin` to PATH and unsets SDKROOT. These settings apply only
-to this process. The optional test build adds the SDK's actual XCTest framework
-search path.
+to this process. The optional test build selects `AthkarTests`, enables testable
+imports and adds the SDK's actual XCTest framework search path.
 
-This adapter does not execute iOS tests, compile asset catalogues with actool,
-sign an app, package an installable IPA or install anything. Report the exact
+SwiftBuild may invoke the existing actool for asset-symbol generation, even with
+copied catalogue resources. This adapter does not execute iOS tests, sign an app,
+package an installable IPA or install anything. Report the exact
 compiler outcome, each failed build/packaging step and the retained log. A
 successful source compilation leaves packaging and device gates open. The initial
 2026-10-14 attempt using `--swift-sdk` failed before source compilation with
-`unable to find platform for 'iphoneos'`. The adapter now supplies xtool's
-documented platform search path and toolset. SDK discovery alone does not establish
-a passed compiler check; use the exact run's retained outcome. Hikaya's inert CI
+`unable to find platform for 'iphoneos'`. With xtool's documented platform search
+path and toolset, app compilation passed at `c49655124e4159b904db54504ba700d54802ac1d`.
+App-unit sources compiled and linked at `39832e4c7033accbcd601996f84d0af9097990f3`,
+then XCTest bundle packaging failed in `CopySwiftLibs` with
+`Passed --strip-bitcode without --strip-bitcode-tool.` Both runs executed zero
+tests and produced no installable IPA. Use the exact run's retained outcome when
+verifying a later head. Hikaya's inert CI
 candidate is not an approved route. Leave live CI and historical remote jobs
 unchanged.
 
 ## Required runtime cases and historical results
+
+`AthkarTests` is a hosted app-unit target. Starting its host runs the normal
+`AthkarApp` entry point, which opens `Application Support/Athkar/athkar.sqlite`
+through `AppModel.launch()` and attaches and replans reminders. The tests' own
+in-memory databases do not isolate that host startup. The host bundle identity is
+`local.dev.athkar`, matching the user's existing Feather installation. No current
+device run against that installation is approved. Runtime acceptance requires a
+separately authorized, isolated route that preserves the user's app, database and
+notifications. Do not use `--reset-data`, uninstall, change bundle identity,
+pairing or device permissions under this source-verification grant.
+
+The committed `ios/Athkar.xcodeproj` is stale and lacks the new `AthkarTests`
+target. `ios/project.yml` is authoritative. A future authorized Xcode route must
+regenerate the project and verify its hosted-test target and scheme before use.
+No new Mac work or changes to historical jobs and their running copies are
+authorized by this infrastructure work.
 
 Without an authorized iOS device result, these app-unit cases remain required
 unrun:

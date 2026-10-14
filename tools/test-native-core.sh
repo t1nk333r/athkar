@@ -149,13 +149,15 @@ if [[ $suite == sdk ]]; then
               fonts/kfgqpc-uthman-taha-naskh.ttf fonts/kfgqpc-hafs-v30.ttf data/cities.tsv; do
     cp "$snapshot/$path" "$resources/"
   done
-  # Catalogue copying is not actool compilation or installable-app packaging.
+  # SwiftBuild may generate asset symbols; this is not installable-app packaging.
   command=("$swift" build --package-path "$snapshot/ios" "${common[@]}"
            --build-system swiftbuild --triple arm64-apple-ios --toolset "$sdk_bundle/toolset-swb.json")
   [[ ! -f $snapshot/ios/Package.resolved ]] || command+=(--force-resolved-versions)
   if [[ $build_tests == 1 ]]; then
     frameworks="$sdk_bundle/Developer/Platforms/iPhoneOS.platform/Developer/Library/Frameworks"
-    command+=(--build-tests -Xswiftc -F -Xswiftc "$frameworks" -Xlinker -F -Xlinker "$frameworks")
+    # SwiftPM forbids --build-tests together with --target. Select the test target directly.
+    command+=(--target AthkarTests -Xswiftc -enable-testing
+              -Xswiftc -F -Xswiftc "$frameworks" -Xlinker -F -Xlinker "$frameworks")
   else
     command+=(--target Athkar)
   fi
@@ -169,9 +171,10 @@ else
   [[ ! -f $package/Package.resolved ]] || command+=(--force-resolved-versions)
 fi
 if [[ $suite == sdk ]]; then
-  printf 'env -u SDKROOT %q %q ' "XCODE_EXTRA_PLATFORM_FOLDERS=$XCODE_EXTRA_PLATFORM_FOLDERS" "PATH=$PATH" > "$results/command.log"
+  printf 'env -u SDKROOT %q %q %q %q ' "ATHKAR_LINUX_SDK_BUILD=1" "ATHKAR_TEST_TMP=$ATHKAR_TEST_TMP" \
+    "XCODE_EXTRA_PLATFORM_FOLDERS=$XCODE_EXTRA_PLATFORM_FOLDERS" "PATH=$PATH" > "$results/command.log"
 else
-  : > "$results/command.log"
+  printf 'env -u ATHKAR_LINUX_SDK_BUILD %q ' "ATHKAR_TEST_TMP=$ATHKAR_TEST_TMP" > "$results/command.log"
 fi
 printf '%q ' "${command[@]}" >> "$results/command.log"
 printf '\n' >> "$results/command.log"
