@@ -9,7 +9,8 @@ A mobile-first Arabic PWA for morning and evening adhkar.
 [Native verification from Linux](docs/agents/ios-linux.md). The coordinator queues bounded
 AthkarCore Swift Testing, portable production-model XCTest and iOS SDK compilation through
 the repository runners. App-unit and UI runtime gates remain open until an authorized iOS
-device run. Historical Mac jobs and the Mac runner are preserved.
+device run. Historical Mac jobs are preserved; the Mac runner is retired from new
+verification.
 
 ## Planning
 

@@ -135,7 +135,14 @@ if [[ $suite == sdk ]]; then
   export ATHKAR_LINUX_SDK_BUILD=1
   sdk_root=${ATHKAR_SWIFT_SDKS_PATH:-$HOME/.swiftpm/swift-sdks}
   sdk_bundle="$sdk_root/darwin.artifactbundle"
-  [[ -f $sdk_bundle/swift-sdk.json ]] || fail 'The existing Darwin SDK is unavailable; no provisioning is performed.'
+  [[ -f $sdk_bundle/swift-sdk.json && -f $sdk_bundle/toolset-swb.json && -d $sdk_bundle/Developer/Platforms ]] \
+    || fail 'The existing Darwin SDK is unavailable; no provisioning is performed.'
+  # Match the installed xtool BuildSettings SwiftBuild route without configuring the host.
+  unset SDKROOT
+  export XCODE_EXTRA_PLATFORM_FOLDERS="$sdk_bundle/Developer/Platforms"
+  export PATH="$sdk_bundle/toolset/bin:$PATH"
+  printf 'XCODE_EXTRA_PLATFORM_FOLDERS=%s PATH_prefix=%s SDKROOT=unset\n' \
+    "$XCODE_EXTRA_PLATFORM_FOLDERS" "$sdk_bundle/toolset/bin" >> "$results/resource.log"
   resources="$snapshot/ios/Athkar/Resources"
   mkdir "$resources"
   for path in content/manifest.json content/adhkar.v1.json content/ruqyah.v1.json \
@@ -144,7 +151,7 @@ if [[ $suite == sdk ]]; then
   done
   # Catalogue copying is not actool compilation or installable-app packaging.
   command=("$swift" build --package-path "$snapshot/ios" "${common[@]}"
-           --build-system swiftbuild --swift-sdks-path "$sdk_root" --swift-sdk arm64-apple-ios)
+           --build-system swiftbuild --triple arm64-apple-ios --toolset "$sdk_bundle/toolset-swb.json")
   [[ ! -f $snapshot/ios/Package.resolved ]] || command+=(--force-resolved-versions)
   if [[ $build_tests == 1 ]]; then
     frameworks="$sdk_bundle/Developer/Platforms/iPhoneOS.platform/Developer/Library/Frameworks"
@@ -161,7 +168,12 @@ else
   # The first portable run resolves in the snapshot. Return that lockfile, commit it, then rerun.
   [[ ! -f $package/Package.resolved ]] || command+=(--force-resolved-versions)
 fi
-printf '%q ' "${command[@]}" > "$results/command.log"
+if [[ $suite == sdk ]]; then
+  printf 'env -u SDKROOT %q %q ' "XCODE_EXTRA_PLATFORM_FOLDERS=$XCODE_EXTRA_PLATFORM_FOLDERS" "PATH=$PATH" > "$results/command.log"
+else
+  : > "$results/command.log"
+fi
+printf '%q ' "${command[@]}" >> "$results/command.log"
 printf '\n' >> "$results/command.log"
 # A Linux child subreaper adopts orphaned descendants. Its terminal return, rather
 # than the Swift driver's return, controls the locks and completion marker.

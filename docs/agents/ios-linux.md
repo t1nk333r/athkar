@@ -39,7 +39,7 @@ On Luna, inspected on 2026-10-14:
 # darwin
 ```
 
-The SDK adapter always supplies this directory explicitly. Set
+SDK inventory must supply this directory explicitly. Set
 `ATHKAR_SWIFT_SDKS_PATH` if the same existing bundle lives elsewhere. It does not
 install SDKs or modify their metadata. SDK discovery is not compiler verification.
 Mars and Jupiter lack Swift/xtool; send their committed source bundles to the
@@ -145,17 +145,25 @@ ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift \
 
 The adapter stages the exact shipped manifest, adhkar/ruqyah packs, both fonts
 and city list in its isolated snapshot. SDK mode selects every actual app source
-and the real assets. SwiftPM uses `--build-system swiftbuild`,
-`--swift-sdks-path`, `--swift-sdk arm64-apple-ios` and at most two jobs. The
-optional test build adds the SDK's actual XCTest framework search path.
+and the real assets. The adapter follows the installed xtool revision's
+[SwiftBuild settings](https://github.com/xtool-org/xtool/blob/f0a1f90efdbb0dc023e276ff529da92618da7a87/Sources/PackLib/BuildSettings.swift#L58-L70).
+SwiftPM uses `--build-system swiftbuild`, `--triple arm64-apple-ios`, the existing
+`toolset-swb.json` and at most two jobs. The command environment supplies
+`XCODE_EXTRA_PLATFORM_FOLDERS` with the existing bundle's `Developer/Platforms`,
+prepends its `toolset/bin` to PATH and unsets SDKROOT. These settings apply only
+to this process. The optional test build adds the SDK's actual XCTest framework
+search path.
 
 This adapter does not execute iOS tests, compile asset catalogues with actool,
 sign an app, package an installable IPA or install anything. Report the exact
 compiler outcome, each failed build/packaging step and the retained log. A
-successful source compilation leaves packaging and device gates open. The
-adapter's first compiler run is pending; these commands describe the requested
-route, not a passed SDK check. Hikaya's inert CI candidate is not an approved
-route. Leave live CI and historical remote jobs unchanged.
+successful source compilation leaves packaging and device gates open. The initial
+2026-10-14 attempt using `--swift-sdk` failed before source compilation with
+`unable to find platform for 'iphoneos'`. The adapter now supplies xtool's
+documented platform search path and toolset. SDK discovery alone does not establish
+a passed compiler check; use the exact run's retained outcome. Hikaya's inert CI
+candidate is not an approved route. Leave live CI and historical remote jobs
+unchanged.
 
 ## Required runtime cases and historical results
 
