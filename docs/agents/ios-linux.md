@@ -162,8 +162,11 @@ successful source compilation leaves packaging and device gates open. The initia
 2026-10-14 attempt using `--swift-sdk` failed before source compilation with
 `unable to find platform for 'iphoneos'`. With xtool's documented platform search
 path and toolset, app compilation passed at `c49655124e4159b904db54504ba700d54802ac1d`.
-That run executed zero tests and produced no installable IPA. Use the exact run's
-retained outcome when verifying a later head. Hikaya's inert CI
+App-unit sources compiled and linked at `39832e4c7033accbcd601996f84d0af9097990f3`,
+then XCTest bundle packaging failed in `CopySwiftLibs` with
+`Passed --strip-bitcode without --strip-bitcode-tool.` Both runs executed zero
+tests and produced no installable IPA. Use the exact run's retained outcome when
+verifying a later head. Hikaya's inert CI
 candidate is not an approved route. Leave live CI and historical remote jobs
 unchanged.
 
