@@ -13,6 +13,8 @@ Content packs feed both the PWA and bundled native resources. Core tests run on
 Linux. The Linux workstation copies the repository to an isolated Mac workspace,
 then runs simulator tests or a Release device build under the shared iOS lock.
 The requested Feather publish is verified against the downloaded IPA's checksum.
+Dhikr counters vibrate only on the tap that completes a target greater than one,
+in both the PWA and native decks. Single-count cards and earlier taps stay quiet.
 
 ## [ARCHITECTURE]
 

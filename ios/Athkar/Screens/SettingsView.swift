@@ -50,7 +50,7 @@ struct SettingsView: View {
                         if enabled { Haptics.shared.playCompletion() }
                         announce(enabled ? "تم تشغيل الاهتزاز" : "تم إيقاف الاهتزاز")
                     })) {
-                        toggleCopy("الاهتزاز عند إكمال الذكر", "اهتزاز لمدة ٤٥ مللي ثانية عند إكمال الذكر.")
+                        toggleCopy("الاهتزاز عند إكمال العداد", "اهتزاز لمدة ٤٥ مللي ثانية عند إكمال الأذكار التي تُكرَّر أكثر من مرة.")
                     }
                     .accessibilityIdentifier("settings.haptics")
                 }
