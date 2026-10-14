@@ -139,7 +139,9 @@ The setting is `long_order` (`last` | `original`; default `original`).
     adhkar; native ruqyah remains freely navigable.
   - Opening the index cancels pending auto-advance. Closing it does not reschedule advance. Selection never
     changes counts, targets or completion. Dismiss first, resolve the selected card ID against the current deck,
-    recheck day rollover and reachability, then navigate and announce. Selecting the current row only dismisses.
+    recheck day rollover and reachability, then navigate and announce. If rollover changed the deck or the chosen
+    row is no longer reachable, keep the current card and announce its position. Selecting the current row only
+    dismisses.
   - Keep `deck.position` and its spoken label. Row labels use `card.progressLabel`, never encoded Quran text;
     their accessibility value gives the deck position, which can differ from the original number in long-order.
     Wrap rows at large text sizes and preserve Reduce Motion, RTL, palette and reading fonts.

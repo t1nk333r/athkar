@@ -4,7 +4,7 @@
 
 - PWA: HTML, CSS and JavaScript with a service worker; no build step.
 - Native iOS: Swift 6, SwiftUI, SwiftPM and an XcodeGen project under `ios/`.
-- Native tests: AthkarCore Swift Testing and portable production-source XCTest on Linux;
+- Native tests: AthkarCore Swift Testing on Linux; Task 010 adds portable production-source XCTest;
   iOS UI/device cases retain their runtime requirements.
 - Sideload delivery: the dated 1.0/1 IPA is on Feather and re-signed by the client.
 

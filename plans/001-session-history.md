@@ -26,7 +26,7 @@ Before editing, read AGENTS.md, NATIVE_APP_PLAN.md and the relevant existing tes
 
 ## Verification
 
-swift test --package-path ios/AthkarCore --scratch-path "$ATHKAR_SCRATCH" --jobs 4 --filter Sessions; then full core suite. All fixture cases must pass with no golden fixture edits.
+swift test --package-path ios/AthkarCore --scratch-path "$ATHKAR_SCRATCH" --jobs 2 --filter Sessions; then full core suite. All fixture cases must pass with no golden fixture edits.
 
 Run `git diff --check`. Content checks are `node tools/content-validate.mjs` and `node tools/content-export-pwa.mjs --check --ruqyah /home/t1nk33r/Projects/ruqyah-al-qareen/content.js` on Luna. Workers lacking the sibling checkout must state that and let the coordinator run the check. All new Swift/XCTest/SDK checks run on Linux under the coordinator queue, with /tmp/hikaya-build-suite.lock then /tmp/athkar-build-suite.lock acquired nonblocking and at most two jobs on Luna. Remote workers return source bundles. SDK compilation, executed portable tests and iOS runtime results are separate evidence; required unrun device cases remain open.
 
