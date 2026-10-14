@@ -172,6 +172,22 @@ unchanged.
 
 ## Required runtime cases and historical results
 
+`AthkarTests` is a hosted app-unit target. Starting its host runs the normal
+`AthkarApp` entry point, which opens `Application Support/Athkar/athkar.sqlite`
+through `AppModel.launch()` and attaches and replans reminders. The tests' own
+in-memory databases do not isolate that host startup. The host bundle identity is
+`local.dev.athkar`, matching the user's existing Feather installation. No current
+device run against that installation is approved. Runtime acceptance requires a
+separately authorized, isolated route that preserves the user's app, database and
+notifications. Do not use `--reset-data`, uninstall, change bundle identity,
+pairing or device permissions under this source-verification grant.
+
+The committed `ios/Athkar.xcodeproj` is stale and lacks the new `AthkarTests`
+target. `ios/project.yml` is authoritative. A future authorized Xcode route must
+regenerate the project and verify its hosted-test target and scheme before use.
+No new Mac work or changes to historical jobs and their running copies are
+authorized by this infrastructure work.
+
 Without an authorized iOS device result, these app-unit cases remain required
 unrun:
 
