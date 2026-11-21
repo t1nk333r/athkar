@@ -66,6 +66,8 @@ const constants = [
   "tasbihMaxTarget", "tasbihMaxCount", "tasbihMaxCustom", "tasbihMaxPhraseLength",
   "ruqyahSuwar", "ruqyahSuraById", "ruqyahHistoryDays", "ruqyahIndices",
   "readingSituationalIds", "readingDecks", "readingIndices",
+  // the «البقرة» reading position (spec/sessions/tilawah.md)
+  "tilawahById", "tilawahStorageKey",
   // reset epochs and the transfer (spec/transfer/transfer-v1.md)
   "suwarById", "hapticsStorageKey", "textSizeStorageKey", "lineSpacingStorageKey", "longOrderStorageKey",
   "longOrderPromptStorageKey", "resetEpochDays", "backupDatePattern", "backupInstantPattern", "transferVersion",
@@ -122,6 +124,8 @@ const functions = [
   "rollTasbihStateToDate", "readTasbihState", "loadTasbihState",
   // «مسبحة» text rules the native app ports (spec/sessions/tasbih.md)
   "parseTasbihTarget", "tasbihStatusText",
+  // athkar-tilawah-v1 load (spec/sessions/tilawah.md)
+  "emptyTilawahState", "normalizeTilawahState", "parseStoredTilawahState", "loadTilawahState", "tilawahPageOf",
   // prayer times and reminders
   "emptyReminderPreferences", "normalizePrayerLocation", "toRadians", "toDegrees", "normalizeDegrees",
   "solarTerms", "dateAtLocalMinutes", "solarDay", "prayerTimesForDate", "notificationPermission",
@@ -1306,6 +1310,34 @@ function tasbihLoadCases() {
   ];
 }
 
+// athkar-tilawah-v1 as loaded at startup: normalised, never rolled (it is not daily). `reloaded` loads the saved result.
+function tilawahLoadCase(name, raw) {
+  const storageEntries = raw === null ? {} : { "athkar-tilawah-v1": typeof raw === "string" ? raw : JSON.stringify(raw) };
+  prepare({ ...sessionDefaults, timeZone: SESSION_ZONE, now: "2026-11-22T06:00:00.000Z", storage: storageEntries });
+  const loaded = plain(fn.loadTilawahState());
+  prepare({ ...sessionDefaults, timeZone: SESSION_ZONE, now: "2026-11-22T06:00:00.000Z", storage: { "athkar-tilawah-v1": JSON.stringify(loaded) } });
+  const reloaded = plain(fn.loadTilawahState());
+  return { name, input: { storage: storageEntries }, expected: { state: loaded, reloaded } };
+}
+
+function tilawahLoadCases() {
+  const at = "2026-11-21T19:42:10.250Z";
+  return [
+    tilawahLoadCase("empty storage: the deck open, no position", null),
+    tilawahLoadCase("al-Baqarah open at 2:200 (page 31)", { open: "baqarah", position: { baqarah: { page: 31, ayah: 200, at } } }),
+    tilawahLoadCase("the deck open, a position kept for later", { open: null, position: { baqarah: { page: 42, ayah: 255, at } } }),
+    tilawahLoadCase("a stored page that disagrees with the ayah is recomputed from the ayah (2:142 opens page 22)", { open: "baqarah", position: { baqarah: { page: 9, ayah: 142, at } } }),
+    tilawahLoadCase("the first ayah of a page: 2:6 opens page 3 (a stored page 2 is corrected)", { open: "baqarah", position: { baqarah: { page: 2, ayah: 6, at } } }),
+    tilawahLoadCase("ayah 2:286, the sura's last (page 49)", { open: "baqarah", position: { baqarah: { ayah: 286, at } } }),
+    tilawahLoadCase("an unknown open sura reads as the deck; an ayah past the sura is dropped", { open: "imran", position: { baqarah: { page: 49, ayah: 287, at } } }),
+    tilawahLoadCase("an ayah that is not an integer is dropped, and so is a sura the pack lacks", { open: "baqarah", position: { baqarah: { page: 3, ayah: "12", at }, imran: { ayah: 3, at } } }),
+    tilawahLoadCase("an invalid instant reads as null, the position kept", { open: "baqarah", position: { baqarah: { page: 5, ayah: 30, at: "yesterday" } } }),
+    tilawahLoadCase("__proto__ keys and wrong types are dropped without touching prototypes",
+      '{"__proto__":{"open":"baqarah"},"open":["baqarah"],"position":{"__proto__":{"ayah":5},"baqarah":[1,2]}}'),
+    tilawahLoadCase("unparsable JSON reads as empty", "{open:")
+  ];
+}
+
 // The text rules of «مسبحة» the native app ports: one pure function per case. `findTasbihPhrase` and
 // `tasbihIdentity` read only their arguments (`custom` is passed explicitly).
 function tasbihTextCases() {
@@ -2357,6 +2389,10 @@ writeCases("spec/sessions/fixtures/tasbih-text.json",
   sessionMeta("«مسبحة» text rules: tasbihMatchKey (phrase comparison), cleanTasbihPhrase (the saved spelling; \"\" when nothing is left), findTasbihPhrase (the preset ID or \"c:\" + saved phrase a typed phrase stands for, or null), tasbihIdentity (the unit a stored key counts for), parseTasbihTarget (a typed target, or null) and tasbihStatusText (the status line and whether it shows ✓). `input.function` names the function; strings are compared in UTF-16 code units, and whitespace is JavaScript's \\s.",
     "tasbihMatchKey, cleanTasbihPhrase, stripTasbihInvisibles, stripTashkeel, findTasbihPhrase, tasbihIdentity, parseTasbihTarget, tasbihStatusText"),
   {}, tasbihTextCases());
+writeCases("spec/sessions/fixtures/tilawah-load-state.json",
+  sessionMeta("athkar-tilawah-v1 startup path (the «البقرة» reading page, spec/sessions/tilawah.md): parse and normalize. `open` names a tilawah sura or is null; a position needs an integer ayah inside the sura, its page is recomputed from the pack's page starts, and `at` is a valid instant or null. Never rolled to a new day. `reloaded` is the same load run on the saved result and must equal `state`.",
+    "loadTilawahState, parseStoredTilawahState, normalizeTilawahState, tilawahPageOf, backupInstant"),
+  {}, tilawahLoadCases());
 writeCases("spec/reminders/fixtures/next-reminder-time.json",
   {
     about: "Adhkar reminder timing. nextReminderTime: today's time if in the future and not shown today; now+300 ms if ≤15 min past and not shown; else tomorrow's. scheduled: scheduleReminders outcome (skipped when disabled, permission not granted, period complete, or no time).",

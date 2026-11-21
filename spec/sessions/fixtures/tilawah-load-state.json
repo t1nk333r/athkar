@@ -1,0 +1,276 @@
+{
+  "about": "athkar-tilawah-v1 startup path (the «البقرة» reading page, spec/sessions/tilawah.md): parse and normalize. `open` names a tilawah sura or is null; a position needs an integer ayah inside the sura, its page is recomputed from the pack's page starts, and `at` is a valid instant or null. Never rolled to a new day. `reloaded` is the same load run on the saved result and must equal `state`.",
+  "source": "index.html: loadTilawahState, parseStoredTilawahState, normalizeTilawahState, tilawahPageOf, backupInstant",
+  "generator": "tools/fixtures-generate.mjs",
+  "defaultInput": {},
+  "cases": [
+    {
+      "name": "empty storage: the deck open, no position",
+      "input": {
+        "storage": {}
+      },
+      "expected": {
+        "state": {
+          "open": null,
+          "position": {}
+        },
+        "reloaded": {
+          "open": null,
+          "position": {}
+        }
+      }
+    },
+    {
+      "name": "al-Baqarah open at 2:200 (page 31)",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"open\":\"baqarah\",\"position\":{\"baqarah\":{\"page\":31,\"ayah\":200,\"at\":\"2026-11-21T19:42:10.250Z\"}}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 31,
+              "ayah": 200,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        },
+        "reloaded": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 31,
+              "ayah": 200,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the deck open, a position kept for later",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"open\":null,\"position\":{\"baqarah\":{\"page\":42,\"ayah\":255,\"at\":\"2026-11-21T19:42:10.250Z\"}}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": null,
+          "position": {
+            "baqarah": {
+              "page": 42,
+              "ayah": 255,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        },
+        "reloaded": {
+          "open": null,
+          "position": {
+            "baqarah": {
+              "page": 42,
+              "ayah": 255,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a stored page that disagrees with the ayah is recomputed from the ayah (2:142 opens page 22)",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"open\":\"baqarah\",\"position\":{\"baqarah\":{\"page\":9,\"ayah\":142,\"at\":\"2026-11-21T19:42:10.250Z\"}}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 22,
+              "ayah": 142,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        },
+        "reloaded": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 22,
+              "ayah": 142,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the first ayah of a page: 2:6 opens page 3 (a stored page 2 is corrected)",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"open\":\"baqarah\",\"position\":{\"baqarah\":{\"page\":2,\"ayah\":6,\"at\":\"2026-11-21T19:42:10.250Z\"}}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 3,
+              "ayah": 6,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        },
+        "reloaded": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 3,
+              "ayah": 6,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ayah 2:286, the sura's last (page 49)",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"open\":\"baqarah\",\"position\":{\"baqarah\":{\"ayah\":286,\"at\":\"2026-11-21T19:42:10.250Z\"}}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 49,
+              "ayah": 286,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        },
+        "reloaded": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 49,
+              "ayah": 286,
+              "at": "2026-11-21T19:42:10.250Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an unknown open sura reads as the deck; an ayah past the sura is dropped",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"open\":\"imran\",\"position\":{\"baqarah\":{\"page\":49,\"ayah\":287,\"at\":\"2026-11-21T19:42:10.250Z\"}}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": null,
+          "position": {}
+        },
+        "reloaded": {
+          "open": null,
+          "position": {}
+        }
+      }
+    },
+    {
+      "name": "an ayah that is not an integer is dropped, and so is a sura the pack lacks",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"open\":\"baqarah\",\"position\":{\"baqarah\":{\"page\":3,\"ayah\":\"12\",\"at\":\"2026-11-21T19:42:10.250Z\"},\"imran\":{\"ayah\":3,\"at\":\"2026-11-21T19:42:10.250Z\"}}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": "baqarah",
+          "position": {}
+        },
+        "reloaded": {
+          "open": "baqarah",
+          "position": {}
+        }
+      }
+    },
+    {
+      "name": "an invalid instant reads as null, the position kept",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"open\":\"baqarah\",\"position\":{\"baqarah\":{\"page\":5,\"ayah\":30,\"at\":\"yesterday\"}}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 6,
+              "ayah": 30,
+              "at": null
+            }
+          }
+        },
+        "reloaded": {
+          "open": "baqarah",
+          "position": {
+            "baqarah": {
+              "page": 6,
+              "ayah": 30,
+              "at": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "__proto__ keys and wrong types are dropped without touching prototypes",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{\"__proto__\":{\"open\":\"baqarah\"},\"open\":[\"baqarah\"],\"position\":{\"__proto__\":{\"ayah\":5},\"baqarah\":[1,2]}}"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": null,
+          "position": {}
+        },
+        "reloaded": {
+          "open": null,
+          "position": {}
+        }
+      }
+    },
+    {
+      "name": "unparsable JSON reads as empty",
+      "input": {
+        "storage": {
+          "athkar-tilawah-v1": "{open:"
+        }
+      },
+      "expected": {
+        "state": {
+          "open": null,
+          "position": {}
+        },
+        "reloaded": {
+          "open": null,
+          "position": {}
+        }
+      }
+    }
+  ]
+}

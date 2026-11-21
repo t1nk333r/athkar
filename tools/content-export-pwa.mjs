@@ -1,6 +1,6 @@
 // Keeps the PWA in sync with the content packs (packs are the source of truth).
 //   node tools/content-export-pwa.mjs --check   # fail if index.html drifted from a pack
-// The PWA keeps its adhkar, ruqyah, suwar, salawat and sleep data inline in index.html; it is only checked (semantic equality), never
+// The PWA keeps its adhkar, ruqyah, suwar, salawat, sleep and tilawah data inline in index.html; it is only checked (semantic equality), never
 // rewritten. --check is the only mode and may be left out.
 import { join } from "node:path";
 import { contentDir, jsonEqual, loadPwaContent, packItemToPwa, readJSON } from "./content-lib.mjs";
@@ -68,6 +68,18 @@ else {
   const find = (content, id) => content.items.find(item => item.id === id);
   const differing = [...ids].filter(id => !jsonEqual(find(sleepFromPack, id), find(pwa.sleep, id)));
   console.error(`✗ index.html sleepContent differs from sleep pack${differing.length ? `: ${differing.join(", ")}` : " (item order)"}`);
+}
+
+// tilawahContent is the tilawah pack without its pack, version and edition fields.
+const { pack: _tilawahPack, version: _tilawahVersion, edition: _tilawahEdition, ...tilawahFromPack } = readJSON(join(contentDir, "tilawah.v1.json"));
+if (jsonEqual(tilawahFromPack, pwa.tilawah)) console.log("✓ index.html tilawahContent matches tilawah pack");
+else {
+  failed = true;
+  const differing = tilawahFromPack.suwar.flatMap(sura => sura.ayahs.filter(ayah => {
+    const theirs = pwa.tilawah.suwar.find(s => s.id === sura.id)?.ayahs.find(a => a.number === ayah.number);
+    return !jsonEqual(ayah, theirs);
+  }).map(ayah => `${sura.id} ${ayah.number}`));
+  console.error(`✗ index.html tilawahContent differs from tilawah pack${differing.length ? `: ${differing.join(", ")}` : " (basmala, sura fields, pages, quarters or virtues)"}`);
 }
 
 process.exit(failed ? 1 : 0);

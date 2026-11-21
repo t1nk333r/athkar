@@ -80,6 +80,12 @@ for the calculation profile (`CalculationSettings`, spec/prayer-times/README.md)
 Apply defaults when reading settings, and never write them. A row exists only after the user or an import sets a
 value. This keeps rows the app created from overriding an onboarding import.
 
+**PWA-only stores.** `athkar-tilawah-v1` (the «البقرة» reading page, [`sessions/tilawah.md`](sessions/tilawah.md))
+has no native counterpart yet. When the iOS app adds the page, its position is to be one settings key,
+`tilawah_position`, so it needs no migration. The JSON value is `{"open": "baqarah" | null, "position": {"baqarah":
+{"page", "ayah", "at"}}}`, the PWA store as is, and the default when absent is no position and the deck open. Like
+`suwar_selected_sura`, no reset changes it, and neither the transfer nor a backup carries it.
+
 ### `content_installs`
 
 This table records the installed version of each bundled content pack (§5.4). It holds nothing the user did or

@@ -114,7 +114,7 @@ NODE_CHECKS = {
     "content-review-test": ("tools/content-review-test.mjs", ["content/**", "tools/content-validate.mjs"]),
     "content-export-pwa": ("tools/content-export-pwa.mjs",
                            ["index.html", "content/adhkar.v1.json", "content/suwar.v1.json", "content/ruqyah.v1.json",
-                            "content/salawat.v1.json", "content/sleep.v1.json"]),
+                            "content/salawat.v1.json", "content/sleep.v1.json", "content/tilawah.v1.json"]),
     "fixtures": ("tools/fixtures-generate.mjs",
                  ["index.html", "content/suwar.v1.json", "spec/backup/examples/*", *GENERATED_FIXTURES]),
     "backup-validate": ("tools/backup-validate.mjs", ["spec/backup/examples/*", "spec/backup/envelope-v1.schema.json",
