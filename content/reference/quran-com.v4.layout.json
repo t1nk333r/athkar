@@ -1,0 +1,1436 @@
+{
+  "retrieved": "2026-11-21",
+  "source": "https://api.quran.com/api/v4 fields page_number, juz_number, rub_el_hizb_number",
+  "verses": {
+    "2:1": {
+      "page": 2,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:2": {
+      "page": 2,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:3": {
+      "page": 2,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:4": {
+      "page": 2,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:5": {
+      "page": 2,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:6": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:7": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:8": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:9": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:10": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:11": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:12": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:13": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:14": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:15": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:16": {
+      "page": 3,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:17": {
+      "page": 4,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:18": {
+      "page": 4,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:19": {
+      "page": 4,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:20": {
+      "page": 4,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:21": {
+      "page": 4,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:22": {
+      "page": 4,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:23": {
+      "page": 4,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:24": {
+      "page": 4,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:25": {
+      "page": 5,
+      "juz": 1,
+      "quarter": 1
+    },
+    "2:26": {
+      "page": 5,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:27": {
+      "page": 5,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:28": {
+      "page": 5,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:29": {
+      "page": 5,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:30": {
+      "page": 6,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:31": {
+      "page": 6,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:32": {
+      "page": 6,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:33": {
+      "page": 6,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:34": {
+      "page": 6,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:35": {
+      "page": 6,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:36": {
+      "page": 6,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:37": {
+      "page": 6,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:38": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:39": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:40": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:41": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:42": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:43": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 2
+    },
+    "2:44": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:45": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:46": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:47": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:48": {
+      "page": 7,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:49": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:50": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:51": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:52": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:53": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:54": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:55": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:56": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:57": {
+      "page": 8,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:58": {
+      "page": 9,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:59": {
+      "page": 9,
+      "juz": 1,
+      "quarter": 3
+    },
+    "2:60": {
+      "page": 9,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:61": {
+      "page": 9,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:62": {
+      "page": 10,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:63": {
+      "page": 10,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:64": {
+      "page": 10,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:65": {
+      "page": 10,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:66": {
+      "page": 10,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:67": {
+      "page": 10,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:68": {
+      "page": 10,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:69": {
+      "page": 10,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:70": {
+      "page": 11,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:71": {
+      "page": 11,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:72": {
+      "page": 11,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:73": {
+      "page": 11,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:74": {
+      "page": 11,
+      "juz": 1,
+      "quarter": 4
+    },
+    "2:75": {
+      "page": 11,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:76": {
+      "page": 11,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:77": {
+      "page": 12,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:78": {
+      "page": 12,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:79": {
+      "page": 12,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:80": {
+      "page": 12,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:81": {
+      "page": 12,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:82": {
+      "page": 12,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:83": {
+      "page": 12,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:84": {
+      "page": 13,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:85": {
+      "page": 13,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:86": {
+      "page": 13,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:87": {
+      "page": 13,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:88": {
+      "page": 13,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:89": {
+      "page": 14,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:90": {
+      "page": 14,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:91": {
+      "page": 14,
+      "juz": 1,
+      "quarter": 5
+    },
+    "2:92": {
+      "page": 14,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:93": {
+      "page": 14,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:94": {
+      "page": 15,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:95": {
+      "page": 15,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:96": {
+      "page": 15,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:97": {
+      "page": 15,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:98": {
+      "page": 15,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:99": {
+      "page": 15,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:100": {
+      "page": 15,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:101": {
+      "page": 15,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:102": {
+      "page": 16,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:103": {
+      "page": 16,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:104": {
+      "page": 16,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:105": {
+      "page": 16,
+      "juz": 1,
+      "quarter": 6
+    },
+    "2:106": {
+      "page": 17,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:107": {
+      "page": 17,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:108": {
+      "page": 17,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:109": {
+      "page": 17,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:110": {
+      "page": 17,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:111": {
+      "page": 17,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:112": {
+      "page": 17,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:113": {
+      "page": 18,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:114": {
+      "page": 18,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:115": {
+      "page": 18,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:116": {
+      "page": 18,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:117": {
+      "page": 18,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:118": {
+      "page": 18,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:119": {
+      "page": 18,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:120": {
+      "page": 19,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:121": {
+      "page": 19,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:122": {
+      "page": 19,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:123": {
+      "page": 19,
+      "juz": 1,
+      "quarter": 7
+    },
+    "2:124": {
+      "page": 19,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:125": {
+      "page": 19,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:126": {
+      "page": 19,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:127": {
+      "page": 20,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:128": {
+      "page": 20,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:129": {
+      "page": 20,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:130": {
+      "page": 20,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:131": {
+      "page": 20,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:132": {
+      "page": 20,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:133": {
+      "page": 20,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:134": {
+      "page": 20,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:135": {
+      "page": 21,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:136": {
+      "page": 21,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:137": {
+      "page": 21,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:138": {
+      "page": 21,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:139": {
+      "page": 21,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:140": {
+      "page": 21,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:141": {
+      "page": 21,
+      "juz": 1,
+      "quarter": 8
+    },
+    "2:142": {
+      "page": 22,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:143": {
+      "page": 22,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:144": {
+      "page": 22,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:145": {
+      "page": 22,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:146": {
+      "page": 23,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:147": {
+      "page": 23,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:148": {
+      "page": 23,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:149": {
+      "page": 23,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:150": {
+      "page": 23,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:151": {
+      "page": 23,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:152": {
+      "page": 23,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:153": {
+      "page": 23,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:154": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:155": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:156": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:157": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 9
+    },
+    "2:158": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:159": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:160": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:161": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:162": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:163": {
+      "page": 24,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:164": {
+      "page": 25,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:165": {
+      "page": 25,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:166": {
+      "page": 25,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:167": {
+      "page": 25,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:168": {
+      "page": 25,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:169": {
+      "page": 25,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:170": {
+      "page": 26,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:171": {
+      "page": 26,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:172": {
+      "page": 26,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:173": {
+      "page": 26,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:174": {
+      "page": 26,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:175": {
+      "page": 26,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:176": {
+      "page": 26,
+      "juz": 2,
+      "quarter": 10
+    },
+    "2:177": {
+      "page": 27,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:178": {
+      "page": 27,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:179": {
+      "page": 27,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:180": {
+      "page": 27,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:181": {
+      "page": 27,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:182": {
+      "page": 28,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:183": {
+      "page": 28,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:184": {
+      "page": 28,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:185": {
+      "page": 28,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:186": {
+      "page": 28,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:187": {
+      "page": 29,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:188": {
+      "page": 29,
+      "juz": 2,
+      "quarter": 11
+    },
+    "2:189": {
+      "page": 29,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:190": {
+      "page": 29,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:191": {
+      "page": 30,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:192": {
+      "page": 30,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:193": {
+      "page": 30,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:194": {
+      "page": 30,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:195": {
+      "page": 30,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:196": {
+      "page": 30,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:197": {
+      "page": 31,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:198": {
+      "page": 31,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:199": {
+      "page": 31,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:200": {
+      "page": 31,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:201": {
+      "page": 31,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:202": {
+      "page": 31,
+      "juz": 2,
+      "quarter": 12
+    },
+    "2:203": {
+      "page": 32,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:204": {
+      "page": 32,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:205": {
+      "page": 32,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:206": {
+      "page": 32,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:207": {
+      "page": 32,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:208": {
+      "page": 32,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:209": {
+      "page": 32,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:210": {
+      "page": 32,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:211": {
+      "page": 33,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:212": {
+      "page": 33,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:213": {
+      "page": 33,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:214": {
+      "page": 33,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:215": {
+      "page": 33,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:216": {
+      "page": 34,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:217": {
+      "page": 34,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:218": {
+      "page": 34,
+      "juz": 2,
+      "quarter": 13
+    },
+    "2:219": {
+      "page": 34,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:220": {
+      "page": 35,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:221": {
+      "page": 35,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:222": {
+      "page": 35,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:223": {
+      "page": 35,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:224": {
+      "page": 35,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:225": {
+      "page": 36,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:226": {
+      "page": 36,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:227": {
+      "page": 36,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:228": {
+      "page": 36,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:229": {
+      "page": 36,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:230": {
+      "page": 36,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:231": {
+      "page": 37,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:232": {
+      "page": 37,
+      "juz": 2,
+      "quarter": 14
+    },
+    "2:233": {
+      "page": 37,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:234": {
+      "page": 38,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:235": {
+      "page": 38,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:236": {
+      "page": 38,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:237": {
+      "page": 38,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:238": {
+      "page": 39,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:239": {
+      "page": 39,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:240": {
+      "page": 39,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:241": {
+      "page": 39,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:242": {
+      "page": 39,
+      "juz": 2,
+      "quarter": 15
+    },
+    "2:243": {
+      "page": 39,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:244": {
+      "page": 39,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:245": {
+      "page": 39,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:246": {
+      "page": 40,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:247": {
+      "page": 40,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:248": {
+      "page": 40,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:249": {
+      "page": 41,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:250": {
+      "page": 41,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:251": {
+      "page": 41,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:252": {
+      "page": 41,
+      "juz": 2,
+      "quarter": 16
+    },
+    "2:253": {
+      "page": 42,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:254": {
+      "page": 42,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:255": {
+      "page": 42,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:256": {
+      "page": 42,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:257": {
+      "page": 43,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:258": {
+      "page": 43,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:259": {
+      "page": 43,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:260": {
+      "page": 44,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:261": {
+      "page": 44,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:262": {
+      "page": 44,
+      "juz": 3,
+      "quarter": 17
+    },
+    "2:263": {
+      "page": 44,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:264": {
+      "page": 44,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:265": {
+      "page": 45,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:266": {
+      "page": 45,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:267": {
+      "page": 45,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:268": {
+      "page": 45,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:269": {
+      "page": 45,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:270": {
+      "page": 46,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:271": {
+      "page": 46,
+      "juz": 3,
+      "quarter": 18
+    },
+    "2:272": {
+      "page": 46,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:273": {
+      "page": 46,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:274": {
+      "page": 46,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:275": {
+      "page": 47,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:276": {
+      "page": 47,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:277": {
+      "page": 47,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:278": {
+      "page": 47,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:279": {
+      "page": 47,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:280": {
+      "page": 47,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:281": {
+      "page": 47,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:282": {
+      "page": 48,
+      "juz": 3,
+      "quarter": 19
+    },
+    "2:283": {
+      "page": 49,
+      "juz": 3,
+      "quarter": 20
+    },
+    "2:284": {
+      "page": 49,
+      "juz": 3,
+      "quarter": 20
+    },
+    "2:285": {
+      "page": 49,
+      "juz": 3,
+      "quarter": 20
+    },
+    "2:286": {
+      "page": 49,
+      "juz": 3,
+      "quarter": 20
+    }
+  }
+}

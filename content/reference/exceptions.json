@@ -1,3 +1,17 @@
 {
-  "exceptions": []
+  "exceptions": [
+    {
+      "items": [
+        "baqarah-181"
+      ],
+      "source": "alquran-cloud.quran-uthmani",
+      "diff": [
+        "+بَعْدَمَا",
+        "-بَعْدَ",
+        "-مَا"
+      ],
+      "reviewRecord": "R16",
+      "note": "Awaiting review (R16 names no reviewer yet). Al-Baqarah 181 is spelt «بَعْدَ مَا», two words, as quran.com's text_uthmani and the King Fahd Complex's text_qpc_hafs write it; this source (Tanzil) joins them as «بَعْدَمَا». The pack follows the Complex, as R4 and R13 do."
+    }
+  ]
 }

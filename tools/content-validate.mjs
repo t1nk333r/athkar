@@ -4,7 +4,8 @@
 // Quran comparison (rule 2). Every quran item is checked against two independent sources:
 //   alquran-cloud:quran-uthmani  -> alquran-cloud.quran-uthmani (exact but for the seat of a hamza after lam)
 //                                   + quran-com.v4.uthmani (encoding-normalised; the hamza seat compared exactly)
-//                                   with «لأٓ» for a hamza and alef after lam in both, as the King Fahd Complex writes it
+//                                   with «لأٓ» for a hamza and alef after lam in both, as the King Fahd Complex writes it,
+//                                   and tatweel + small high yeh for alquran.cloud's small yeh inside a word
 //   simplified-rasm              -> alquran-cloud.quran-simple (exact)     + quran-com.v4.imlaei  (letters and vowels)
 // For simplified-rasm, letters and fatha/damma/kasra/tanween are two-source. Shadda, sukun, pause and annotation
 // marks, superscript alef and tatweel are checked against quran-simple only: imlaei marks idgham differently (no
@@ -19,8 +20,8 @@
 // content/reference/<source>.json; the text between the detail's first « and last » must occur in the snapshot's
 // transcript after NFC, with the spaces just inside parentheses dropped on both sides.
 //
-// Quoted hadith (content/reference/hadith.salawat.json, and hadith.sleep.json for the sleep pack). A salawat or sleep
-// item whose `hadith` names a snapshot entry must be
+// Quoted hadith (content/reference/hadith.salawat.json, hadith.sleep.json for the sleep pack and hadith.tilawah.json for
+// the tilawah pack's virtues). A salawat or sleep item whose `hadith` names a snapshot entry must be
 // that hadith's wording, and a note's «…» quotation must come from the hadith it names: each part between « and »,
 // split at «…», must occur in the entry's text. Both sides are compared as bare letters (no harakat, tatweel or
 // punctuation; alef maqsura read as ya; a hamza on waw or ya read as a bare hamza), since the snapshot's harakat order
@@ -56,6 +57,16 @@ const hadithSnapshot = readJSON(join(contentDir, "reference/hadith.salawat.json"
 const sleep = readJSON(join(contentDir, manifest.packs?.sleep?.file ?? "sleep.v1.json"));
 check(readJSON(join(contentDir, "schema/sleep.schema.json")), sleep, "sleep");
 const sleepHadithSnapshot = readJSON(join(contentDir, "reference/hadith.sleep.json")).hadiths;
+// The tilawah pack: whole suras read as one continuous page (the PWA's «البقرة» in «سور»). It is not in manifest.json
+// yet: the iOS app installs every manifest pack from its bundle and does not bundle this one, so the pack is bound to its
+// REVIEW.md row here, as the suwar pack was before R12.
+const tilawahFile = "tilawah.v1.json";
+const tilawah = readJSON(join(contentDir, tilawahFile));
+check(readJSON(join(contentDir, "schema/tilawah.schema.json")), tilawah, "tilawah");
+const tilawahHadithSnapshot = readJSON(join(contentDir, "reference/hadith.tilawah.json")).hadiths;
+// The Madani mushaf layout of the tilawah suras (page, juz', rub' al-hizb per ayah), from two sources.
+const layouts = Object.fromEntries(["alquran-cloud.layout", "quran-com.v4.layout"]
+  .map(name => [name, readJSON(join(contentDir, "reference", `${name}.json`)).verses]));
 const reference = Object.fromEntries(
   ["alquran-cloud.quran-uthmani", "alquran-cloud.quran-simple", "quran-com.v4.uthmani", "quran-com.v4.imlaei"]
     .map(name => [name, readJSON(join(contentDir, "reference", `${name}.json`)).verses])
@@ -121,6 +132,18 @@ for (const [name, pack] of [["adhkar", adhkar], ["ruqyah", ruqyah], ["suwar", su
     if (entry.pack !== name || entry.version !== pack.version) fail(`REVIEW.md ${ref.reviewRecord} covers ${entry.pack} ${entry.version}, not ${name} ${pack.version}`);
     if (entry.sha256 !== ref.sha256) fail(`manifest.${name}.sha256 was not reviewed: ${ref.reviewRecord} approved ${entry.sha256}; a text or order change needs a new REVIEW.md row and a version bump`);
     if (!entry.reviewer && pack.version !== "1.0.0") fail(`REVIEW.md ${ref.reviewRecord}: a named reviewer is required to ship ${name} ${pack.version}`);
+  }
+}
+
+if (manifest.packs.tilawah) fail("manifest.tilawah: the validator binds the tilawah pack itself until the iOS app bundles it; move that check here when it joins the manifest");
+{
+  const actual = sha256(join(contentDir, tilawahFile));
+  const rows = [...reviewEntries].filter(([, entry]) => entry.pack === "tilawah" && entry.version === tilawah.version);
+  if (!rows.length) fail(`REVIEW.md: no row for tilawah ${tilawah.version}; a text or order change needs a new row and a version bump`);
+  else if (latestReviewed.get("tilawah") !== tilawah.version) fail(`REVIEW.md: tilawah ${tilawah.version} is not the pack's latest reviewed version`);
+  for (const [id, entry] of rows) {
+    if (entry.sha256 !== actual) fail(`${tilawahFile} (sha256 ${actual}) was not reviewed: ${id} approved ${entry.sha256}`);
+    if (!entry.reviewer && tilawah.version !== "1.0.0") fail(`REVIEW.md ${id}: a named reviewer is required to ship tilawah ${tilawah.version}`);
   }
 }
 
@@ -214,6 +237,39 @@ for (const [id, name, number, count] of suwarTable) {
   if (next !== count + 1) fail(`suwar ${id}: pages cover ayahs 1…${next - 1}, surah ${number} has ${count}`);
 }
 
+// The suras of the tilawah pack: id, display name, number, ayah count. Ayahs cover the sura exactly; pages and quarters
+// are where the Madani mushaf's pages and rub' al-hizb begin, equal in both layout snapshots.
+const tilawahTable = [["baqarah", "سورة البقرة", 2, 286]];
+if (tilawah.suwar.map(s => s.id).join() !== tilawahTable.map(([id]) => id).join()) fail(`tilawah: suras must be ${tilawahTable.map(([id]) => id).join(", ")} in that order`);
+for (const [id, name, number, count] of tilawahTable) {
+  const sura = tilawah.suwar.find(s => s.id === id);
+  if (!sura) continue;
+  const where = `tilawah ${id}`;
+  if (sura.surah !== name || sura.surahNumber !== number) fail(`${where}: must be surah ${number} «${name}»`);
+  const basmala = reference["alquran-cloud.quran-uthmani"][`${number}:1`]?.normalize("NFC").split(/\s+/).slice(0, 4).join(" ");
+  if (tilawah.basmala.normalize("NFC") !== basmala) fail(`tilawah.basmala must be the basmala as alquran-cloud.quran-uthmani gives it for ${number}:1`);
+  sura.ayahs.forEach((ayah, i) => {
+    if (ayah.number !== i + 1) fail(`${where}: ayah ${ayah.number} out of order (ayahs must cover the sura contiguously)`);
+    if (/[﴿﴾]/.test(ayah.text)) fail(`${where}: ayah ${ayah.number} text carries an ayah marker (the PWA numbers ayahs itself)`);
+  });
+  if (sura.ayahs.length !== count) fail(`${where}: ${sura.ayahs.length} ayahs, surah ${number} has ${count}`);
+  for (const [field, key] of [["pages", "page"], ["quarters", "quarter"]]) {
+    for (const [source, verses] of Object.entries(layouts)) {
+      const expected = [];
+      for (let ayah = 1; ayah <= count; ayah++) {
+        const value = verses[`${number}:${ayah}`]?.[key];
+        if (value === undefined) { fail(`${where}: reference/${source}.json lacks ${number}:${ayah} (run content-reference-refresh)`); break; }
+        if (expected.at(-1)?.[key] !== value) expected.push({ [key]: value, from: ayah });
+      }
+      const ours = sura[field].map(entry => ({ [key]: entry[key], from: entry.from }));
+      if (JSON.stringify(ours) !== JSON.stringify(expected)) fail(`${where}: ${field} differ from reference/${source}.json`);
+    }
+  }
+  for (const [i, virtue] of sura.virtues.entries()) {
+    if (virtue.ayah !== undefined && virtue.ayah > count) fail(`${where} virtues[${i}]: ayah ${virtue.ayah} is past the sura's ${count}`);
+  }
+}
+
 for (const [i, item] of salawat.items.entries()) unique(item.id, `salawat.items[${i}] ${item.id}`);
 if (!(salawat.quran.ayahTo >= salawat.quran.ayahFrom)) fail("salawat.quran: ayahTo < ayahFrom");
 
@@ -224,12 +280,20 @@ const dropBasmala = (key, text) => (key.endsWith(":1") && key !== "1:1" && text.
 // in its own context: tatweel before superscript alef («تَبَـٰرَكَ»), and the small meem after tanween («شَيْـًۭٔا»,
 // also after a shadda on the same letter, «ظِلٍّۢ»). Every other tatweel stays, so the seat of a hamza is compared
 // exactly: hamza above on tatweel (U+0640 U+0654) and a bare hamza (U+0621) differ.
-const quranComEncoding = text => text.replace(/\u0640(?=\u0670)/g, "").replace(/([\u064B-\u064D]\u0651?)[\u06E2\u06ED]/g, "$1");
+// Removing a tatweel can leave two marks out of canonical order («ٱلْـَٔـٰنَ»: hamza above before the superscript alef), so
+// the result is put back into NFC.
+const quranComEncoding = text => text.replace(/\u0640(?=\u0670)/g, "").replace(/([\u064B-\u064D]\u0651?)[\u06E2\u06ED]/g, "$1").normalize("NFC");
 // Tanzil, and so alquran.cloud, writes a bare hamza after a lam inside a word («لِءَابَآئِهِمْ», «ٱلْءَاخِرِينَ»), which
 // leaves the lam unjoined; quran.com joins the lam to a tatweel carrying the hamza («لِـَٔابَآئِهِمْ»). This maps
 // alquran.cloud's spelling to quran.com's (a word-final hamza after lam, «مِّلْءُ», stays bare in every source and is
 // not touched).
-const tanzilHamzaSeat = text => text.replace(/\u0644([\u064E\u0650\u0652]?)\u0621([\u064B-\u0650])(?=\p{L})/gu, "\u0644$1\u0640$2\u0654");
+const tanzilHamzaSeat = text => tanzilSmallYeh(text.replace(/\u0644([\u064E\u0650\u0652]?)\u0621([\u064B-\u0650])(?=\p{L})/gu, "\u0644$1\u0640$2\u0654"));
+// Tanzil writes a small yeh inside a word with U+06E6 («إِبْرَٰهِۦمَ», «ٱلنَّبِيِّۦنَ»), a spacing letter of joining type U
+// that breaks the join of the letters around it; quran.com and the King Fahd Complex write a tatweel carrying the small
+// high yeh U+06E7 («إِبْرَٰهِـۧمَ»). This maps alquran.cloud's spelling to theirs; a final small yeh («بِهِۦ») is untouched.
+function tanzilSmallYeh(text) {
+  return text.replace(/\u06E6(?=[\u0621-\u064A])/g, "\u0640\u06E7");
+}
 // Where that hamza carries a fatha and an alef follows, the King Fahd Complex's mushaf (text_qpc_hafs on quran.com)
 // writes alef with hamza and madda joined to the lam: «لِأٓبَآئِهِمۡ», «ٱلۡأٓخِرِينَ», «ٱلۡأٓنَ». On a tatweel the hamza
 // shows on a tooth, read «الئاخرين». Across the whole Quran each of quran.com's 277 «لـَٔا» is «لأٓ» in text_qpc_hafs, and
@@ -335,6 +399,12 @@ for (const sura of suwar.suwar) {
     }
   }
 }
+// Tilawah ayahs: compared one by one; an exception names the ayah as `<sura id>-<ayah>`.
+for (const sura of tilawah.suwar) {
+  for (const ayah of sura.ayahs) {
+    compareQuran(`tilawah ${sura.id} ${sura.surahNumber}:${ayah.number}`, `${sura.id}-${ayah.number}`, tilawah.edition, sura.surahNumber, ayah.number, ayah.number, ayah.text, null);
+  }
+}
 if (salawat.quran.ayahTo >= salawat.quran.ayahFrom) {
   const { quran } = salawat;
   ayahTexts("salawat quran", quran)?.forEach((text, k) => {
@@ -400,6 +470,9 @@ for (const item of sleep.items) {
   }
   if (item.note) checkNote(`sleep ${item.id} note`, item.note, sleepHadithSnapshot, "hadith.sleep.json");
 }
+for (const sura of tilawah.suwar) {
+  sura.virtues.forEach((virtue, i) => checkNote(`tilawah ${sura.id} virtues[${i}]`, virtue, tilawahHadithSnapshot, "hadith.tilawah.json"));
+}
 
 // ---- Quoted scholars ----
 const quoteText = text => text.normalize("NFC").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")");
@@ -426,4 +499,4 @@ const quranItems = [...adhkar.periods.morning, ...adhkar.periods.evening].filter
 const ayahs = ruqyah.segments.reduce((n, s) => n + s.ayahs.length, 0);
 const suwarAyahs = suwar.suwar.reduce((n, s) => n + s.pages.reduce((m, p) => m + p.ayahs.length, 0), 0);
 const suwarPages = suwar.suwar.map(s => `${s.id} ${s.pages.length}`).join(", ");
-console.log(`✓ content valid: adhkar ${adhkar.version} (${quranItems} quran items), ruqyah ${ruqyah.version} (${ayahs} ayahs), suwar ${suwar.version} (${suwarAyahs} ayahs; pages ${suwarPages}), salawat ${salawat.version} (${salawat.items.length} items), sleep ${sleep.version} (${sleep.items.length} items), ${usedExceptions.size} reviewed exception(s)`);
+console.log(`✓ content valid: adhkar ${adhkar.version} (${quranItems} quran items), ruqyah ${ruqyah.version} (${ayahs} ayahs), suwar ${suwar.version} (${suwarAyahs} ayahs; pages ${suwarPages}), salawat ${salawat.version} (${salawat.items.length} items), sleep ${sleep.version} (${sleep.items.length} items), tilawah ${tilawah.version} (${tilawah.suwar.map(s => `${s.id} ${s.ayahs.length} ayahs, ${s.pages.length} pages`).join("; ")}), ${usedExceptions.size} reviewed exception(s)`);

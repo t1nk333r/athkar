@@ -50,6 +50,12 @@ const cases = [
     review: replaceRow(review, id, edit(id, { 4: "" })),
     fails: new RegExp(`${id}: a named reviewer is required to ship ${pack} ${version.replace(/\./g, "\\.")}`)
   })),
+  // The tilawah pack is not in the manifest yet; content-validate binds it to its latest row itself.
+  ...review.split("\n").filter(line => /^\| R\d+ \| tilawah \|/.test(line)).slice(-1).map(line => cells(line)[0]).map(id => ({
+    name: `tilawah: its row ${id} records another SHA-256`,
+    review: replaceRow(review, id, edit(id, { 3: fakeSha })),
+    fails: new RegExp(`tilawah\\.v1\\.json \\(sha256 [0-9a-f]{64}\\) was not reviewed: ${id} approved ${fakeSha}`)
+  })),
   {
     name: "blank suwar R8, then every later suwar row named (blank rows before the first named one stay legal)",
     review: suwarRows.slice(1).reduce((text, id) => replaceRow(text, id, edit(id, { 4: "Someone" })), review),
