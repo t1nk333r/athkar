@@ -334,16 +334,18 @@ notifications. Do not use `--reset-data`, uninstall, change bundle identity,
 pairing or device permissions under this source-verification grant.
 
 The lock-screen widget (`ios/AthkarWidget`) reads the times the app writes to one keychain
-item in the default access group (`PrayerWidgetStore`). An App Group needs a provisioning
+item (`PrayerWidgetStore`). In the unsigned Feather build that item is in the default access
+group: Info.plist's `AthkarKeychainGroup` (the `ATHKAR_KEYCHAIN_GROUP` setting) is empty there.
+A team-signed build sets it to the shared group its entitlements name, and both sides use that
+group when it carries a Team ID prefix (`WidgetKeychainGroup`). An App Group needs a provisioning
 profile that names the group, which the wildcard profiles Feather signs with cannot. Feather is
 expected to sign the extension with the app's own entitlements instead
 ([claration/feather#723](https://github.com/claration/feather/pull/723)), so both share that
 default group.
 No simulator or test shows this: it needs a Feather-signed install on a device. Add the widget
 to the lock screen after the app has a location. «افتح التطبيق وحدّد موقعك لعرضها.» there
-means the extension cannot read the item under that signature. A build signed per target
-after the identity gate needs a shared `keychain-access-groups` entry for the app and the
-widget.
+means the extension cannot read the item under that signature. The App Store build
+(`plans/app-store-release.md`, slice 3) signs per target with that shared group.
 
 `ios/project.yml` is authoritative. The committed `ios/Athkar.xcodeproj` was
 regenerated from it on Luna with XcodeGen 2.46.0. It includes the hosted

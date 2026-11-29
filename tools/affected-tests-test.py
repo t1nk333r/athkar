@@ -226,6 +226,7 @@ class RepositoryTests(unittest.TestCase):
 
     def test_untested_file_runs_nothing(self):
         sel = self.select("sw.js", "icons/icon.svg")
+        self.assertEqual(self.select("privacy.html", "support.html").untested, ["privacy.html", "support.html"])
         self.assertEqual(picked(sel), {})
         self.assertEqual(sel.untested, ["sw.js", "icons/icon.svg"])
 
