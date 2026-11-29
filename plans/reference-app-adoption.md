@@ -127,13 +127,16 @@ which slice each decision gates.
    al-Muslim library". Adopting it needs that line changed, a source and licence check of the compilation, and a
    named reviewer for every pack (issue #8 is still open; R14 and R15 have no reviewer).
 7. **Qada data.** Recommended: a counter only, stored on the device, included in the backup and excluded from
-   diagnostics. A per-day fasting log is `MOBILE_APP_PLAN.md:78`'s 1.1 item and stays out of this slice.
+   diagnostics. A per-day fasting log is a 1.1 item (`MOBILE_APP_PLAN.md:79`) and stays out of this slice. Slice D still
+   brings forward that plan's other 1.1 Ramadan items (Ramadan mode, suhoor and iftar reminders, lines 78–79).
 
 ## Slices
 
-The order: A ships what the owner asked for, independent of the restyle. B and C carry the restyle. D–F are new
-features, G is gated, and H brings the PWA along. A, D's core work, E and F can run in parallel with B. C touches
-`HomeView` and `OtherSectionsView`, so it runs alone.
+The order: A ships what the owner asked for. B and C carry the restyle. D–F are new features, G is gated, and H
+brings the PWA along. A's ring uses the existing tokens (`border` for its track, the tint for its arc), so it needs
+nothing from B, but A and B both edit `PrayerTimesView.swift`: merge A first and rebase B on it. D, E and F can be
+built beside B, and each rebases on whatever merged before it. C touches `HomeView` and `OtherSectionsView`, so it
+runs alone.
 
 Every slice follows `AGENTS.md`: work in its own worktree, run `tools/test.sh` (it picks the affected lanes),
 regenerate `spec/` fixtures with `node tools/fixtures-generate.mjs` when a spec changes, and bump `CACHE_NAME` in
@@ -146,21 +149,22 @@ separately (`docs/agents/ios-linux.md`).
   `tonight(at:)` rules. Add a `PrayerExit` type: at `now`, the current obligatory prayer, the end of its chosen
   time and the end of its whole time, and whether `now` is in the necessity time. Cover Asr and Isha now; Fajr
   (ends at sunrise) costs one more case. Add a `progress` value (previous event → next event) for the ring.
-- **Spec**: add "Midnight" to `spec/night/night.md`, add a new `spec/night/exit.md`, and add fixture cases for
-  DST, a missing Fajr, a clamped Asr and the Hanafi school.
+- **Spec**: add "Midnight" to `spec/night/night.md`. The night fixtures are generated from the PWA's functions, so
+  add `midnightOfNight` and `tonightMidnight` to `index.html`, list them in `tools/fixtures-generate.mjs` and
+  regenerate `spec/night/fixtures/night.json`. The PWA has no Asr or Isha exit, so `spec/night/exit.md` has no
+  fixture file: AthkarCore's `PrayerExitTests` cover DST, a missing Fajr, a clamped Asr and the Hanafi school.
 - **iOS**: under the countdown, a second line: «يخرج وقت العصر بعد ١:١٢:٣٠ (نحو ٤:٤٥ م)», then «وقت ضرورة حتى
   المغرب ٢٠:١٠». In the times table, «اصفرار الشمس ≈» (Asr's row detail) and «منتصف الليل» above «الثلث الأخير».
   The ring goes around the countdown. Use monospaced digits.
-- **PWA**: a «منتصف الليل» row beside «الثلث الأخير» in settings, from the same fixtures.
-- **Optional**: a reminder rule relative to the end of Asr and to midnight. This needs a new base in
-  `ReminderPlanner`, so file it as a separate issue.
+- **PWA**: a «منتصف الليل» row beside «الثلث الأخير» in settings, from `tonightMidnight`.
+- **Optional**: a reminder rule relative to the end of Asr and to midnight, a separate issue. Slice D plans its
+  Ramadan reminders outside `reminder_rules`, so this issue owns any change to the reminder bases.
 - **Tests**: AthkarCore `NightTimesTests` / `PrayerExitTests`, the fixture check, `PrayerTimesUITests`.
 - Issue: «Show when Asr and Isha end and the time of midnight».
 
 ### B. Navy palette and filled cards (G3, G10)
 
-- Replace the values in `Design/Palette.swift` with the tokens above, and add `ringTrack`, `heroStart` and
-  `heroEnd`. Change the `.card(_:)` modifier from "under a rule" to a filled rounded rectangle, and give
+- Replace the values in `Design/Palette.swift` with the tokens above. Change the `.card(_:)` modifier from "under a rule" to a filled rounded rectangle, and give
   `PageSection` the centred title between hairlines.
 - Reading decks keep their KFGQPC typography and reading metrics, on the new surfaces. Check each deck's
   one-screen layout at 360×640 again.
@@ -169,8 +173,8 @@ separately (`docs/agents/ios-linux.md`).
   location request. Offline only, with no reverse geocoding, which keeps the privacy promise in
   `PrayerTimesView`'s no-location text.
 - Qibla: the ring and pointer restyled; the bearing math and validity rules stay unchanged.
-- **Tests**: update screenshot UI tests and the snapshot baselines. Check contrast with a small script over the
-  token pairs.
+- **Tests**: run `ScreenshotUITests` for a look at each screen (it writes PNGs; the repo keeps no snapshot
+  baselines). Check contrast with a small script over the token pairs, including marks on `surfaceRaised`.
 - Issue: «Restyle iOS: navy surfaces, filled cards and a red accent».
 
 ### C. Five-tab bar (G4, G11)
@@ -182,21 +186,26 @@ separately (`docs/agents/ios-linux.md`).
   exist.
 - المزيد: السبحة، المناسبات (G11: the next occasions with days remaining), التقويم، اليوم، التذكيرات، المدن (after
   F), الإعدادات، النسخ الاحتياطي، عن التطبيق.
+- Use the standard `TabView` with no custom bar: on the iPhone Duo's inner display, apps built with the iOS 27.1 SDK
+  show tab bars vertically below the status bar (`plans/app-store-release.md`, slice 6). Check it on the 27.1
+  simulator's Duo before it ships.
+- When the seasonal رمضان tab is hidden while it is the remembered tab, the app opens on الأذكار.
 - `HomeTab` and `OtherSection` are reorganised; `OtherSectionsUITests`, `DeckUITests` and `ScreenshotUITests` need
   rework.
 - Issue: «Move iOS navigation to a five-tab bar».
 
 ### D. Ramadan (G5, G6, G7)
 
-- **Ramadan Isha (G5)**: a new settings key `ramadanIsha` with the values `automatic` (current behaviour),
-  `calculated`, `maghrib+90` and `maghrib+120`. It goes through `CalculationSettings`, `AdhanPrayerTimes`, backup
+- **Ramadan Isha (G5)**: a new settings key `ramadanIsha` with the values `automatic` (current behaviour: Umm
+  al-Qura's 120 minutes after Maghrib, no change for any other method), `calculated` (the method's own Isha) and
+  `maghrib+90` / `maghrib+120` (that interval after Maghrib, whatever the method). It goes through `CalculationSettings`, `AdhanPrayerTimes`, backup
   envelope v2 (schema and examples), the reminders and the widget. Update `spec/prayer-times/README.md` "Ramadan
   Isha" and source the note's claim about the ministry before writing it.
-- **Reminders (G6)**: new rule kinds, `iftar` (Maghrib − N, default 30), `suhoor` (Fajr − N, default 60) and
-  `eid` (sunrise − N, default 30, on 1 Shawwal and 10 Dhu al-Hijjah), each limited to its Hijri days by the offset
-  date. Eid needs `sunrise` as a reminder base; today only the five prayers are bases. Diagnostics list them.
+- **Reminders (G6)**: `iftar` (Maghrib − 30), `suhoor` (Fajr − 60) and `eid` (sunrise − 30, on 1 Shawwal and 10 Dhu
+  al-Hijjah), each limited to its Hijri days by the offset date. They are planned from a setting, outside
+  `reminder_rules`, whose `kind` and `prayer_key` CHECKs would otherwise need a table migration.
   Changing the Hijri offset already triggers a replan.
-- **Make-up counter (G7)**: a new table holding a count, with − / + controls and «قضيت يومًا». It is included in
+- **Make-up counter (G7)**: a `qada_owed` setting holding a count, with − / + controls and «قضيت يومًا». It is included in
   backup v2, removed by the delete-all-data action (`UserDataErasure`) and kept out of diagnostics.
 - **UI**: the رمضان tab, with reminders, the counter and the Isha choice, laid out like the reference app; no
   greeting cards.
@@ -240,8 +249,8 @@ separately (`docs/agents/ios-linux.md`).
 
 ## Suggested issues
 
-Every issue starts with the `needs-triage` label (`docs/agents/triage-labels.md`). After decisions 1–7, A, B, D,
-E and F are `ready-for-agent`; G stays `ready-for-human` until decision 6.
+Every issue starts with the `needs-triage` label (`docs/agents/triage-labels.md`). After decisions 1–7, A, B, C,
+D, E and F are `ready-for-agent`; G stays `ready-for-human` until decision 6.
 
 | Slice | Title |
 | --- | --- |
