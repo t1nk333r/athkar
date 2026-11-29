@@ -21,6 +21,7 @@ struct QiblaView: View {
             VStack(spacing: 12) {
                 if let location = prayer.location {
                     let place = GeoCoordinates(latitude: location.latitude, longitude: location.longitude)
+                    LocationChip(model: prayer)
                     compass(bearing: Qibla.bearing(from: place))
                     details(place)
                 } else {
@@ -84,12 +85,13 @@ struct QiblaView: View {
     private func dial(bearing: Double, heading: Double, aligned: Bool) -> some View {
         ZStack {
             Circle().fill(palette.surfaceRaised)
-            Circle().strokeBorder(aligned ? palette.completed : palette.border, lineWidth: aligned ? 3 : 1.5)
+            // A thick ring in the accent, green once aligned.
+            Circle().strokeBorder(aligned ? palette.completed : palette.accent, lineWidth: 8)
             ForEach(0..<72, id: \.self) { tick in
                 Capsule()
                     .fill(tick % 18 == 0 ? palette.textPrimary : palette.textSecondary.opacity(tick % 2 == 0 ? 0.6 : 0.3))
                     .frame(width: tick % 18 == 0 ? 3 : 1.5, height: tick % 18 == 0 ? 14 : 8)
-                    .offset(y: -118)
+                    .offset(y: -112)
                     .rotationEffect(.degrees(Double(tick) * 5))
             }
             ForEach(Array(["ش", "ق", "ج", "غ"].enumerated()), id: \.offset) { index, letter in
@@ -103,7 +105,7 @@ struct QiblaView: View {
             }
             // The Qibla line from the centre to the Kaaba mark.
             Capsule()
-                .fill(aligned ? palette.completed : palette.accent)
+                .fill(aligned ? palette.completed : palette.accentStrong)
                 .frame(width: 3, height: 70)
                 .offset(y: -35)
                 .rotationEffect(.degrees(bearing))
@@ -113,7 +115,7 @@ struct QiblaView: View {
                 .rotationEffect(.degrees(-bearing + heading))
                 .offset(y: -80)
                 .rotationEffect(.degrees(bearing))
-            Circle().fill(aligned ? palette.completed : palette.accent).frame(width: 10, height: 10)
+            Circle().fill(aligned ? palette.completed : palette.accentStrong).frame(width: 10, height: 10)
         }
         // North on the dial follows the real north as the phone turns.
         .rotationEffect(.degrees(-heading))

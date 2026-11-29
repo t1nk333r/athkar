@@ -131,7 +131,7 @@ struct TrackerCalendarView: View {
                     marker("shield.fill", shown: day.ruqyah)
                 }
                 .font(.system(size: 8))
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(palette.accentStrong)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
             // The Hijri day, small in the corner.
@@ -142,7 +142,7 @@ struct TrackerCalendarView: View {
                     .padding(3)
             }
             .background(occasion == nil ? Color.clear : palette.accentSoft, in: Corner.box)
-            .overlay(Corner.box.strokeBorder(isToday ? palette.accent : Color.clear))
+            .overlay(Corner.box.strokeBorder(isToday ? palette.accentStrong : Color.clear))
             .contentShape(Corner.box)
         }
         .buttonStyle(.plain)
