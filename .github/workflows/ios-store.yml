@@ -1,0 +1,126 @@
+# Archives the iOS app signed for the App Store and uploads it to App Store Connect, where it becomes a TestFlight
+# build (plans/app-store-release.md, slice 3). Dormant until the account exists: while any secret or variable below is
+# missing it writes a notice and succeeds, and does nothing else. See docs/agents/ios-linux.md, "GitHub workflow".
+#
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (an App Store Connect API key with the App Manager role, the .p8
+# file's text). Variables: ATHKAR_BUNDLE_ID (the final bundle ID, kept out of the repository) and APPLE_TEAM_ID.
+name: iOS App Store
+
+on:
+  workflow_dispatch:
+  # store-<CFBundleShortVersionString>-build-<CFBundleVersion>. Not ios-*: ios-ipa.yml builds the Feather IPA on those
+  # tags and picks its test base from them.
+  push:
+    tags: ["store-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-store-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  upload:
+    name: Archive and upload
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      ATHKAR_BUNDLE_ID: ${{ vars.ATHKAR_BUNDLE_ID }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - name: Check that the account is set up
+        id: account
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 ATHKAR_BUNDLE_ID APPLE_TEAM_ID; do
+            [[ -n ${!name} ]] || missing+=("$name")
+          done
+          if (( ${#missing[@]} )); then
+            echo "::notice::No App Store upload: ${missing[*]} not set. Add them when the Apple account exists (plans/app-store-release.md, slice 4)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.account.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Check the tag names the app's version
+        if: steps.account.outputs.ready == 'true' && github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          plist=ios/Athkar/Info.plist
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")
+          build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")
+          if [[ $GITHUB_REF_NAME != "store-$version-build-$build" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version ($build) in $plist; expected store-$version-build-$build."
+            exit 1
+          fi
+
+      - name: Toolchain
+        if: steps.account.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          {
+            echo '### Toolchain'
+            echo '```'
+            xcodebuild -version
+            echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Write the API key
+        if: steps.account.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      # Automatic signing with the API key: Xcode creates or fetches the distribution certificate and the profiles for
+      # the app and the widget. ATHKAR_KEYCHAIN_GROUP names the keychain group both share (PrayerWidgetStore), which
+      # signing resolves with the team's prefix.
+      - name: Archive
+        if: steps.account.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/Athkar.xcodeproj -scheme Athkar -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Athkar.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            ATHKAR_BUNDLE_ID="$ATHKAR_BUNDLE_ID" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            'ATHKAR_KEYCHAIN_GROUP=$(AppIdentifierPrefix)$(ATHKAR_BUNDLE_ID).shared' \
+            archive
+
+      - name: Upload to App Store Connect
+        if: steps.account.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          options=$RUNNER_TEMP/ExportOptions.plist
+          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' \
+            -c 'Add :destination string upload' -c 'Add :signingStyle string automatic' \
+            -c "Add :teamID string $APPLE_TEAM_ID" -c 'Add :manageAppVersionAndBuildNumber bool false' "$options"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Athkar.xcarchive" \
+            -exportOptionsPlist "$options" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' ios/Athkar/Info.plist)
+          build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' ios/Athkar/Info.plist)
+          echo "Uploaded version $version ($build) to App Store Connect." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
