@@ -52,11 +52,27 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertNil(first.failure)
     }
 
+    /// The tab bar opens on الأذكار the first time and on the last tab used afterwards; an unknown value reads as
+    /// الأذكار.
+    @MainActor
+    func testTheLastTabIsKeptForTheNextLaunch() throws {
+        let support = try NativeTestSupport()
+        let flags = flags()
+        let first = try makeApp(support, flags: flags)
+        XCTAssertEqual(first.rootTab, .adhkar)
+        first.rootTab = .qibla
+        XCTAssertEqual(flags.string(forKey: AppModel.rootTabKey), "qibla")
+        XCTAssertEqual(try makeApp(support, flags: flags).rootTab, .qibla)
+        flags.set("tasbih", forKey: AppModel.rootTabKey)
+        XCTAssertEqual(try makeApp(support, flags: flags).rootTab, .adhkar)
+    }
+
     // MARK: Routes
 
     @MainActor
     func testEachRouteOpensItsPlace() throws {
         let app = try makeApp(NativeTestSupport())
+        app.rootTab = .qibla
         app.tab = .other
         app.otherSection = .calendar
         let opened: [(AppRoute, HomeTab, OtherSection?, DeckID?)] = [
@@ -65,6 +81,7 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         ]
         for (index, (route, tab, section, deck)) in opened.enumerated() {
             app.open(route)
+            XCTAssertEqual(app.rootTab, .adhkar, "\(route): routes open in الأذكار")
             XCTAssertEqual(app.tab, tab, "\(route)")
             if tab == .other { XCTAssertEqual(app.otherSection, section, "\(route)") }
             if let deck { XCTAssertEqual(app.selection, deck, "\(route)") }
@@ -87,16 +104,16 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertNil(app.pendingTransferFile)
     }
 
-    /// An adhkar reminder opens its deck through the router; a prayer reminder opens أوقات الصلاة.
+    /// An adhkar reminder opens its deck through the router; a prayer reminder opens the المواقيت tab.
     @MainActor
     func testRemindersOpenTheirDeckOrPrayerTimes() throws {
         let app = try makeApp(NativeTestSupport())
         app.open(ReminderPayload(ruleId: "adhkar_evening", requestId: "adhkar.evening.2026-10-14"))
         XCTAssertEqual(app.selection, .evening)
         app.open(ReminderPayload(ruleId: "prayer_fajr", requestId: "prayer.fajr.2026-10-14"))
-        XCTAssertEqual(app.tab, .other)
-        XCTAssertEqual(app.otherSection, .prayerTimes)
+        XCTAssertEqual(app.rootTab, .prayer)
         app.open(ReminderPayload(ruleId: "adhkar_morning", requestId: "adhkar.morning.2026-10-14"))
+        XCTAssertEqual(app.rootTab, .adhkar)
         XCTAssertEqual(app.selection, .morning)
         XCTAssertEqual(app.routesOpened, 3)
     }
@@ -165,6 +182,8 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         app.tab = .other
         app.otherSection = .calendar
         app.otherLayout = .grid
+        app.rootTab = .more
+        app.moreSection = .occasions
 
         let deleted = await app.deleteAllData()
         XCTAssertTrue(deleted)
@@ -186,6 +205,9 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertEqual(app.settings.theme, .system)
         XCTAssertEqual(app.tab, .morning)
         XCTAssertNil(app.otherSection)
+        XCTAssertEqual(app.rootTab, .adhkar)
+        XCTAssertNil(app.moreSection)
+        XCTAssertNil(flags.string(forKey: AppModel.rootTabKey))
         XCTAssertTrue(app.offersWebImport)
         XCTAssertEqual(app.otherLayout, .list)
         XCTAssertNil(flags.string(forKey: AppModel.otherLayoutKey))

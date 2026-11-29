@@ -157,9 +157,9 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(picked(self.select("spec/tracker/fixtures/calendar.json")),
                          {"core": {"TrackerFixtureTests", "TrackerAwareReminderTests"}})
         # The tracker's views are excluded from the portable target and named for the UI tests that drive them: the
-        # tracker's own and the store screenshots, which show the calendar.
+        # tracker's own, the store screenshots, which show the calendar, and the tab bar's, which opens it from المزيد.
         lanes = picked(self.select("ios/Athkar/Tracker/TrackerCalendarView.swift"))
-        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests", "StoreScreenshotUITests"})
+        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests", "StoreScreenshotUITests", "RootTabsUITests"})
         self.assertNotIn("models", lanes)
         model = picked(self.select("ios/Athkar/Tracker/PrayerTrackerModel.swift"))
         self.assertIn("PrayerTrackerModelTests", model["models"])

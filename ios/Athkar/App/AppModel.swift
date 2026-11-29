@@ -23,7 +23,14 @@ final class AppModel {
     let ramadan: RamadanModel
     /// The bundled packs and their versions (`manifest.json`), for the diagnostics screen.
     let contentVersions: [(pack: String, version: String)]
-    /// The tab on screen: الصباح, المساء or أخرى.
+    /// The tab of the tab bar on screen (plans/reference-app-adoption.md, slice C). The last one used is kept in
+    /// `flags`; the first launch opens الأذكار.
+    var rootTab: RootTab {
+        didSet { flags.set(rootTab.rawValue, forKey: Self.rootTabKey) }
+    }
+    /// The section open in المزيد, or `nil` for its list.
+    var moreSection: MoreSection?
+    /// The الأذكار tab's switch: الصباح, المساء or أخرى.
     var tab: HomeTab = .morning
     /// The section open in the أخرى tab, or `nil` for its list.
     var otherSection: OtherSection?
@@ -147,6 +154,7 @@ final class AppModel {
         }
         offersWebImport = !flags.bool(forKey: Self.importOfferClosedKey)
         otherLayout = flags.string(forKey: Self.otherLayoutKey).flatMap(OtherLayout.init(rawValue:)) ?? .list
+        rootTab = flags.string(forKey: Self.rootTabKey).flatMap(RootTab.init(rawValue:)) ?? .adhkar
         reportFailure = { [weak self] error in
             self?.failure = "تعذّر حفظ التغيير على هذا الجهاز. (\(error.localizedDescription))"
         }
@@ -188,25 +196,25 @@ final class AppModel {
         return recorded
     }
 
-    /// A tapped reminder: an adhkar reminder opens its deck (its route), a prayer reminder أوقات الصلاة.
+    /// A tapped reminder: an adhkar reminder opens its deck (its route), a prayer reminder the المواقيت tab, a Ramadan
+    /// reminder رمضان.
     func open(_ payload: ReminderPayload) {
         if let route = AppRoute(reminder: payload) {
             open(route)
         } else if payload.isPrayer {
             routesOpened += 1
-            tab = .other
-            otherSection = .prayerTimes
+            rootTab = .prayer
         } else if payload.isRamadan {
             routesOpened += 1
-            tab = .other
-            otherSection = .ramadan
+            showRamadan()
         }
     }
 
-    /// The one router (spec/routes.md): a URL, a quick action or an adhkar reminder opens its place, over whatever
-    /// sheet was showing.
+    /// The one router (spec/routes.md): a URL, a quick action or an adhkar reminder opens its place in the الأذكار
+    /// tab, over whatever sheet was showing.
     func open(_ route: AppRoute) {
         routesOpened += 1
+        rootTab = .adhkar
         if let deck = route.deck {
             selection = deck
         } else {
@@ -243,6 +251,7 @@ final class AppModel {
             }
             UserDefaults.standard.removeObject(forKey: importOfferClosedKey)
             UserDefaults.standard.removeObject(forKey: otherLayoutKey)
+            UserDefaults.standard.removeObject(forKey: rootTabKey)
         }
         #endif
         let database = try AppDatabase.onDisk(at: url)
@@ -271,6 +280,51 @@ final class AppModel {
 
     /// «ليلة الجمعة» or «يوم الجمعة» at `now`, on the prayer times' Maghrib and Fajr (spec/night/night.md): the salawat
     /// opening card's pill and its أخرى line.
+    // MARK: Tabs
+
+    /// Whether the tab bar shows رمضان: from 1 Sha'ban to the end of Shawwal by the Hijri date the app shows. Outside
+    /// that window «رمضان» is in المزيد.
+    func showsRamadanTab(at now: Date = Date()) -> Bool {
+        let today = SessionCalendar.localDate(of: now, in: prayer.zone)
+        guard let date = HijriDate.of(today, offset: prayer.settings.hijriOffset) else { return false }
+        return (8...10).contains(date.month)
+    }
+
+    /// The tab the bar selects: the kept one, or الأذكار when it is رمضان out of season.
+    var shownRootTab: RootTab {
+        rootTab == .ramadan && !showsRamadanTab() ? .adhkar : rootTab
+    }
+
+    /// أوقات الصلاة, in its tab.
+    func showPrayerTimes() {
+        rootTab = .prayer
+    }
+
+    /// «رمضان»: its tab in season, otherwise its row in المزيد.
+    func showRamadan() {
+        if showsRamadanTab() {
+            rootTab = .ramadan
+        } else {
+            rootTab = .more
+            moreSection = .ramadan
+        }
+    }
+
+    /// A deck, in the الأذكار tab.
+    func showDeck(_ deck: DeckID) {
+        rootTab = .adhkar
+        selection = deck
+    }
+
+    /// «التقويم» from «اليوم»: in المزيد, or in أخرى when «اليوم» was opened there.
+    func showCalendar() {
+        if rootTab == .more {
+            moreSection = .calendar
+        } else {
+            otherSection = .calendar
+        }
+    }
+
     func fridayPhase(at now: Date = Date()) -> FridayPhase? {
         FridayPhase.at(now, in: prayer.zone) { prayer.nightTimes(on: $0) }
     }
@@ -341,6 +395,7 @@ final class AppModel {
 
     static let importOfferClosedKey = "onboarding.webImportOfferClosed"
     static let otherLayoutKey = "display.otherLayout"
+    static let rootTabKey = "display.rootTab"
 
     /// Reads back everything from the tables, after an import or «حذف كل البيانات»: settings (the long-adhkar order
     /// included), the sessions of the day on screen, the tracker, the location and prayer calculation, and the
@@ -383,6 +438,9 @@ final class AppModel {
         offersWebImport = true
         otherLayout = .list
         flags.removeObject(forKey: Self.otherLayoutKey)
+        rootTab = .adhkar
+        moreSection = nil
+        flags.removeObject(forKey: Self.rootTabKey)
         settings.reload()
         adhkar.reload(longAdhkarLast: settings.longOrder == .last)
         ruqyah.reload()

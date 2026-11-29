@@ -172,10 +172,7 @@ struct HomeView: View {
                 .accessibilityValue(section.title)
                 .accessibilityIdentifier("header.back")
             } else if app.settings.homePrayerRow {
-                HomePrayerRow(prayer: app.prayer) {
-                    app.tab = .other
-                    app.otherSection = .prayerTimes
-                }
+                HomePrayerRow(prayer: app.prayer) { app.showPrayerTimes() }
             } else {
                 Text("بكرة وأصيلا")
                     .font(.title2.weight(.bold))

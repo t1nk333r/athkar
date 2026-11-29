@@ -155,6 +155,9 @@ UI_BLACK_BOX = {
     "PrayerTimesUITests": [APP + "Screens/OtherSectionsView.swift", *PRAYER],
     "PrayerTrackerUITests": [APP + "Tracker/*.swift", APP + "Screens/OtherSectionsView.swift", *PRAYER],
     # «الصلاة على النبي ﷺ»: its row (the Friday line follows the prayer times), its reading deck and dialog.
+    # The tab bar: each tab's screen, المزيد's sections and the tab kept for the next launch.
+    "RootTabsUITests": [APP + "Screens/RootTabView.swift", APP + "Qibla/*.swift", APP + "Tracker/*.swift",
+                        APP + "Ramadan/*.swift", *SETTINGS, *PRAYER],
     "SalawatUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Screens/OtherSectionsView.swift",
                        APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", *PRAYER],
     # «أذكار النوم»: its row, its reading deck (al-Mulk from the suwar pack, scrolling inside its card) and dialog.
@@ -192,8 +195,8 @@ UI_BLACK_BOX = {
 
 # The views and model that assemble the whole app. Every app file reaches one of them, so reaching one
 # says nothing about which screens a change moved.
-UI_ROOTS = [APP + "AthkarApp.swift", APP + "App/AppModel.swift", APP + "Screens/HomeView.swift",
-            APP + "Deck/DeckView.swift"]
+UI_ROOTS = [APP + "AthkarApp.swift", APP + "App/AppModel.swift", APP + "Screens/RootTabView.swift",
+            APP + "Screens/HomeView.swift", APP + "Deck/DeckView.swift"]
 
 TEST_MODULE = {"core": "AthkarCoreTests", "models": "AthkarPortableTests", "app-unit": "AthkarTests",
                "ui": "AthkarUITests"}

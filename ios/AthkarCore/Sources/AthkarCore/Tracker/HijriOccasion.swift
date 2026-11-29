@@ -76,3 +76,40 @@ public enum HijriOccasion: String, CaseIterable, Sendable {
     /// Whether it is a day of Hajj (8–13 Dhu al-Hijjah).
     public var isHajj: Bool { [.tarwiyah, .arafah, .eidAlAdha, .tashriq].contains(self) }
 }
+
+/// One occasion ahead, for «المناسبات»: its first civil day from `today` on, and how many days away it is.
+public struct UpcomingOccasion: Equatable, Sendable {
+    public let occasion: HijriOccasion
+    /// `YYYY-MM-DD`, the first day of the occasion on or after the day asked about. For Ramadan and the days of
+    /// Tashriq, a run already under way starts today.
+    public let localDate: String
+    public let hijri: HijriDate
+    /// 0 when it is today.
+    public let daysAway: Int
+
+    public init(occasion: HijriOccasion, localDate: String, hijri: HijriDate, daysAway: Int) {
+        self.occasion = occasion
+        self.localDate = localDate
+        self.hijri = hijri
+        self.daysAway = daysAway
+    }
+
+    /// The occasions from `today` over the next `days` days, each once, in date order: a run of days (Ramadan, the days
+    /// of Tashriq) is listed by its first day in the window. `offset` moves the Hijri date as the app shows it.
+    public static func upcoming(from today: String, offset: Int, days: Int = 400) -> [UpcomingOccasion] {
+        var found: [UpcomingOccasion] = []
+        var previous: HijriOccasion?
+        var date = today
+        for day in 0..<days {
+            guard let hijri = HijriDate.of(date, offset: offset) else { break }
+            let occasion = HijriOccasion.of(hijri)
+            if let occasion, occasion != previous, !found.contains(where: { $0.occasion == occasion }) {
+                found.append(UpcomingOccasion(occasion: occasion, localDate: date, hijri: hijri, daysAway: day))
+            }
+            previous = occasion
+            guard let next = LocalDate.adding(1, to: date) else { break }
+            date = next
+        }
+        return found
+    }
+}

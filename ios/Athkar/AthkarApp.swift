@@ -56,7 +56,7 @@ private struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        HomeView(app: app)
+        RootTabView(app: app)
             .preferredColorScheme(Self.colorScheme(app.settings.theme))
             .task {
                 ReminderNotificationDelegate.shared.attach(
