@@ -15,6 +15,13 @@ on:
           latest ios-* tag, "all" runs every class and "none" runs none.
         required: false
         default: ""
+      store_screenshots:
+        description: >-
+          Also take the App Store screenshot set (StoreScreenshotUITests) on the 6.3-inch iPhone (required) and the
+          6.9-inch one (optional), as a run artifact.
+        type: boolean
+        required: false
+        default: false
   # Checks a change to this workflow before it merges. It never releases.
   pull_request:
     paths: [".github/workflows/ios-ipa.yml"]
@@ -351,6 +358,72 @@ jobs:
           name: tests-xcresult
           path: ${{ runner.temp }}/tests-*.xcresult
           if-no-files-found: ignore
+
+  store-screenshots:
+    name: App Store screenshots
+    if: github.event_name == 'workflow_dispatch' && inputs.store_screenshots
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # One simulator per required size on the newest iOS runtime: the 6.3-inch iPhone 17 (1206 x 2622, the set App
+      # Store Connect requires) and the 6.9-inch iPhone 17 Pro Max (1320 x 2868). The status bar shows 9:41 and a full
+      # battery. StoreScreenshotUITests writes /tmp/store-shots/<device>/; App Store Connect refuses an alpha channel,
+      # so each PNG is rewritten as JPEG.
+      - name: Take the screenshots
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/devices.json"
+          cat > "$RUNNER_TEMP/pick.py" <<'EOF'
+          import json, re, sys
+          best = None
+          for runtime, devices in json.load(open(sys.argv[1]))["devices"].items():
+              match = re.search(r"SimRuntime\.iOS-([0-9-]+)$", runtime)
+              if not match:
+                  continue
+              version = tuple(int(part) for part in match.group(1).split("-"))
+              for device in devices:
+                  if device["name"] == sys.argv[2] and (best is None or version > best[0]):
+                      best = (version, device["udid"])
+          if best is None:
+              sys.exit(f"No available {sys.argv[2]} simulator")
+          print(best[1])
+          EOF
+          out=$RUNNER_TEMP/store-shots
+          mkdir -p "$out"
+          for name in "iPhone 17" "iPhone 17 Pro Max"; do
+            device=$(python3 "$RUNNER_TEMP/pick.py" "$RUNNER_TEMP/devices.json" "$name")
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 \
+              --cellularMode active --cellularBars 4 --wifiBars 3
+            TEST_RUNNER_ATHKAR_STORE_SHOTS=1 xcodebuild -project ios/Athkar.xcodeproj -scheme Athkar \
+              -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO \
+              test -only-testing:AthkarUITests/StoreScreenshotUITests
+            xcrun simctl shutdown "$device"
+            folder=$(echo "$name" | tr '[:upper:] ' '[:lower:]-')
+            mkdir -p "$out/$folder"
+            for png in /tmp/store-shots/"$folder"/*.png; do
+              sips -s format jpeg -s formatOptions 95 "$png" --out "$out/$folder/$(basename "${png%.png}").jpg" > /dev/null
+            done
+          done
+          {
+            echo '### App Store screenshots'
+            echo '```'
+            for jpg in "$out"/*/*.jpg; do
+              echo "${jpg#"$out/"} $(sips -g pixelWidth -g pixelHeight "$jpg" | awk '/pixel/ {printf "%s ", $2}')"
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-screenshots
+          path: ${{ runner.temp }}/store-shots
+          if-no-files-found: error
 
   release:
     name: Attach the IPA to the release
