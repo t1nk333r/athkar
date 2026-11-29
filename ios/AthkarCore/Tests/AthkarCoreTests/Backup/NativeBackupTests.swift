@@ -155,7 +155,7 @@ struct NativeBackupImportTests {
         expected.salawat = 1
         expected.prayers = 6
         expected.reminders = 2
-        expected.settings = 14
+        expected.settings = 17
         #expect(planned == expected)
         #expect(try importer(database).importFile(file) == planned)
     }
