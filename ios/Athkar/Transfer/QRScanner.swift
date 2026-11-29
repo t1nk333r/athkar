@@ -58,7 +58,7 @@ struct QRScanner: UIViewRepresentable {
         var onProblem: @MainActor (QRScannerProblem) -> Void
         /// The session runs on its own queue: `startRunning` blocks until the camera is on.
         private let session = AVCaptureSession()
-        private let queue = DispatchQueue(label: "local.dev.athkar.qr-scanner")
+        private let queue = DispatchQueue(label: "\(Bundle.main.bundleIdentifier ?? "athkar").qr-scanner")
         private var finished = false
 
         init(onCode: @escaping @MainActor (String) -> Bool, onProblem: @escaping @MainActor (QRScannerProblem) -> Void) {

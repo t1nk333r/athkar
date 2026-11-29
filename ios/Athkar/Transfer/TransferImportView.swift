@@ -13,6 +13,7 @@ struct TransferImportView: View {
     @State private var cameraProblem: QRScannerProblem?
 
     /// What «اختيار ملف» offers: a code saved as text, or an athkar backup.
+    /// The backup type keeps its first identifier whatever the bundle ID, so files exported by any build still open.
     static let fileTypes: [UTType] = [.plainText, .json, UTType("local.dev.athkar.backup") ?? .data]
 
     var body: some View {

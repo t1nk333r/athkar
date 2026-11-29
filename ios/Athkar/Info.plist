@@ -2,9 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>AthkarKeychainGroup</key>
+	<string>$(ATHKAR_KEYCHAIN_GROUP)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>local.dev.athkar.reminders.refresh</string>
+		<string>$(ATHKAR_BUNDLE_ID).reminders.refresh</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ar</string>
@@ -54,7 +56,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>local.dev.athkar.routes</string>
+			<string>$(ATHKAR_BUNDLE_ID).routes</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>athkar</string>
@@ -63,6 +65,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>13</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
