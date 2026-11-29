@@ -20,6 +20,7 @@ final class AppModel {
     let prayer: PrayerTimesModel
     let reminders: ReminderModel
     let tracker: PrayerTrackerModel
+    let ramadan: RamadanModel
     /// The bundled packs and their versions (`manifest.json`), for the diagnostics screen.
     let contentVersions: [(pack: String, version: String)]
     /// The tab on screen: الصباح, المساء or أخرى.
@@ -130,6 +131,7 @@ final class AppModel {
                 (prayer.schedule(on: occurrence.date)?.scheduledTime(of: occurrence.prayer),
                  prayer.settings.profileVersion)
             })
+        ramadan = try RamadanModel(repository: database.settings, report: report)
         reminders = try ReminderModel(repository: database.reminders, report: report,
                                       center: notifications ?? UserNotificationCenterAdapter(), clock: reminderClock,
                                       diagnosticsStore: diagnosticsStore ?? UserDefaultsDiagnosticsStore())
@@ -160,7 +162,15 @@ final class AppModel {
                 zone: zone,
                 schedule: { date in prayer.schedule(on: date) },
                 completeToday: adhkar.completedPeriods(on: today),
-                prayerStates: tracker.states(from: today, days: ReminderPlanner.horizonDays))
+                prayerStates: tracker.states(from: today, days: ReminderPlanner.horizonDays),
+                ramadan: ramadan.reminders,
+                hijriOffset: prayer.settings.hijriOffset)
+        }
+        // A Ramadan reminder turned on asks for permission, as a rule does; any change replans.
+        ramadan.didChangeReminders = { [weak self] enabled in
+            guard let self else { return }
+            if enabled { await reminders.requestPermission() }
+            reminders.replan()
         }
         // Record, undo, timing, the Friday choice, a cleared day, a past day: a recorded prayer loses its reminder.
         tracker.didWrite = { [weak self] in self?.reminders.replan() }
@@ -186,6 +196,10 @@ final class AppModel {
             routesOpened += 1
             tab = .other
             otherSection = .prayerTimes
+        } else if payload.isRamadan {
+            routesOpened += 1
+            tab = .other
+            otherSection = .ramadan
         }
     }
 
@@ -341,6 +355,7 @@ final class AppModel {
         tasbih.reload()
         prayer.reload()
         tracker.reload()
+        ramadan.reload()
         reminders.reload()
         reminders.replan()
     }
@@ -377,6 +392,7 @@ final class AppModel {
         tasbih.reload()
         prayer.reload()
         tracker.reload()
+        ramadan.reload()
         lastPeriod = .morning
         tab = .morning
         otherSection = nil

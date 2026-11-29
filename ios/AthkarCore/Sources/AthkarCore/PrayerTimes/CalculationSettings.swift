@@ -55,6 +55,30 @@ public enum HighLatitudeRule: String, Codable, Sendable, CaseIterable {
     case twilightAngle = "twilight-angle"
 }
 
+/// Isha in Ramadan (plans/reference-app-adoption.md, slice D). Some mosques delay Isha in Ramadan for the
+/// congregation, so the user can set it to what their mosque does.
+public enum RamadanIsha: String, Codable, Sendable, CaseIterable {
+    /// The method's own rule: Umm al-Qura puts Isha 120 minutes after Maghrib, every other method changes nothing
+    /// (spec/prayer-times/README.md, "Ramadan Isha").
+    case automatic
+    /// Isha as calculated on any other day, whatever the method.
+    case calculated
+    /// Isha 90 minutes after Maghrib.
+    case maghribPlus90 = "maghrib-90"
+    /// Isha 120 minutes after Maghrib.
+    case maghribPlus120 = "maghrib-120"
+
+    /// Minutes from Maghrib to Isha on a Ramadan day for `method`, or `nil` to keep the method's Isha.
+    public func interval(for method: CalculationMethod) -> Int? {
+        switch self {
+        case .automatic: method == .ummAlQura ? 120 : nil
+        case .calculated: nil
+        case .maghribPlus90: 90
+        case .maghribPlus120: 120
+        }
+    }
+}
+
 /// Whole minutes added to each computed time; negative is earlier.
 public struct PrayerAdjustments: Codable, Equatable, Sendable {
     public var fajr: Int
@@ -83,21 +107,25 @@ public struct CalculationSettings: Codable, Equatable, Sendable {
     public var asrSchool: AsrSchool
     public var highLatitudeRule: HighLatitudeRule
     public var adjustments: PrayerAdjustments
-    /// Days added to the computed Hijri date. It also decides which days are Ramadan, when Umm al-Qura's Isha is
-    /// 120 minutes after Maghrib.
+    /// Days added to the computed Hijri date. It also decides which days are Ramadan, when ``ramadanIsha`` applies and
+    /// the iftar and suhoor reminders fire, and the days of the Eid reminder.
     public var hijriOffset: Int
+    /// Isha on the days that offset date counts as Ramadan.
+    public var ramadanIsha: RamadanIsha
 
     /// Defaults are the settings keys' defaults: the PWA's behaviour.
     public init(method: CalculationMethod = SettingKey.calculationMethod.defaultValue,
                 asrSchool: AsrSchool = SettingKey.asrSchool.defaultValue,
                 highLatitudeRule: HighLatitudeRule = SettingKey.highLatitudeRule.defaultValue,
                 adjustments: PrayerAdjustments = SettingKey.prayerAdjustments.defaultValue,
-                hijriOffset: Int = SettingKey.hijriOffset.defaultValue) {
+                hijriOffset: Int = SettingKey.hijriOffset.defaultValue,
+                ramadanIsha: RamadanIsha = SettingKey.ramadanIsha.defaultValue) {
         self.method = method
         self.asrSchool = asrSchool
         self.highLatitudeRule = highLatitudeRule
         self.adjustments = adjustments
         self.hijriOffset = hijriOffset
+        self.ramadanIsha = ramadanIsha
     }
 }
 
@@ -122,7 +150,8 @@ extension SettingsRepository {
                                        asrSchool: try value(.asrSchool),
                                        highLatitudeRule: try value(.highLatitudeRule),
                                        adjustments: try value(.prayerAdjustments),
-                                       hijriOffset: try value(.hijriOffset))
+                                       hijriOffset: try value(.hijriOffset),
+                                       ramadanIsha: try value(.ramadanIsha))
         }
     }
 }

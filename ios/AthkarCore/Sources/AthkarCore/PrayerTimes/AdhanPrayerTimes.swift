@@ -16,10 +16,12 @@ public struct AdhanPrayerTimes: PrayerTimesPort {
         }
         let location = Coordinates(latitude: coordinates.latitude, longitude: coordinates.longitude)
         var parameters = Self.parameters(settings)
-        // The Umm al-Qura calendar puts Isha 120 minutes after Maghrib in Ramadan, not 90. Adhan documents this but
-        // leaves it to the caller (spec/prayer-times/README.md, "Ramadan Isha").
-        if settings.method == .ummAlQura, HijriMonth.isRamadan(localDay: localDay, offset: settings.hijriOffset) {
-            parameters.ishaInterval = Self.ummAlQuraRamadanIshaInterval
+        // In Ramadan, Isha follows the user's choice. By default the Umm al-Qura calendar puts it 120 minutes after
+        // Maghrib, not 90; Adhan documents this but leaves it to the caller (spec/prayer-times/README.md, "Ramadan
+        // Isha").
+        if let interval = settings.ramadanIsha.interval(for: settings.method),
+           HijriMonth.isRamadan(localDay: localDay, offset: settings.hijriOffset) {
+            parameters.ishaInterval = interval
         }
         func times(utcDay: Int64) -> PrayerTimes? {
             // Adhan returns all six times or none (no sunrise or sunset: polar day or night).
@@ -53,8 +55,6 @@ public struct AdhanPrayerTimes: PrayerTimesPort {
                               yellowing: yellowing.flatMap { result.dhuhr < $0 && $0 < result.maghrib ? $0 : nil })
     }
 
-    /// Minutes from Maghrib to Isha with Umm al-Qura in Ramadan.
-    static let ummAlQuraRamadanIshaInterval = 120
 
     /// Adhan computes the solar day around the transit on a UTC calendar date. First guess: the UTC date whose mean
     /// transit, 12:00 − longitude/15 h UTC, falls on `localDay` in `zone`. Where a zone's offset is about a day away

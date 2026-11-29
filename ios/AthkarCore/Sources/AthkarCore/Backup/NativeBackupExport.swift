@@ -17,7 +17,8 @@ extension BackupExporter {
                 tasbih: try Tables.tasbih(in: db),
                 prayers: try Tables.prayers(in: db),
                 reminders: try Tables.reminders(in: db, includeLocation: includeLocation),
-                readings: try Tables.readings(in: db))
+                readings: try Tables.readings(in: db),
+                ramadan: try Tables.ramadan(in: db))
         }
         try backup.validate()
         return backup
@@ -49,7 +50,16 @@ private enum Tables {
             highLatitudeRule: try stored(.highLatitudeRule, in: db),
             adjustments: try stored(.prayerAdjustments, in: db),
             hijriOffset: try stored(.hijriOffset, in: db),
-            iqamaDelays: try stored(.iqamaDelays, in: db))
+            iqamaDelays: try stored(.iqamaDelays, in: db),
+            ramadanIsha: try stored(.ramadanIsha, in: db))
+    }
+
+    /// The Ramadan settings, or `nil` when the user set none: the section is then left out, so the file stays readable
+    /// by an app that predates it.
+    static func ramadan(in db: Database) throws -> NativeBackup.Ramadan? {
+        let ramadan = NativeBackup.Ramadan(reminders: try stored(.ramadanReminders, in: db),
+                                           qadaOwed: try stored(.qadaOwed, in: db))
+        return ramadan.isEmpty ? nil : ramadan
     }
 
     static func adhkar(in db: Database) throws -> NativeBackup.Adhkar {

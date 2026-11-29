@@ -122,6 +122,11 @@ top. No other method changes: `qatar` keeps 90 minutes, because no Qatari source
 In that calendar Ramadan 1448 runs from 2027-02-08 to 2027-03-08. `UmmAlQuraRamadanTests.swift` checks both ends,
 the offset in both directions, that the other five times do not move, the Isha adjustment, and four other methods.
 
+That rule is the `automatic` value of the `ramadan_isha` setting (`RamadanIsha`), the default. Some mosques delay Isha
+in Ramadan for the congregation, so «رمضان» offers three more: `calculated` keeps the method's own Isha, and
+`maghrib-90` and `maghrib-120` put Isha 90 or 120 minutes after Maghrib with any method. They apply on the same Ramadan
+days, and the Isha adjustment still applies on top.
+
 Open: whether the authority also delays Isha on the night of the sighting, the evening before the first day. The
 rule here follows the civil day. #59's Ramadan spot rows decide it.
 

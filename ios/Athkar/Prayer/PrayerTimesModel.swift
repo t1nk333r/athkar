@@ -183,6 +183,7 @@ final class PrayerTimesModel {
         write(adjustments, .prayerAdjustments) { $0.adjustments = adjustments }
     }
     func setHijriOffset(_ offset: Int) { write(offset, .hijriOffset) { $0.hijriOffset = offset } }
+    func setRamadanIsha(_ choice: RamadanIsha) { write(choice, .ramadanIsha) { $0.ramadanIsha = choice } }
 
     /// One prayer's iqama delay; the five are stored together, so the others are written as they read.
     func setIqama(_ minutes: Int, for prayer: ObligatoryPrayer) {

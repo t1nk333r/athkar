@@ -47,6 +47,9 @@ final class ReminderModel {
         let completeToday: Set<Period>
         /// The tracker's recorded occurrences over the horizon (`ReminderPlanner.prayerStates`).
         var prayerStates: [PrayerOccurrence: PrayerRecordState] = [:]
+        /// The Ramadan reminders turned on, and the days the shown Hijri date is moved by, which decides their days.
+        var ramadan = RamadanReminders()
+        var hijriOffset = 0
     }
 
     /// Counts and times for the diagnostics screen. A count is `nil` until a pass or a read sets it.
@@ -69,7 +72,7 @@ final class ReminderModel {
     }
 
     /// Prefixes of the request IDs this model owns (`PlannedNotification.id`).
-    private static let ownedPrefixes = ["adhkar.", "prayer."]
+    private static let ownedPrefixes = ["adhkar.", "prayer.", "ramadan."]
     nonisolated static let ruleIdKey = "ruleId"
     nonisolated static let targetKey = "target"
 
@@ -130,6 +133,11 @@ final class ReminderModel {
     }
 
     // MARK: Permission
+
+    /// Asks for permission if it was never asked: a reminder kept outside this model was turned on.
+    func requestPermission() async {
+        await requestAuthorization()
+    }
 
     private func requestAuthorization() async {
         await refreshAuthorization()
@@ -196,7 +204,8 @@ final class ReminderModel {
             let firedToday = Set(rules.keys.filter { (try? repository.lastShown(ruleId: $0)) == today })
             result = ReminderPlanner.makePlan(now: now, zone: zone, rules: Array(rules.values),
                                               schedule: inputs.schedule, completeToday: inputs.completeToday,
-                                              firedToday: firedToday, prayerStates: inputs.prayerStates)
+                                              firedToday: firedToday, prayerStates: inputs.prayerStates,
+                                              ramadan: inputs.ramadan, hijriOffset: inputs.hijriOffset)
         }
         let plan = result.notifications
 
@@ -299,10 +308,13 @@ final class ReminderModel {
         return tomorrow.addingTimeInterval(5 * 60)
     }
 
+    /// The rule a request comes from. A Ramadan reminder has no `reminder_rules` row: its ID names the setting, and
+    /// `markShown` passes over it.
     private func ruleId(for item: PlannedNotification) -> String? {
         switch item.target {
         case .adhkar(let period): ReminderRule.adhkarId(period)
         case .prayer(let key): ReminderRule.prayerId(key)
+        case .ramadan(let kind): "ramadan_\(kind.rawValue)"
         }
     }
 
@@ -458,6 +470,9 @@ struct ReminderPayload: Sendable, Equatable {
     }
 
     var isPrayer: Bool { requestId?.hasPrefix("prayer.") ?? false }
+
+    /// A Ramadan reminder, which opens «رمضان».
+    var isRamadan: Bool { requestId?.hasPrefix("ramadan.") ?? false }
 
     /// The occurrence a prayer reminder belongs to, from its ID `prayer.<key>.<local_date>`: the notification's own
     /// date, whatever the date is when it is acted on.

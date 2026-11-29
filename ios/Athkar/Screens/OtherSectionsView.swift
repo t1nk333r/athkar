@@ -10,7 +10,7 @@ enum HomeTab: String, CaseIterable, Identifiable, Sendable {
 
 /// The sections of the أخرى tab, in list order. Those not ``isAvailable`` yet are listed as «قريبًا».
 enum OtherSection: String, CaseIterable, Identifiable, Sendable {
-    case ruqyah, suwar, salawat, tasbih, sleep, afterPrayer, waking, prayerTimes, qibla, today, calendar
+    case ruqyah, suwar, salawat, tasbih, sleep, afterPrayer, waking, prayerTimes, qibla, today, calendar, ramadan
 
     var id: String { rawValue }
 
@@ -27,6 +27,7 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .qibla: "القبلة"
         case .today: "اليوم"
         case .calendar: "التقويم"
+        case .ramadan: "رمضان"
         }
     }
 
@@ -37,19 +38,19 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .suwar: .suwar
         case .sleep: .sleep
         case .salawat: .salawat
-        case .tasbih, .afterPrayer, .waking, .prayerTimes, .qibla, .today, .calendar: nil
+        case .tasbih, .afterPrayer, .waking, .prayerTimes, .qibla, .today, .calendar, .ramadan: nil
         }
     }
 
     /// Whether the section opens yet; the rest are listed as «قريبًا».
     var isAvailable: Bool {
-        deck != nil || [.tasbih, .prayerTimes, .qibla, .today, .calendar].contains(self)
+        deck != nil || [.tasbih, .prayerTimes, .qibla, .today, .calendar, .ramadan].contains(self)
     }
 
     /// The list's two groups, in list order: what is read and counted, then what follows the prayer times.
     static let groups = [
         OtherSectionGroup(title: "أوراد", sections: [.ruqyah, .suwar, .salawat, .tasbih, .sleep, .afterPrayer, .waking]),
-        OtherSectionGroup(title: "الصلاة", sections: [.prayerTimes, .qibla, .today, .calendar]),
+        OtherSectionGroup(title: "الصلاة", sections: [.prayerTimes, .qibla, .today, .calendar, .ramadan]),
     ]
 }
 
@@ -275,7 +276,7 @@ struct OtherSectionsView: View {
 
     /// «ليلة الجمعة» or «يوم الجمعة» for the salawat deck in the Friday window, otherwise the deck's line (its idle
     /// line until today has a count, then its summary), today's «مسبحة» total, the next prayer, today's recorded
-    /// prayers, the month, or «قريبًا».
+    /// prayers, the month, the fasts owed or the day of Ramadan, or «قريبًا».
     private func subtitle(_ section: OtherSection, deck: (any DeckModel)?) -> String {
         if section == .salawat, let phase = app.fridayPhase() { return phase.title }
         if let deck { return deck.listSummary.copy }
@@ -288,6 +289,13 @@ struct OtherSectionsView: View {
                                              applicable: ObligatoryPrayer.allCases.count - notApplicable)
         }
         if section == .calendar { return TrackerText.month(String(app.tracker.today.prefix(7))) }
+        if section == .ramadan {
+            if app.ramadan.qadaOwed > 0 { return "أيام القضاء: \(ArabicFormat.number(app.ramadan.qadaOwed))" }
+            if let date = HijriDate.of(app.tracker.today, offset: app.prayer.settings.hijriOffset), date.month == 9 {
+                return "اليوم \(ArabicFormat.number(date.day)) من رمضان"
+            }
+            return "التنبيهات والقضاء ووقت العشاء"
+        }
         if section == .qibla {
             guard let location = app.prayer.location else { return "حدّد موقعك" }
             let place = GeoCoordinates(latitude: location.latitude, longitude: location.longitude)

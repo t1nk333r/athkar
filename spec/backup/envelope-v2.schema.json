@@ -203,6 +203,14 @@
               "maximum": 60
             }
           }
+        },
+        "ramadanIsha": {
+          "enum": [
+            "automatic",
+            "calculated",
+            "maghrib-90",
+            "maghrib-120"
+          ]
         }
       }
     },
@@ -592,6 +600,37 @@
               }
             }
           }
+        }
+      }
+    },
+    "ramadan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reminders": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "iftar",
+            "suhoor",
+            "eid"
+          ],
+          "properties": {
+            "iftar": {
+              "type": "boolean"
+            },
+            "suhoor": {
+              "type": "boolean"
+            },
+            "eid": {
+              "type": "boolean"
+            }
+          }
+        },
+        "qadaOwed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999
         }
       }
     },

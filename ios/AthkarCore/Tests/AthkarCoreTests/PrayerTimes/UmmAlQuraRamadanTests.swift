@@ -22,6 +22,25 @@ struct UmmAlQuraRamadanTests {
         return try #require(day.isha).timeIntervalSince(try #require(day.maghrib)) / 60
     }
 
+    /// The user's choice for Isha in Ramadan (`RamadanIsha`), on the same days, with any method.
+    @Test func theRamadanIshaChoiceAppliesOnRamadanDaysOnly() throws {
+        func minutes(_ date: String, _ method: CalculationMethod, _ choice: RamadanIsha) throws -> Double {
+            let day = try port.schedule(on: date, at: mecca, in: zone,
+                                        settings: CalculationSettings(method: method, ramadanIsha: choice))
+            return try #require(day.isha).timeIntervalSince(try #require(day.maghrib)) / 60
+        }
+        #expect(try minutes("2027-02-08", .ummAlQura, .calculated) == 90)
+        #expect(try minutes("2027-02-08", .ummAlQura, .maghribPlus90) == 90)
+        #expect(try minutes("2027-02-08", .ummAlQura, .maghribPlus120) == 120)
+        #expect(try minutes("2027-02-08", .mwl, .maghribPlus90) == 90)
+        #expect(try minutes("2027-02-08", .mwl, .maghribPlus120) == 120)
+        // Outside Ramadan every choice keeps the method's Isha.
+        #expect(try minutes("2027-02-07", .mwl, .maghribPlus120) == minutes("2027-02-07", .mwl, .automatic))
+        #expect(try minutes("2027-03-09", .ummAlQura, .maghribPlus120) == 90)
+        // Automatic changes nothing for a method without a Ramadan rule.
+        #expect(try minutes("2027-02-08", .mwl, .automatic) == minutes("2027-02-08", .mwl, .calculated))
+    }
+
     @Test func ishaIsTwoHoursAfterMaghribThroughRamadan() throws {
         #expect(try ishaMinutes("2027-02-07") == 90) // 30 Sha'ban
         #expect(try ishaMinutes("2027-02-08") == 120) // 1 Ramadan

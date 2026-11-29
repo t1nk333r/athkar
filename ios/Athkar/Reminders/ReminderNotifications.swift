@@ -108,6 +108,10 @@ extension ReminderModel {
             content.body = prayerBody(name, offsetMinutes: item.offsetMinutes)
             content.threadIdentifier = "prayer"
             content.categoryIdentifier = prayerCategory
+        case .ramadan(let kind):
+            content.title = RamadanText.title(kind)
+            content.body = RamadanText.body(kind)
+            content.threadIdentifier = "ramadan"
         }
         return content
     }
