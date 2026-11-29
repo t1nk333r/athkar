@@ -63,6 +63,15 @@ extension SettingKey where Value == PrayerAdjustments {
     public static var prayerAdjustments: Self { Self(name: "prayer_adjustments", defaultValue: PrayerAdjustments()) }
 }
 
+extension SettingKey where Value == RamadanIsha {
+    public static var ramadanIsha: Self { Self(name: "ramadan_isha", defaultValue: .automatic) }
+}
+
+extension SettingKey where Value == RamadanReminders {
+    /// «منبه الإفطار», «منبه السحور» and «منبه العيد» (``RamadanReminders``).
+    public static var ramadanReminders: Self { Self(name: "ramadan_reminders", defaultValue: RamadanReminders()) }
+}
+
 extension SettingKey where Value == IqamaDelays {
     public static var iqamaDelays: Self { Self(name: "iqama_delays", defaultValue: IqamaDelays()) }
 }
@@ -72,6 +81,9 @@ extension SettingKey where Value == Int {
     /// The «مسبحة» target (`athkar-tasbih-v1.target`): 1…9999, or 0 for «بلا هدف» (the PWA's `null`). A preference:
     /// resets keep it.
     public static var tasbihTarget: Self { Self(name: "tasbih_target", defaultValue: 33) }
+    /// «أيام القضاء»: the fasts the user owes, 0…``RamadanReminders/qadaRange``. Stays on the device; a backup
+    /// carries it, the diagnostics never do.
+    public static var qadaOwed: Self { Self(name: "qada_owed", defaultValue: 0) }
 }
 
 extension SettingKey where Value == Bool {

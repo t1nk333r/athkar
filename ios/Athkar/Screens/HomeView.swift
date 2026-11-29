@@ -58,6 +58,9 @@ struct HomeView: View {
             } else if app.tab == .other, app.otherSection == .calendar {
                 TrackerCalendarView(app: app)
                     .frame(maxHeight: .infinity, alignment: .top)
+            } else if app.tab == .other, app.otherSection == .ramadan {
+                RamadanView(ramadan: app.ramadan, prayer: app.prayer, reminders: app.reminders)
+                    .frame(maxHeight: .infinity, alignment: .top)
             } else if app.tab == .other, app.otherSection == .qibla {
                 QiblaView(prayer: app.prayer, haptics: app.settings.haptics) { app.otherSection = .prayerTimes }
                     .frame(maxHeight: .infinity, alignment: .top)

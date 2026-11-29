@@ -101,6 +101,26 @@ struct NativeBackupRoundTripTests {
         #expect(try exportNative(database, like: file).readings == NativeBackup.Readings(
             items: [.init(deck: .salawat, date: "2026-11-01", itemId: "salawat-01", count: 1)]))
     }
+
+    /// The Ramadan settings come back from the example, and `ramadan` is left out until one of them is set.
+    @Test func ramadanIsWrittenOnlyWhenSet() throws {
+        var file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        #expect(file.prayerSettings.ramadanIsha == .maghribPlus120)
+        #expect(file.ramadan == NativeBackup.Ramadan(reminders: RamadanReminders(iftar: true, eid: true), qadaOwed: 3))
+        let database = try imported(nativeFile)
+        #expect(try database.settings.value(for: .qadaOwed) == 3)
+        #expect(try database.settings.calculationSettings().ramadanIsha == .maghribPlus120)
+
+        file.ramadan = nil
+        let text = String(decoding: try file.encoded(), as: UTF8.self)
+        #expect(!text.contains(#""ramadan""#))
+        let fresh = try AppDatabase.inMemory()
+        try importer(fresh).importFile(try BackupFile.decode(Data(text.utf8)))
+        #expect(try exportNative(fresh, like: file).ramadan == nil)
+
+        try fresh.settings.set(0, for: .qadaOwed)
+        #expect(try exportNative(fresh, like: file).ramadan == NativeBackup.Ramadan(qadaOwed: 0))
+    }
 }
 
 /// Each table's rows as column → value, without the `ignored` columns.
@@ -296,6 +316,10 @@ struct NativeBackupImportTests {
         ("unknown reading deck", [(#""deck": "salawat""#, #""deck": "night""#)], nil),
         ("unknown reading key", [(#""itemId": "sleep-01""#, #""itemId": "sleep-01", "target": 1"#)],
          "readings.items[2].target"),
+        ("fasts owed out of range", [(#""qadaOwed": 3"#, #""qadaOwed": 1000"#)], "ramadan.qadaOwed"),
+        ("unknown Ramadan reminder", [(#""eid": true"#, #""eid": true, "tarawih": true"#)],
+         "ramadan.reminders.tarawih"),
+        ("unknown Ramadan Isha", [(#""ramadanIsha": "maghrib-120""#, #""ramadanIsha": "maghrib-150""#)], nil),
     ]
 
     @Test(arguments: rejections.indices)

@@ -21,9 +21,9 @@ read format 2, because format 2 carries tables the PWAs never had.
 - **Location excluded by default.** `reminders.location` is written only when the user switches on «تضمين الموقع» for
   that export; the switch starts off every time the screen opens. The coordinates are the stored ones, rounded to 2
   decimals (§7.4).
-- Every section is required except `readings`; a section's array may be empty. `readings` is written only when a
-  reading deck has a row, so a file without reading-deck data stays readable by an app version that predates them
-  (an older importer rejects any key it does not know). A preference or prayer setting appears only when the user
+- Every section is required except `readings` and `ramadan`; a section's array may be empty. `readings` is written
+  only when a reading deck has a row, and `ramadan` only when the user set one of its settings, so a file without
+  them stays readable by an app version that predates them (an older importer rejects any key it does not know). A preference or prayer setting appears only when the user
   set it (its `settings` row exists). An absent one reads as its default on import, and stays absent.
 - Rows are the tables' rows (spec/schema.md), sorted by their keys as text (adhkar days by date then period, so
   `evening` before `morning`), reading days and items by deck then date (so `salawat` before `sleep`), «مسبحة»
@@ -45,7 +45,7 @@ read format 2, because format 2 carries tables the PWAs never had.
 | `meta.exportedAt` | UTC instant | the export's time, `toISOString()` form |
 | `meta.timeZone` | IANA zone | the device's zone at export; every `date` is the local date its row was written on |
 | `preferences` | object | `settings` rows `theme`, `text_size` → `textSize`, `line_spacing` → `lineSpacing`, `haptics`, `long_order` → `longOrder`, `long_order_prompt_answered` → `longOrderPromptAnswered`, `home_prayer_row` → `homePrayerRow`; the values of spec/schema.md |
-| `prayerSettings` | object | the calculation profile (§6.4 `prayerSettings`): `calculation_method` → `calculationMethod` (all 12 methods, native presets included), `asr_school` → `asrSchool`, `high_latitude_rule` → `highLatitudeRule`, `prayer_adjustments` → `adjustments` (`fajr` … `isha`, whole minutes −30 … 30), `hijri_offset` → `hijriOffset` (−2 … 2), `iqama_delays` → `iqamaDelays` (`fajr`, `dhuhr`, `asr`, `maghrib`, `isha`, whole minutes 0 … 60) |
+| `prayerSettings` | object | the calculation profile (§6.4 `prayerSettings`): `calculation_method` → `calculationMethod` (all 12 methods, native presets included), `asr_school` → `asrSchool`, `high_latitude_rule` → `highLatitudeRule`, `prayer_adjustments` → `adjustments` (`fajr` … `isha`, whole minutes −30 … 30), `hijri_offset` → `hijriOffset` (−2 … 2), `iqama_delays` → `iqamaDelays` (`fajr`, `dhuhr`, `asr`, `maghrib`, `isha`, whole minutes 0 … 60), `ramadan_isha` → `ramadanIsha` (`automatic`, `calculated`, `maghrib-90`, `maghrib-120`) |
 | `adhkar.days[]` | `{date, period, completedAt, origin}` | `adhkar_days`; `origin` is `completion_origin` (`counters`, `manual`, `import`) |
 | `adhkar.items[]` | `{date, period, itemId, count, target}` | `adhkar_item_progress`; `count` and `target` are integers 0 … 2^53 − 1, not both `null` |
 | `ruqyah.days[]` | `{date, completedAt, origin}` | `ruqyah_days`; `origin` is `counters` or `import` |
@@ -58,6 +58,7 @@ read format 2, because format 2 carries tables the PWAs never had.
 | `tasbih.counts[]` | `{date, phrase, count, firstUse}` | `tasbih_counts`: `phrase` is `phrase_key` (a preset ID or `c:` and a saved phrase, 1 … 62 code points), `count` 1 … 99999, `firstUse` ≥ 1 and unique within a date |
 | `readings.days[]` | `{deck, date, completedAt}` | `reading_days`; `deck` is `sleep` or `salawat`. The whole section is optional (above) |
 | `readings.items[]` | `{deck, date, itemId, count}` | `reading_item_progress`; `count` is an integer 0 … 2^53 − 1 |
+| `ramadan` | `{reminders?, qadaOwed?}` | `ramadan_reminders` → `reminders` (`{iftar, suhoor, eid}`, booleans) and `qada_owed` → `qadaOwed` (integer 0 … 999), each only when set. The whole section is optional (above) |
 | `prayers.records[]` | `{date, prayer, zone, scheduledAt, profile, state, timing, noonPrayer, loggedAt}` | `prayer_records` with its metadata (spec/tracker/tracker.md): `date` is `calculation_date`, `zone` `zone_id`, `profile` `profile_version` |
 | `reminders.rules[]` | `{id, kind, prayer, offsetMinutes, localTime, weekdays, enabled}` | `reminder_rules`; `prayer` is `prayer_key`, `weekdays` `weekday_mask` (0 … 127) |
 | `reminders.lastShown` | `{ruleId: date}` | `reminder_state`; every key is the `id` of a rule in `rules` |

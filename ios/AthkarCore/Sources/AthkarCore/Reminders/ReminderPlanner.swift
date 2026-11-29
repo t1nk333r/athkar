@@ -5,16 +5,18 @@ public struct PlannedNotification: Equatable, Sendable {
     public enum Target: Equatable, Hashable, Sendable {
         case adhkar(Period)
         case prayer(ReminderRule.PrayerKey)
+        case ramadan(RamadanReminders.Kind)
     }
 
-    /// Stable: `adhkar.morning.<local_date>`, `prayer.fajr.<local_date>`. Replanning replaces a request with the
-    /// same ID instead of adding a second one.
+    /// Stable: `adhkar.morning.<local_date>`, `prayer.fajr.<local_date>`, `ramadan.iftar.<local_date>`. Replanning
+    /// replaces a request with the same ID instead of adding a second one.
     public let id: String
     public let target: Target
     /// The civil date, in the plan's zone, of the prayer the notification belongs to.
     public let localDate: String
     public let fireAt: Date
-    /// Minutes from the prayer: the adhkar rules' 60, or a prayer rule's offset (negative is before).
+    /// Minutes from the prayer: the adhkar rules' 60, a prayer rule's offset (negative is before), or a Ramadan
+    /// reminder's minutes before its time, negated.
     public let offsetMinutes: Int
     /// Planned late, inside the catch-up window, to fire at once.
     public let isCatchUp: Bool
@@ -53,6 +55,8 @@ public struct ReminderPlan: Equatable, Sendable {
 /// - an Asr clamped to Maghrib is undetermined: neither the Asr prayer reminder nor evening adhkar (Asr + 60) that day;
 /// - a prayer occurrence the tracker records as `prayed` or `not_applicable` is not planned, on any day; `unrecorded`
 ///   (never recorded, undone, or cleared) is planned as usual. Adhkar reminders do not depend on the tracker.
+/// - the Ramadan reminders (``RamadanReminders``) are planned on their Hijri days while still ahead, with no catch-up:
+///   an iftar or suhoor reminder past its time has nothing left to prepare for.
 /// It plans `horizonDays` days ahead and keeps the earliest `budget` (iOS allows 64 pending requests per app).
 public enum ReminderPlanner {
     public static let horizonDays = 7
@@ -67,23 +71,29 @@ public enum ReminderPlanner {
     ///   - completeToday: adhkar periods complete today (`periodIsComplete`).
     ///   - firedToday: IDs of rules whose notification already fired today (delivered, or `lastShown` is today).
     ///   - prayerStates: the tracker's state of each recorded occurrence; one with no entry is `unrecorded`.
+    ///   - ramadan: the Ramadan reminders turned on, and `hijriOffset` the days the shown Hijri date is moved by.
     public static func plan(now: Date, zone: TimeZone, rules: [ReminderRule],
                             schedule: (String) -> PrayerSchedule?, completeToday: Set<Period>,
                             firedToday: Set<String>,
-                            prayerStates: [PrayerOccurrence: PrayerRecordState] = [:]) -> [PlannedNotification] {
+                            prayerStates: [PrayerOccurrence: PrayerRecordState] = [:],
+                            ramadan: RamadanReminders = RamadanReminders(),
+                            hijriOffset: Int = 0) -> [PlannedNotification] {
         makePlan(now: now, zone: zone, rules: rules, schedule: schedule, completeToday: completeToday,
-                 firedToday: firedToday, prayerStates: prayerStates).notifications
+                 firedToday: firedToday, prayerStates: prayerStates, ramadan: ramadan,
+                 hijriOffset: hijriOffset).notifications
     }
 
-    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:prayerStates:)``, with how many notifications the
-    /// budget left out (the diagnostics screen shows it). `budget` is the iOS limit unless a test lowers it.
+    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:prayerStates:ramadan:hijriOffset:)``, with how many
+    /// notifications the budget left out (the diagnostics screen shows it). `budget` is the iOS limit unless a test
+    /// lowers it.
     public static func makePlan(now: Date, zone: TimeZone, rules: [ReminderRule],
                                 schedule: (String) -> PrayerSchedule?, completeToday: Set<Period>,
                                 firedToday: Set<String>,
                                 prayerStates: [PrayerOccurrence: PrayerRecordState] = [:],
+                                ramadan: RamadanReminders = RamadanReminders(), hijriOffset: Int = 0,
                                 budget: Int = ReminderPlanner.budget) -> ReminderPlan {
         let active = rules.filter { $0.enabled && $0.kind != .personal }
-        guard !active.isEmpty else { return ReminderPlan(notifications: [], droppedByBudget: 0) }
+        guard !active.isEmpty || ramadan.anyEnabled else { return ReminderPlan(notifications: [], droppedByBudget: 0) }
 
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
@@ -110,6 +120,14 @@ public enum ReminderPlanner {
                                                        fireAt: now.addingTimeInterval(catchUpDelay),
                                                        offsetMinutes: item.offsetMinutes, isCatchUp: true))
                 }
+            }
+            for kind in RamadanReminders.Kind.allCases {
+                guard let fireAt = ramadan.fireAt(kind, on: times, hijriOffset: hijriOffset), fireAt > now else {
+                    continue
+                }
+                planned.append(PlannedNotification(id: "ramadan.\(kind.rawValue).\(localDate)", target: .ramadan(kind),
+                                                   localDate: localDate, fireAt: fireAt,
+                                                   offsetMinutes: -kind.minutesBefore, isCatchUp: false))
             }
         }
         // One request per ID: a second rule for the same prayer (not something the UI creates) is dropped.

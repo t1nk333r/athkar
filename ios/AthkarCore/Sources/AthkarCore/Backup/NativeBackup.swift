@@ -6,7 +6,8 @@ import Foundation
 /// restore on another device loses no worship data: adhkar, ruqyah with its suras, «سور», «مسبحة», the prayer
 /// tracker, the reminder rules, the settings with the calculation profile (`prayerSettings`, NATIVE_APP_PLAN.md
 /// §6.4), the reading decks (`readings`, written only when they have a row, so a file without them stays readable by
-/// an app that predates them), and the location only when the user includes it. Rows are listed as the tables hold them, sorted by their
+/// an app that predates them), the Ramadan reminders and the fasts owed (`ramadan`, written only when set, for the same
+/// reason), and the location only when the user includes it. Rows are listed as the tables hold them, sorted by their
 /// keys. A setting is written only when the user set it; an absent one reads as its default.
 ///
 /// Keys whose value may be `null` are always written, as `null` when empty (``Nullable``); optional keys are omitted
@@ -27,10 +28,13 @@ public struct NativeBackup: Codable, Equatable, Sendable {
     public var reminders: Reminders
     /// The reading decks' rows; `nil` (the key omitted) when there are none.
     public var readings: Readings?
+    /// The Ramadan settings; `nil` (the key omitted) when the user set none.
+    public var ramadan: Ramadan?
 
     public init(meta: Meta, preferences: Preferences = .init(), prayerSettings: PrayerSettings = .init(),
                 adhkar: Adhkar = .init(), ruqyah: Ruqyah = .init(), suwar: Suwar = .init(), tasbih: Tasbih = .init(),
-                prayers: Prayers = .init(), reminders: Reminders = .init(), readings: Readings? = nil) {
+                prayers: Prayers = .init(), reminders: Reminders = .init(), readings: Readings? = nil,
+                ramadan: Ramadan? = nil) {
         self.meta = meta
         self.preferences = preferences
         self.prayerSettings = prayerSettings
@@ -41,6 +45,7 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         self.prayers = prayers
         self.reminders = reminders
         self.readings = readings
+        self.ramadan = ramadan
     }
 
     public struct Meta: Codable, Equatable, Sendable {
@@ -82,7 +87,8 @@ public struct NativeBackup: Codable, Equatable, Sendable {
     }
 
     /// The calculation profile's `settings` rows (NATIVE_APP_PLAN.md §6.4 `prayerSettings`): every method, native
-    /// presets included, the high-latitude rule, the minute adjustments, the Hijri offset and the iqama delays.
+    /// presets included, the high-latitude rule, the minute adjustments, the Hijri offset, the iqama delays and Isha in
+    /// Ramadan.
     public struct PrayerSettings: Codable, Equatable, Sendable {
         public var calculationMethod: CalculationMethod?
         public var asrSchool: AsrSchool?
@@ -90,17 +96,32 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         public var adjustments: PrayerAdjustments?
         public var hijriOffset: Int?
         public var iqamaDelays: IqamaDelays?
+        public var ramadanIsha: RamadanIsha?
 
         public init(calculationMethod: CalculationMethod? = nil, asrSchool: AsrSchool? = nil,
                     highLatitudeRule: HighLatitudeRule? = nil, adjustments: PrayerAdjustments? = nil,
-                    hijriOffset: Int? = nil, iqamaDelays: IqamaDelays? = nil) {
+                    hijriOffset: Int? = nil, iqamaDelays: IqamaDelays? = nil, ramadanIsha: RamadanIsha? = nil) {
             self.calculationMethod = calculationMethod
             self.asrSchool = asrSchool
             self.highLatitudeRule = highLatitudeRule
             self.adjustments = adjustments
             self.hijriOffset = hijriOffset
             self.iqamaDelays = iqamaDelays
+            self.ramadanIsha = ramadanIsha
         }
+    }
+
+    /// The `ramadan_reminders` and `qada_owed` settings, each only when the user set it.
+    public struct Ramadan: Codable, Equatable, Sendable {
+        public var reminders: RamadanReminders?
+        public var qadaOwed: Int?
+
+        public init(reminders: RamadanReminders? = nil, qadaOwed: Int? = nil) {
+            self.reminders = reminders
+            self.qadaOwed = qadaOwed
+        }
+
+        public var isEmpty: Bool { reminders == nil && qadaOwed == nil }
     }
 
     /// `adhkar_days` and `adhkar_item_progress`, every date.
@@ -518,6 +539,8 @@ extension NativeBackup {
             try checkUnique(readings.items.map { [$0.deck.rawValue, $0.date, $0.itemId] }, "readings.items")
         }
 
+        if let owed = ramadan?.qadaOwed { try checkRange(owed, RamadanReminders.qadaRange, "ramadan.qadaOwed") }
+
         if let selected = tasbih.selected { try checkID(selected, "tasbih.selected") }
         if let target = tasbih.target { try checkRange(target, 0...9999, "tasbih.target") }
         if let phrases = tasbih.phrases {
@@ -615,6 +638,7 @@ extension KeyShape {
                                    "longOrderPromptAnswered", "homePrayerRow"]),
             "prayerSettings": .object([
                 "calculationMethod": .value, "asrSchool": .value, "highLatitudeRule": .value, "hijriOffset": .value,
+                "ramadanIsha": .value,
                 "adjustments": object(["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]),
                 "iqamaDelays": object(["fajr", "dhuhr", "asr", "maghrib", "isha"]),
             ]),
@@ -639,6 +663,10 @@ extension KeyShape {
             "readings": .object([
                 "days": .list(object(["deck", "date", "completedAt"])),
                 "items": .list(object(["deck", "date", "itemId", "count"])),
+            ]),
+            "ramadan": .object([
+                "reminders": object(["iftar", "suhoor", "eid"]),
+                "qadaOwed": .value,
             ]),
             "prayers": .object([
                 "records": .list(object(["date", "prayer", "zone", "profile", "state"],

@@ -30,7 +30,8 @@
       "asr": 20,
       "maghrib": 5,
       "isha": 20
-    }
+    },
+    "ramadanIsha": "maghrib-120"
   },
   "adhkar": {
     "days": [
@@ -247,6 +248,14 @@
         "count": 3
       }
     ]
+  },
+  "ramadan": {
+    "reminders": {
+      "iftar": true,
+      "suhoor": false,
+      "eid": true
+    },
+    "qadaOwed": 3
   },
   "prayers": {
     "records": [

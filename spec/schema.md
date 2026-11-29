@@ -71,6 +71,9 @@ for the calculation profile (`CalculationSettings`, spec/prayer-times/README.md)
 | `high_latitude_rule` | `"twilight-angle"` \| `"middle-of-the-night"` \| `"seventh-of-the-night"` | `"twilight-angle"` | none (the PWA's fixed clamp is the twilight-angle rule) |
 | `prayer_adjustments` | `{"fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"}`, whole minutes each | all `0` | none |
 | `hijri_offset` | integer days | `0` | none |
+| `ramadan_isha` | `"automatic"`, `"calculated"`, `"maghrib-90"` or `"maghrib-120"`: Isha on the days the shown Hijri date counts as Ramadan (`RamadanIsha`) | `"automatic"` (Umm al-Qura's 120 minutes after Maghrib; every other method unchanged) | none (native only) |
+| `ramadan_reminders` | `{"iftar", "suhoor", "eid"}`, booleans: «منبه الإفطار» 30 minutes before Maghrib and «منبه السحور» 60 before Fajr in Ramadan, «منبه العيد» 30 before sunrise on 1 Shawwal and 10 Dhu al-Hijjah (`RamadanReminders`) | all `false` | none (native only) |
+| `qada_owed` | integer 0–999: «أيام القضاء», the fasts the user owes. Never in the diagnostics | `0` | none (native only) |
 | `iqama_delays` | `{"fajr", "dhuhr", "asr", "maghrib", "isha"}`, whole minutes 0–60 from each adhan to its iqama; `0` shows no iqama | Fajr `25`, Dhuhr `20`, Asr `20`, Maghrib `10`, Isha `20` (the Saudi Ministry of Islamic Affairs' waits, `IqamaDelays`) | none (native only) |
 | `suwar_selected_sura` | a sura ID of the suwar pack | `"kahf"` (a stored ID the pack no longer has reads as its first sura) | `athkar-suwar-v1.selected` |
 | `tasbih_selected` | a preset ID, or `"c:"` and a saved phrase | `"subhan"` (a key that is neither a preset nor a saved phrase reads as `"subhan"`) | `athkar-tasbih-v1.selected` |
