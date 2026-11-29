@@ -283,6 +283,18 @@ grant. It runs on three events:
   workflow as a Mac runner, so such a pull request runs both test targets in full, up to two
   hours of runner time per push; a newer push cancels the older run.
 
+`.github/workflows/ios-store.yml` archives the app signed for the App Store and uploads it to
+App Store Connect (`plans/app-store-release.md`, slice 3). It runs on a manual run and on a
+`store-<CFBundleShortVersionString>-build-<CFBundleVersion>` tag, which must name the version in
+`ios/Athkar/Info.plist`; the prefix is not `ios-`, so the Feather workflow neither runs on it nor
+takes it as a release. It reads the secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (an App
+Store Connect API key) and the variables `ATHKAR_BUNDLE_ID` and `APPLE_TEAM_ID`. While any of them is
+missing it writes a notice and succeeds without checking out the code, so it stays dormant until the
+account exists. It signs automatically with the API key, sets `ATHKAR_KEYCHAIN_GROUP` so the app and
+the widget share their keychain group, writes the key to `$RUNNER_TEMP` and deletes it at the end.
+Store and Feather builds share one `CFBundleVersion` sequence, since a store build number can only go
+up. It runs no tests; `tools/affected-tests.py` lists it as untested.
+
 The `ipa` job builds Release for `generic/platform=iOS` without signing, then signs ad hoc with
 no profile, as `tools/ios-mac-run.sh ipa` did, the lock-screen widget before the app. It checks
 the bundle identifier (`local.dev.athkar`), the widget's (`local.dev.athkar.widget`) and that
