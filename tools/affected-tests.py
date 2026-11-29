@@ -70,7 +70,7 @@ UI_TESTS = "ios/AthkarUITests/"
 # Patterns: * stays within one path segment, ** crosses segments, **/ also matches no directory.
 # Nothing to run: documentation, plans and ignore files. A file another rule also matches
 # (spec/schema.md, content/REVIEW.md) runs what that rule says.
-NO_TESTS = ["**/*.md", "docs/**", "plans/**", "**/.gitignore", ".nojekyll", "vendor/LICENSE-*"]
+NO_TESTS = ["**/*.md", "docs/**", "plans/**", "store/**", "**/.gitignore", ".nojekyll", "vendor/LICENSE-*"]
 # Known files no test covers: PWA assets, generators and packaging. `plan` names them.
 UNTESTED = ["sw.js", "manifest.webmanifest", "privacy.html", "support.html", "icons/*", "vendor/*.js", "tools/cities-build.mjs",
             "tools/content-reference-refresh.mjs", "tools/ios-linux-ipa.sh", "tools/ios-linux-ipa.py",
@@ -165,6 +165,10 @@ UI_BLACK_BOX = {
     "ReminderUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Reminders/*.swift", *SETTINGS, *PRAYER],
     "ScreenshotUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift", APP + "Screens/*.swift",
                           "fonts/*.ttf"],
+    # The App Store set: it skips unless ios-ipa.yml's store_screenshots input runs it.
+    "StoreScreenshotUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift",
+                               APP + "Screens/*.swift", APP + "Qibla/*.swift", APP + "Tracker/*.swift",
+                               "fonts/*.ttf", *PRAYER],
     "SuwarUITests": [APP + "Deck/SuwarDeckModel.swift", APP + "Deck/SectionChips.swift",
                      APP + "Screens/OtherSectionsView.swift", APP + "Screens/DeckDialogs.swift",
                      APP + "Platform/Haptics.swift", "fonts/*.ttf"],

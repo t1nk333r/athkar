@@ -156,9 +156,10 @@ class RepositoryTests(unittest.TestCase):
         # TrackerAwareReminderTests reuses the transition step types of TrackerFixtureTests.swift, which reads them.
         self.assertEqual(picked(self.select("spec/tracker/fixtures/calendar.json")),
                          {"core": {"TrackerFixtureTests", "TrackerAwareReminderTests"}})
-        # The tracker's views are excluded from the portable target and named for the UI test that drives them.
+        # The tracker's views are excluded from the portable target and named for the UI tests that drive them: the
+        # tracker's own and the store screenshots, which show the calendar.
         lanes = picked(self.select("ios/Athkar/Tracker/TrackerCalendarView.swift"))
-        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests"})
+        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests", "StoreScreenshotUITests"})
         self.assertNotIn("models", lanes)
         model = picked(self.select("ios/Athkar/Tracker/PrayerTrackerModel.swift"))
         self.assertIn("PrayerTrackerModelTests", model["models"])
