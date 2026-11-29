@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A list section on the page, like the PWA's settings sheet: its title in the secondary ink, rows on the paper with
-/// no box around them, and a ``Rule``-coloured line between rows. The list it sits in takes ``pageList()``.
+/// A list section: its title centred between hairlines (``SectionTitle``), rows on a filled card with a
+/// ``Rule``-coloured line between them. The list it sits in takes ``pageList()``.
 struct PageSection<Content: View, Footer: View>: View {
     private let title: String?
     private let content: Content
@@ -18,14 +18,13 @@ struct PageSection<Content: View, Footer: View>: View {
     var body: some View {
         Section {
             content
-                .listRowBackground(Color.clear)
+                .listRowBackground(palette.surface)
                 .listRowSeparatorTint(palette.border)
         } header: {
             if let title {
-                Text(title)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(palette.textSecondary)
+                SectionTitle(title)
                     .textCase(nil)
+                    .padding(.horizontal, -4)
             }
         } footer: {
             footer
@@ -33,6 +32,7 @@ struct PageSection<Content: View, Footer: View>: View {
                 .foregroundStyle(palette.textSecondary)
         }
         .listSectionSeparator(.hidden)
+        .listSectionSpacing(16)
     }
 }
 
@@ -43,7 +43,7 @@ extension PageSection where Footer == EmptyView {
 }
 
 extension View {
-    /// The list ``PageSection``s sit in: edge to edge, on the page's paper instead of the grouped grey.
+    /// The list ``PageSection``s sit in: inset cards on the page's background instead of the grouped grey.
     func pageList() -> some View {
         modifier(PageList())
     }
@@ -54,7 +54,7 @@ private struct PageList: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .listStyle(.grouped)
+            .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(palette.background)
     }

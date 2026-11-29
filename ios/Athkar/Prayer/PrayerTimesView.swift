@@ -23,6 +23,7 @@ struct PrayerTimesView: View {
                 if model.location == nil {
                     noLocation
                 } else {
+                    LocationChip(model: model)
                     dayNavigator
                     if model.dayOffset == 0 {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -444,6 +445,57 @@ struct PrayerTimesView: View {
         .padding(.vertical, 12).padding(.horizontal, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(palette)
+    }
+}
+
+/// The place the times are for, at the top of «أوقات الصلاة» and «القبلة»: the nearest bundled city («عنيزة،
+/// السعودية»), found on the device with no lookup sent anywhere, or the coordinates until the list has loaded. The
+/// round button beside it asks for the location again, as «تحديث الموقع» does.
+struct LocationChip: View {
+    let model: PrayerTimesModel
+
+    @Environment(\.palette) private var palette
+    private let cities = CityDirectory.shared
+
+    var body: some View {
+        if let location = model.location {
+            HStack(spacing: 10) {
+                Button {
+                    Task { await model.locate() }
+                } label: {
+                    Group {
+                        if model.isLocating {
+                            ProgressView().tint(palette.onAccent)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.footnote.weight(.bold))
+                        }
+                    }
+                    .foregroundStyle(palette.onAccent)
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(palette.accent))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(model.isLocating)
+                .accessibilityLabel("تحديث الموقع")
+                .accessibilityIdentifier("location.chip.refresh")
+                Text(cities.nearestName(location)
+                     ?? PrayerDates.coordinates(location.latitude, location.longitude))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityIdentifier("location.chip")
+                    .padding(.trailing, 6)
+            }
+            .padding(.leading, 2)
+            .padding(.trailing, 12)
+            .background(Capsule().fill(palette.surface))
+            .frame(maxWidth: .infinity)
+            .task { await cities.load() }
+        }
     }
 }
 
@@ -929,9 +981,10 @@ enum PrayerDates {
 
 /// The prayer screens' section and button styles, shared with the tracker's and the qibla's.
 extension View {
-    /// A section of the screen: on the page under a rule, not in a box.
+    /// A section of the screen: a filled card with the content inset from its edges.
     func card(_ palette: Palette) -> some View {
-        overlay(alignment: .top) { Rule() }
+        padding(.horizontal, 10)
+            .background(Corner.box.fill(palette.surface))
     }
 
     /// A button: filled with the accent when `prominent`, outlined otherwise.

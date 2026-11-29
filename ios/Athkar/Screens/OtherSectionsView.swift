@@ -107,12 +107,9 @@ struct OtherSectionsView: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(OtherSection.groups) { group in
-                Text(group.title)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(palette.textSecondary)
-                    .padding(.top, 18)
-                    .padding(.bottom, 2)
-                    .accessibilityAddTraits(.isHeader)
+                SectionTitle(group.title)
+                    .padding(.top, 16)
+                    .padding(.bottom, 8)
                 switch app.otherLayout {
                 case .list: rows(group.sections)
                 case .grid: grid(group.sections)
@@ -125,31 +122,34 @@ struct OtherSectionsView: View {
         .padding(.horizontal, 4)
     }
 
-    @ViewBuilder
+    /// A group's sections on one card, with a rule between rows.
     private func rows(_ sections: [OtherSection]) -> some View {
-        ForEach(Array(sections.enumerated()), id: \.element) { index, section in
-            row(section)
-            if index < sections.count - 1 { Rule() }
+        VStack(spacing: 0) {
+            ForEach(Array(sections.enumerated()), id: \.element) { index, section in
+                row(section)
+                if index < sections.count - 1 { Rule() }
+            }
         }
+        .padding(.horizontal, 12)
+        .background(Corner.box.fill(palette.surface))
     }
 
-    /// Two sections to a row, in list order from the leading edge, with a rule between the two and between rows.
-    @ViewBuilder
+    /// Two sections to a row, in list order from the leading edge, each on its own card.
     private func grid(_ sections: [OtherSection]) -> some View {
         let pairs = stride(from: 0, to: sections.count, by: 2).map { Array(sections[$0..<min($0 + 2, sections.count)]) }
-        ForEach(Array(pairs.enumerated()), id: \.offset) { index, pair in
-            HStack(spacing: 0) {
-                tile(pair[0]).padding(.trailing, 12)
-                Rectangle().fill(pair.count > 1 ? palette.border : .clear).frame(width: 1).accessibilityHidden(true)
-                if pair.count > 1 {
-                    tile(pair[1]).padding(.leading, 12)
-                } else {
-                    Color.clear.frame(maxWidth: .infinity)
+        return VStack(spacing: 8) {
+            ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
+                HStack(spacing: 8) {
+                    tile(pair[0])
+                    if pair.count > 1 {
+                        tile(pair[1])
+                    } else {
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
                 }
+                // Both tiles take the taller tile's height.
+                .fixedSize(horizontal: false, vertical: true)
             }
-            // The rule and both tiles take the taller tile's height.
-            .fixedSize(horizontal: false, vertical: true)
-            if index < pairs.count - 1 { Rule() }
         }
     }
 
@@ -236,8 +236,10 @@ struct OtherSectionsView: View {
                     .minimumScaleFactor(0.8)
             }
             .padding(.vertical, 14)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .contentShape(Rectangle())
+            .background(Corner.box.fill(palette.surface))
+            .contentShape(Corner.box)
         }
     }
 

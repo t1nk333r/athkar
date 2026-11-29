@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The one corner radius the few rounded boxes share: the counter, filled buttons, fields and panels. Text, tabs and
-/// list rows sit on the page between ``Rule``s instead. A box drawn inside another with a small gap takes the gap off,
-/// so the two curves stay parallel. Round icon buttons stay circles.
+/// The one corner radius the rounded boxes share: cards, the counter, filled buttons, fields and panels. Rows inside a
+/// card sit between ``Rule``s. A box drawn inside another with a small gap takes the gap off, so the two curves stay
+/// parallel. Round icon buttons stay circles.
 enum Corner {
-    static let radius: CGFloat = 10
+    static let radius: CGFloat = 14
 
     static var box: RoundedRectangle { inner(gap: 0) }
 
@@ -14,7 +14,7 @@ enum Corner {
     }
 }
 
-/// The line that separates the parts of a screen: the PWA's `border-block-*: 1px solid var(--border)`.
+/// The line that separates rows inside a card, and the parts of a screen that are not in one.
 struct Rule: View {
     @Environment(\.palette) private var palette
 
@@ -39,5 +39,34 @@ struct ProgressLine: View {
                 .background(palette.border)
         }
         .frame(height: 2)
+    }
+}
+
+/// A section's title centred between two hairlines in `divider`, as «تنبيهات رمضان» or «الصيام» sit over their cards.
+struct SectionTitle: View {
+    let title: String
+
+    @Environment(\.palette) private var palette
+
+    init(_ title: String) {
+        self.title = title
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            hairline
+            Text(title)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(palette.textSecondary)
+                .lineLimit(1)
+                .fixedSize()
+            hairline
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var hairline: some View {
+        Rectangle().fill(palette.divider).frame(height: 1).frame(maxWidth: .infinity).accessibilityHidden(true)
     }
 }
