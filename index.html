@@ -2531,6 +2531,13 @@
           </div>
         </div>
         <div class="reminder-row">
+          <span class="night-third-label">منتصف الليل</span>
+          <div class="reminder-schedule">
+            <span id="midnight-copy">يحين</span>
+            <time class="prayer-time" id="midnight-time">—</time>
+          </div>
+        </div>
+        <div class="reminder-row">
           <span class="night-third-label">الثلث الأخير من الليل</span>
           <div class="reminder-schedule">
             <span id="last-third-copy">يبدأ</span>
@@ -6559,6 +6566,8 @@
     const morningReminderTime = document.getElementById("morning-reminder-time");
     const eveningReminderEnabled = document.getElementById("evening-reminder-enabled");
     const eveningReminderTime = document.getElementById("evening-reminder-time");
+    const midnightCopy = document.getElementById("midnight-copy");
+    const midnightTime = document.getElementById("midnight-time");
     const lastThirdCopy = document.getElementById("last-third-copy");
     const lastThirdTime = document.getElementById("last-third-time");
     const prayerMethodSelect = document.getElementById("prayer-method-select");
@@ -9954,12 +9963,28 @@
       return { start: new Date(maghrib.getTime() + Math.round((fajr.getTime() - maghrib.getTime()) * 2 / 3)), end: fajr };
     }
 
-    // The last third of the night `now` is in or of the next one: before today's Fajr, the night that began at
+    // Halfway from Maghrib to the next Fajr, to the millisecond: the end of Isha's chosen time (Muslim 612).
+    function midnightOfNight(maghrib, fajr) {
+      if (!maghrib || !fajr || fajr <= maghrib) return null;
+      return new Date(maghrib.getTime() + Math.round((fajr.getTime() - maghrib.getTime()) / 2));
+    }
+
+    // The Maghrib and Fajr of the night `now` is in or of the next one: before today's Fajr, the night that began at
     // yesterday's Maghrib; from it on, the night that begins at today's.
-    function tonightLastThird(now, timesFor = nightTimesForDate) {
+    function tonightNight(now, timesFor = nightTimesForDate) {
       const today = timesFor(localNoon(now));
-      if (today?.fajr && now < today.fajr) return lastThirdOfNight(timesFor(localNoon(now, -1))?.maghrib ?? null, today.fajr);
-      return lastThirdOfNight(today?.maghrib ?? null, timesFor(localNoon(now, 1))?.fajr ?? null);
+      if (today?.fajr && now < today.fajr) return { maghrib: timesFor(localNoon(now, -1))?.maghrib ?? null, fajr: today.fajr };
+      return { maghrib: today?.maghrib ?? null, fajr: timesFor(localNoon(now, 1))?.fajr ?? null };
+    }
+
+    function tonightLastThird(now, timesFor = nightTimesForDate) {
+      const night = tonightNight(now, timesFor);
+      return lastThirdOfNight(night.maghrib, night.fajr);
+    }
+
+    function tonightMidnight(now, timesFor = nightTimesForDate) {
+      const night = tonightNight(now, timesFor);
+      return midnightOfNight(night.maghrib, night.fajr);
     }
 
     function notificationPermission() {
@@ -9988,6 +10013,10 @@
       }
 
       const now = new Date();
+      const midnight = tonightMidnight(now);
+      midnightCopy.textContent = midnight && now >= midnight ? "حان" : "يحين";
+      midnightTime.textContent = midnight ? timeFormatter.format(midnight) : "—";
+      midnightTime.dateTime = midnight ? midnight.toISOString() : "";
       const lastThird = tonightLastThird(now);
       lastThirdCopy.textContent = lastThird && now >= lastThird.start ? "بدأ" : "يبدأ";
       lastThirdTime.textContent = lastThird ? timeFormatter.format(lastThird.start) : "—";

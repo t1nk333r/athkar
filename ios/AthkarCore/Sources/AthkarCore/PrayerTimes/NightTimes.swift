@@ -65,18 +65,55 @@ public struct LastThird: Equatable, Sendable {
 
     /// The night from `localDate`'s Maghrib to the next calendar day's Fajr.
     public static func night(after localDate: String, times: (String) -> NightTimes?) -> LastThird? {
-        guard let next = LocalDate.adding(1, to: localDate) else { return nil }
-        return LastThird(maghrib: times(localDate)?.maghrib, fajr: times(next)?.fajr)
+        Night.after(localDate, times: times).flatMap { LastThird(maghrib: $0.maghrib, fajr: $0.fajr) }
     }
 
     /// The night `now` is in, or the next one: before today's Fajr, the night that began at yesterday's Maghrib; from
     /// it on, or when today has no Fajr, the night that begins at today's.
     public static func tonight(at now: Date, in zone: TimeZone, times: (String) -> NightTimes?) -> LastThird? {
+        Night.tonight(at: now, in: zone, times: times).flatMap { LastThird(maghrib: $0.maghrib, fajr: $0.fajr) }
+    }
+}
+
+/// «منتصف الليل», halfway between Maghrib and the next Fajr (spec/night/night.md, "Midnight"). It ends Isha's chosen
+/// time: «وَوَقْتُ صَلَاةِ الْعِشَاءِ إِلَى نِصْفِ اللَّيْلِ الْأَوْسَطِ» (Muslim 612).
+public struct Midnight: Equatable, Sendable {
+    public let at: Date
+
+    /// `nil` without both times, or when Fajr is not after Maghrib. Rounded to the millisecond, half up, as the PWA's
+    /// `Math.round` does.
+    public init?(maghrib: Date?, fajr: Date?) {
+        guard let maghrib, let fajr, fajr > maghrib else { return nil }
+        let nightMs = (fajr.timeIntervalSince(maghrib) * 1000).rounded()
+        at = maghrib.addingTimeInterval((nightMs / 2).rounded() / 1000)
+    }
+
+    /// The midnight of the night from `localDate`'s Maghrib to the next calendar day's Fajr.
+    public static func night(after localDate: String, times: (String) -> NightTimes?) -> Midnight? {
+        Night.after(localDate, times: times).flatMap { Midnight(maghrib: $0.maghrib, fajr: $0.fajr) }
+    }
+
+    /// The midnight of the night `now` is in, or of the next one, chosen as ``LastThird/tonight(at:in:times:)``
+    /// chooses. Before today's Fajr it can be behind `now`.
+    public static func tonight(at now: Date, in zone: TimeZone, times: (String) -> NightTimes?) -> Midnight? {
+        Night.tonight(at: now, in: zone, times: times).flatMap { Midnight(maghrib: $0.maghrib, fajr: $0.fajr) }
+    }
+}
+
+/// The Maghrib and Fajr that bound a night; either may be missing.
+private enum Night {
+    static func after(_ localDate: String, times: (String) -> NightTimes?) -> (maghrib: Date?, fajr: Date?)? {
+        guard let next = LocalDate.adding(1, to: localDate) else { return nil }
+        return (times(localDate)?.maghrib, times(next)?.fajr)
+    }
+
+    static func tonight(at now: Date, in zone: TimeZone,
+                        times: (String) -> NightTimes?) -> (maghrib: Date?, fajr: Date?)? {
         let today = SessionCalendar.localDate(of: now, in: zone)
         if let fajr = times(today)?.fajr, now < fajr {
             guard let yesterday = LocalDate.adding(-1, to: today) else { return nil }
-            return LastThird(maghrib: times(yesterday)?.maghrib, fajr: fajr)
+            return (times(yesterday)?.maghrib, fajr)
         }
-        return night(after: today, times: times)
+        return after(today, times: times)
     }
 }

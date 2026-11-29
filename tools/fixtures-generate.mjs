@@ -127,7 +127,8 @@ const functions = [
   "solarTerms", "dateAtLocalMinutes", "solarDay", "prayerTimesForDate", "notificationPermission",
   "nextReminderTime", "scheduleReminders",
   // the Friday window and the last third of the night (spec/night/night.md)
-  "nightTimesForDate", "localNoon", "fridayPhase", "lastThirdOfNight", "tonightLastThird"
+  "nightTimesForDate", "localNoon", "fridayPhase", "lastThirdOfNight", "tonightNight", "tonightLastThird",
+  "midnightOfNight", "tonightMidnight"
 ];
 
 // UI-only collaborators of the functions above. None of them affects the state under test.
@@ -1118,11 +1119,14 @@ function nightCases() {
       return entry ? { fajr: entry.fajr ? new Date(entry.fajr) : null, maghrib: entry.maghrib ? new Date(entry.maghrib) : null } : null;
     })`, context)(intoContext(times));
     const result = fn[fnName](new ContextDate(nowMs), timesFor);
-    const expected = fnName === "fridayPhase" ? result : result && { start: iso(result.start), end: iso(result.end) };
+    const expected = fnName === "fridayPhase" ? result
+      : fnName === "tonightMidnight" ? result && iso(result)
+      : result && { start: iso(result.start), end: iso(result.end) };
     return { name, input: { function: fnName, timeZone, now: new Date(nowMs).toISOString(), nowLocal: localIso(timeZone, nowMs), times }, expected };
   };
   const friday = (name, nowMs, times = meccaTimes, timeZone = riyadh) => run(name, "fridayPhase", timeZone, nowMs, times);
   const third = (name, nowMs, times = meccaTimes, timeZone = riyadh) => run(name, "tonightLastThird", timeZone, nowMs, times);
+  const midnight = (name, nowMs, times = meccaTimes, timeZone = riyadh) => run(name, "tonightMidnight", timeZone, nowMs, times);
   const without = (date, key) => ({ ...meccaTimes, [date]: { ...meccaTimes[date], [key]: null } });
   const none = Object.fromEntries(Object.keys(meccaTimes).map(date => [date, null]));
   return [
@@ -1162,7 +1166,22 @@ function nightCases() {
       "2026-11-12": { fajr: "2026-11-12T01:45:00.000Z", maghrib: "2026-11-12T15:00:00.000Z" },
       "2026-11-13": { fajr: "2026-11-12T15:00:00.000Z", maghrib: "2026-11-13T15:00:00.000Z" }
     }),
-    third("Jerusalem, the night across the change to summer time", at(jerusalem.timeZone, 2026, 3, 26, 22, 0), jerusalemTimes, jerusalem.timeZone)
+    third("Jerusalem, the night across the change to summer time", at(jerusalem.timeZone, 2026, 3, 26, 22, 0), jerusalemTimes, jerusalem.timeZone),
+    midnight("Thursday 21:00: tonight's, ahead", at(riyadh, 2026, 11, 12, 21, 0)),
+    midnight("Friday 00:30: the night that began at Thursday's Maghrib", at(riyadh, 2026, 11, 13, 0, 30)),
+    midnight("Friday 03:00: that night's, already past", at(riyadh, 2026, 11, 13, 3, 0)),
+    midnight("at Friday's Fajr: the next night's", ms("2026-11-13", "fajr")),
+    midnight("midnight, no location: none", at(riyadh, 2026, 11, 12, 23, 0), none),
+    midnight("midnight, tomorrow's Fajr not computable: none", at(riyadh, 2026, 11, 12, 23, 0), without("2026-11-13", "fajr")),
+    midnight("rounding: a night of 11 h and 1 ms has its midnight 5 h 30 min and 1 ms in", at(riyadh, 2026, 11, 12, 21, 0), {
+      "2026-11-12": { fajr: "2026-11-12T01:45:00.000Z", maghrib: "2026-11-12T15:00:00.000Z" },
+      "2026-11-13": { fajr: "2026-11-13T02:00:00.001Z", maghrib: "2026-11-13T15:00:00.000Z" }
+    }),
+    midnight("midnight, a Fajr not after Maghrib: none", at(riyadh, 2026, 11, 12, 23, 0), {
+      "2026-11-12": { fajr: "2026-11-12T01:45:00.000Z", maghrib: "2026-11-12T15:00:00.000Z" },
+      "2026-11-13": { fajr: "2026-11-12T15:00:00.000Z", maghrib: "2026-11-13T15:00:00.000Z" }
+    }),
+    midnight("Jerusalem, midnight across the change to summer time", at(jerusalem.timeZone, 2026, 3, 26, 22, 0), jerusalemTimes, jerusalem.timeZone)
   ];
 }
 
@@ -2367,8 +2386,8 @@ written.push(writeVectors("spec/prayer-times/vectors.json"));
 
 writeCases("spec/night/fixtures/night.json",
   {
-    about: "fridayPhase: \"night\" (ليلة الجمعة) from Thursday's Maghrib to Friday's Fajr, \"day\" (يوم الجمعة) from Friday's Fajr to its Maghrib, else null. tonightLastThird: the last third of the night `now` is in or of the next one ({start, end} or null); start = Maghrib + round((Fajr − Maghrib) × 2 / 3) ms. `times` maps local dates to that date's Maghrib and Fajr (null: not computable, or no location); the place-based times come from nightTimesForDate.",
-    source: "index.html: fridayPhase, tonightLastThird, lastThirdOfNight, localNoon, nightTimesForDate"
+    about: "fridayPhase: \"night\" (ليلة الجمعة) from Thursday's Maghrib to Friday's Fajr, \"day\" (يوم الجمعة) from Friday's Fajr to its Maghrib, else null. tonightLastThird: the last third of the night `now` is in or of the next one ({start, end} or null); start = Maghrib + round((Fajr − Maghrib) × 2 / 3) ms. tonightMidnight: the midnight of that same night (an instant or null) = Maghrib + round((Fajr − Maghrib) / 2) ms. `times` maps local dates to that date's Maghrib and Fajr (null: not computable, or no location); the place-based times come from nightTimesForDate.",
+    source: "index.html: fridayPhase, tonightNight, tonightLastThird, lastThirdOfNight, tonightMidnight, midnightOfNight, localNoon, nightTimesForDate"
   },
   {}, nightCases());
 

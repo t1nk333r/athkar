@@ -146,16 +146,19 @@ have no tracker, so its fixtures are written by hand, not generated. Their next-
 | `tracker/fixtures/calendar.json` | Calendar month (`PrayerCalendar.month`) | records, adhkar and ruqyah days → per-day counts and the month's totals, with no missed value |
 | `tracker/fixtures/next-prayer.json` | Next prayer (`NextPrayer.upcoming`) | a place and an instant on a DST transition day → today, the next prayer, its date and time |
 
-## Friday window and last third of the night
+## Friday window, midnight and last third of the night
 
-`night/night.md` specifies when the opening card of the «الصلاة على النبي ﷺ» deck names «ليلة الجمعة» or «يوم الجمعة», and when the
-last third of the night begins. `night/fixtures/night.json` records the PWA's `fridayPhase` and `tonightLastThird`
-on given Maghrib and Fajr times: real ones for Mecca (11–15 November 2026) and Jerusalem (around its change to summer
+`night/night.md` specifies when the opening card of the «الصلاة على النبي ﷺ» deck names «ليلة الجمعة» or «يوم الجمعة», and when
+midnight falls and the last third of the night begins. `night/fixtures/night.json` records the PWA's `fridayPhase`,
+`tonightMidnight` and `tonightLastThird` on given Maghrib and Fajr times: real ones for Mecca (11–15 November 2026) and Jerusalem (around its change to summer
 time on Friday 27 March 2026), and synthetic ones for missing times and rounding.
 
 | File | Function(s) | Case input | Expected |
 | --- | --- | --- | --- |
-| `night/fixtures/night.json` | `fridayPhase`, `tonightLastThird` (`lastThirdOfNight`, `localNoon`) | `function`, `now`, `timeZone`, `times` (local date → `{fajr, maghrib}`, either `null`, or `null`) | `"night"`, `"day"` or `null`; `{start, end}` or `null` |
+| `night/fixtures/night.json` | `fridayPhase`, `tonightMidnight`, `tonightLastThird` (`tonightNight`, `midnightOfNight`, `lastThirdOfNight`, `localNoon`) | `function`, `now`, `timeZone`, `times` (local date → `{fajr, maghrib}`, either `null`, or `null`) | `"night"`, `"day"` or `null`; an instant or `null`; `{start, end}` or `null` |
+
+`night/exit.md` specifies when the Asr or Isha under way leaves its time, on the iOS prayer screen. It has no PWA
+counterpart and no fixture file; AthkarCore's `PrayerExitTests` cover its cases.
 
 ## Deck definition
 

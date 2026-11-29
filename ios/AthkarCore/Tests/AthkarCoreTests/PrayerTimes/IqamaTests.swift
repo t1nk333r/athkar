@@ -99,4 +99,40 @@ struct IqamaTests {
     @Test func withoutSchedulesThereIsNothingToCount() {
         #expect(countdown(local(day: 1, 12), schedules: []) == nil)
     }
+
+    @Test func theRingStartsAtTheLastAdhanOrIqama() throws {
+        let lookup = { (date: String) in days.first { $0.localDate == date } }
+        func start(_ now: Date) throws -> Date? {
+            let next = try #require(countdown(now, schedules: days))
+            return next.start(before: now, in: zone, delays: IqamaDelays(), schedule: lookup)
+        }
+        // Counting to Dhuhr's iqama: from its adhan.
+        #expect(try start(local(day: 1, 12, 5)) == local(day: 1, 12))
+        // Counting to Asr's adhan: from Dhuhr's iqama, the last event.
+        #expect(try start(local(day: 1, 13)) == local(day: 1, 12, 20))
+        // Counting to Fajr's adhan after midnight: from yesterday's Isha iqama.
+        #expect(try start(local(day: 1, 2)) == local(day: 0, 19, 50))
+        // At an adhan, the counter has moved on to its iqama.
+        #expect(try start(local(day: 1, 15, 30)) == local(day: 1, 15, 30))
+    }
+
+    @Test func aClampedAsrDoesNotStartTheRing() throws {
+        let clamped = [schedule(day: 0), schedule(day: 1, asrClamped: true), schedule(day: 2)]
+        let now = local(day: 1, 17)
+        let next = try #require(countdown(now, schedules: clamped))
+        #expect(next.event == .adhan && next.prayer == .maghrib)
+        #expect(next.start(before: now, in: zone, delays: IqamaDelays()) { date in
+            clamped.first { $0.localDate == date }
+        } == local(day: 1, 12, 20))
+    }
+
+    @Test func progressRunsFromZeroToOne() {
+        let next = PrayerCountdown(event: .adhan, prayer: .asr, at: local(day: 1, 15, 30), date: "1970-01-05")
+        let start = local(day: 1, 12, 20)
+        #expect(next.progress(at: start, from: start) == 0)
+        #expect(next.progress(at: local(day: 1, 13, 55), from: start) == 0.5)
+        #expect(next.progress(at: local(day: 1, 16), from: start) == 1)
+        #expect(next.progress(at: local(day: 1, 12), from: start) == 0)
+        #expect(next.progress(at: start, from: next.at) == 0)
+    }
 }

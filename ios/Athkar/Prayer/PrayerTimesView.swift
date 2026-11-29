@@ -2,8 +2,9 @@ import AthkarCore
 import SwiftUI
 
 /// The أوقات الصلاة section of أخرى: the day in large Naskh with the Moon's phase, the prayer counted to with its
-/// time left (the next adhan or, after an adhan, its iqama), the day's six times with their symbols, the iqamas,
-/// the start of «الإشراق» and the night's last third; the location that produced them, and the calculation settings (NATIVE_APP_PLAN.md §7.3).
+/// time left (the next adhan or, after an adhan, its iqama) in a ring that fills as it nears, when the Asr or Isha under
+/// way leaves its time, the day's six times with their symbols, the iqamas, the start of «الإشراق», midnight and the
+/// night's last third; the location that produced them, and the calculation settings (NATIVE_APP_PLAN.md §7.3).
 struct PrayerTimesView: View {
     let model: PrayerTimesModel
     let reminders: ReminderModel
@@ -216,44 +217,59 @@ struct PrayerTimesView: View {
     // MARK: Countdown
 
     /// The prayer counted to, large: before its adhan «الصلاة القادمة» with the adhan's time, after it «الصلاة
-    /// الحالية» with the iqama's, and the time left under it in the accent.
+    /// الحالية» with the iqama's, and the time left under it in the accent. The symbol's ring fills from the last adhan
+    /// or iqama to the event counted to. Under them, during Asr and Isha, when that prayer leaves its time
+    /// (spec/night/exit.md).
     @ViewBuilder
     private func countdown(now: Date) -> some View {
         if let next = model.countdown(now: now) {
             let at = ArabicFormat.time(next.at, in: model.zone)
             let target = next.event == .adhan ? at : "الإقامة " + at
             let remaining = PrayerDates.remaining(from: now, to: next.at)
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(next.event == .adhan ? "الصلاة القادمة" : "الصلاة الحالية")
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(palette.accentStrong)
-                    Text(PrayerNames.name(next.prayer))
-                        .font(.largeTitle.weight(.bold))
-                        .foregroundStyle(palette.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+            let lookup = { (date: String) in model.schedule(on: date) }
+            let progress = next.start(before: now, in: model.zone, delays: model.iqama, schedule: lookup)
+                .map { next.progress(at: now, from: $0) }
+            let exit = PrayerExit.at(now, in: model.zone, asrSchool: model.settings.asrSchool, schedule: lookup)
+            VStack(spacing: 10) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(next.event == .adhan ? "الصلاة القادمة" : "الصلاة الحالية")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(palette.accentStrong)
+                        Text(PrayerNames.name(next.prayer))
+                            .font(.largeTitle.weight(.bold))
+                            .foregroundStyle(palette.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    PrayerSymbol(time: next.prayer, size: 60, tint: palette.accentStrong, progress: progress)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(target)
+                            .font(.title3.weight(.bold).monospacedDigit())
+                            .foregroundStyle(palette.textPrimary)
+                        Text(remaining)
+                            .font(.largeTitle.weight(.bold).monospacedDigit())
+                            .foregroundStyle(palette.accentStrong)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                PrayerSymbol(time: next.prayer, size: 60, tint: palette.accentStrong)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(target)
-                        .font(.title3.weight(.bold).monospacedDigit())
-                        .foregroundStyle(palette.textPrimary)
-                    Text(remaining)
-                        .font(.largeTitle.weight(.bold).monospacedDigit())
-                        .foregroundStyle(palette.accentStrong)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(PrayerNames.counting(to: next))، \(at)، بعد \(remaining)")
+                .accessibilityIdentifier("prayer.countdown")
+                if let exit {
+                    Text(PrayerNames.exit(exit, now: now, in: model.zone))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(exit.phase == .necessity ? palette.warning : palette.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("prayer.exit")
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 14)
             .card(palette)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(PrayerNames.counting(to: next))، \(at)، بعد \(remaining)")
-            .accessibilityIdentifier("prayer.countdown")
         }
     }
 
@@ -292,9 +308,9 @@ struct PrayerTimesView: View {
                 .accessibilityIdentifier("prayer.time.\(time.rawValue)")
             }
             Rule()
-            TimelineView(.everyMinute) { context in
-                lastThird(now: context.date)
-            }
+            midnight(now: now)
+            Rule()
+            lastThird(now: now)
         }
         .card(palette)
     }
@@ -310,21 +326,35 @@ struct PrayerTimesView: View {
         return countdown.prayer
     }
 
+    /// «منتصف الليل» of the night after the shown day's Maghrib; today, of the night under way until Fajr
+    /// (spec/night/night.md, "Midnight").
+    private func midnight(now: Date) -> some View {
+        let midnight = model.dayOffset == 0
+            ? Midnight.tonight(at: now, in: model.zone) { model.nightTimes(on: $0) }
+            : model.shownSchedule.flatMap { Midnight.night(after: $0.localDate) { model.nightTimes(on: $0) } }
+        return nightRow("منتصف الليل", symbol: PrayerSymbol.midnight, at: midnight?.at, isNow: false,
+                        id: "prayer.time.midnight")
+    }
+
     /// «الثلث الأخير» of the night after the shown day's Maghrib; today, of the night under way until Fajr, marked
     /// «الآن» while it lasts (spec/night/night.md).
     private func lastThird(now: Date) -> some View {
         let third = model.dayOffset == 0
             ? LastThird.tonight(at: now, in: model.zone) { model.nightTimes(on: $0) }
             : model.shownSchedule.flatMap { LastThird.night(after: $0.localDate) { model.nightTimes(on: $0) } }
-        let isNow = third?.contains(now) == true
-        return HStack(spacing: 12) {
-            Text("الثلث الأخير")
+        return nightRow("الثلث الأخير", symbol: PrayerSymbol.lastThird, at: third?.start,
+                        isNow: third?.contains(now) == true, id: "prayer.time.lastThird")
+    }
+
+    /// A time of the night under the six: quieter than they are, unless it is under way («الآن»).
+    private func nightRow(_ title: String, symbol: String, at instant: Date?, isNow: Bool, id: String) -> some View {
+        HStack(spacing: 12) {
+            Text(title)
                 .font(.title3.weight(isNow ? .bold : .semibold))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            PrayerSymbol(name: PrayerSymbol.lastThird, size: 40,
-                         tint: isNow ? palette.accentStrong : palette.textSecondary)
+            PrayerSymbol(name: symbol, size: 40, tint: isNow ? palette.accentStrong : palette.textSecondary)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(third.map { ArabicFormat.time($0.start, in: model.zone) } ?? "—")
+                Text(instant.map { ArabicFormat.time($0, in: model.zone) } ?? "—")
                     .font(.title3.weight(isNow ? .bold : .semibold).monospacedDigit())
                 if isNow {
                     Text("الآن")
@@ -338,7 +368,7 @@ struct PrayerTimesView: View {
         .padding(.vertical, 8)
         .frame(minHeight: 60)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("prayer.time.lastThird")
+        .accessibilityIdentifier(id)
     }
 
     /// The five times behind the home row's «وقت نهي» notice (``ProhibitedTime``), as Ibn Baz's fatwa lists
@@ -417,16 +447,19 @@ struct PrayerTimesView: View {
     }
 }
 
-/// A time's symbol in a ring: the sun rising, risen, high, lower, setting, then the night and its last third.
+/// A time's symbol in a ring: the sun rising, risen, high, lower, setting, then the night, its middle and its last
+/// third. With a `progress`, the ring fills clockwise from the top in the tint that far.
 private struct PrayerSymbol: View {
     let name: String
     let size: CGFloat
     let tint: Color
+    var progress: Double?
 
     @Environment(\.palette) private var palette
 
-    init(time: PrayerTime, size: CGFloat, tint: Color) {
+    init(time: PrayerTime, size: CGFloat, tint: Color, progress: Double? = nil) {
         self.init(name: Self.name(time), size: size, tint: tint)
+        self.progress = progress
     }
 
     init(name: String, size: CGFloat, tint: Color) {
@@ -435,6 +468,8 @@ private struct PrayerSymbol: View {
         self.tint = tint
     }
 
+    /// «منتصف الليل».
+    static let midnight = "moon"
     /// «الثلث الأخير».
     static let lastThird = "moon.haze"
 
@@ -445,6 +480,15 @@ private struct PrayerSymbol: View {
             .foregroundStyle(tint)
             .frame(width: size, height: size)
             .overlay { Circle().strokeBorder(palette.border) }
+            .overlay {
+                if let progress {
+                    Circle()
+                        .inset(by: 1.5)
+                        .trim(from: 0, to: progress)
+                        .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+            }
             .accessibilityHidden(true)
     }
 
@@ -737,6 +781,20 @@ enum PrayerNames {
         case .asr: "العصر"
         case .maghrib: "المغرب"
         case .isha: "العشاء"
+        }
+    }
+
+    /// When the Asr or Isha under way leaves its time (spec/night/exit.md, "Wording").
+    static func exit(_ exit: PrayerExit, now: Date, in zone: TimeZone) -> String {
+        let name = Self.name(exit.prayer)
+        let remaining = PrayerDates.remaining(from: now, to: exit.at)
+        let time = ArabicFormat.time(exit.at, in: zone)
+        switch (exit.prayer, exit.phase) {
+        case (.asr, .chosen): return "يخرج وقت العصر المختار بعد \(remaining)، نحو \(time)"
+        case (_, .necessity): return "وقت ضرورة، يخرج وقت \(name) بالمغرب بعد \(remaining)"
+        case (_, .whole): return "يخرج وقت \(name) بالمغرب بعد \(remaining)"
+        case (_, .chosen): return "يخرج وقت \(name) المختار بمنتصف الليل بعد \(remaining)، \(time)"
+        case (_, .chosenEnded): return "خرج وقت \(name) المختار بمنتصف الليل \(time)"
         }
     }
 
