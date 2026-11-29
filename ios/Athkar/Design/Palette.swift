@@ -4,8 +4,10 @@ import SwiftUI
 /// slice B). Screens sit on `background`; their sections are filled `surface` cards (``SwiftUI/View/card(_:)``); rules
 /// (`border`) separate rows inside a card, and `divider` draws the hairlines beside a ``SectionTitle``. `accent` fills
 /// the selected tab, the counter and a screen's main button, and tints symbols; text in the accent's colour takes
-/// `accentStrong`, which stays readable on a card. Every text colour reads at 4.5:1 or more on `background` and
-/// `surface`, and `onAccent` on `accent`. The PWA keeps its paper and ink until its own restyle (slice H).
+/// `accentStrong`, which stays readable on a card; so does a red mark (a line, a ring, a small symbol) drawn on a card
+/// or on `surfaceRaised`, where the dark `accent` is too faint. `surfaceRaised` is a well set into a card (the qibla
+/// dial, the undo bar, a field). Every text colour reads at 4.5:1 or more on `background`, `surface` and
+/// `surfaceRaised`, and `onAccent` on `accent`. The PWA keeps its paper and ink until its own restyle (slice H).
 struct Palette: Sendable {
     /// The scheme these colours are for. A sheet takes the palette from the screen that opened it, and the sheet's
     /// own `colorScheme` can lag behind a theme changed while it is open, so an asset that has light and dark
@@ -44,7 +46,7 @@ struct Palette: Sendable {
 
     private static let dark = Palette(
         colorScheme: .dark,
-        background: Color(hex: 0x1d2538), surface: Color(hex: 0x394a66), surfaceRaised: Color(hex: 0x44567a),
+        background: Color(hex: 0x1d2538), surface: Color(hex: 0x394a66), surfaceRaised: Color(hex: 0x2b3850),
         textPrimary: Color(hex: 0xffffff), textSecondary: Color(hex: 0xc3cbd6), reference: Color(hex: 0xd5dbe4),
         accent: Color(hex: 0xd63843), accentStrong: Color(hex: 0xffa3a8), accentSoft: Color(hex: 0x4a2a36),
         onAccent: Color(hex: 0xffffff), border: Color(hex: 0x56688a), divider: Color(hex: 0xa5b1c1),

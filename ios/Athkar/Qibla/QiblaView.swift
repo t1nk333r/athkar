@@ -105,7 +105,7 @@ struct QiblaView: View {
             }
             // The Qibla line from the centre to the Kaaba mark.
             Capsule()
-                .fill(aligned ? palette.completed : palette.accent)
+                .fill(aligned ? palette.completed : palette.accentStrong)
                 .frame(width: 3, height: 70)
                 .offset(y: -35)
                 .rotationEffect(.degrees(bearing))
@@ -115,7 +115,7 @@ struct QiblaView: View {
                 .rotationEffect(.degrees(-bearing + heading))
                 .offset(y: -80)
                 .rotationEffect(.degrees(bearing))
-            Circle().fill(aligned ? palette.completed : palette.accent).frame(width: 10, height: 10)
+            Circle().fill(aligned ? palette.completed : palette.accentStrong).frame(width: 10, height: 10)
         }
         // North on the dial follows the real north as the phone turns.
         .rotationEffect(.degrees(-heading))

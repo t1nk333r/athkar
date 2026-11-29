@@ -51,7 +51,7 @@ struct AppIconSection: View {
                     .padding(4)
                     .overlay {
                         RoundedRectangle(cornerRadius: 17, style: .continuous)
-                            .strokeBorder(palette.accent, lineWidth: 2)
+                            .strokeBorder(palette.accentStrong, lineWidth: 2)
                             .opacity(selected ? 1 : 0)
                     }
                 Text(choice.title)

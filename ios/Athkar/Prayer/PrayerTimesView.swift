@@ -449,8 +449,9 @@ struct PrayerTimesView: View {
 }
 
 /// The place the times are for, at the top of «أوقات الصلاة» and «القبلة»: the nearest bundled city («عنيزة،
-/// السعودية»), found on the device with no lookup sent anywhere, or the coordinates until the list has loaded. The
-/// round button beside it asks for the location again, as «تحديث الموقع» does.
+/// السعودية»), found on the device with no lookup sent anywhere, or the coordinates until the list has loaded. For a
+/// location from the device, the round button beside it asks for it again, as «تحديث الموقع» does, and a refusal shows
+/// under it; a location entered by hand has no button, so a tap cannot replace it.
 struct LocationChip: View {
     let model: PrayerTimesModel
 
@@ -459,43 +460,58 @@ struct LocationChip: View {
 
     var body: some View {
         if let location = model.location {
-            HStack(spacing: 10) {
-                Button {
-                    Task { await model.locate() }
-                } label: {
-                    Group {
-                        if model.isLocating {
-                            ProgressView().tint(palette.onAccent)
-                        } else {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.footnote.weight(.bold))
-                        }
-                    }
-                    .foregroundStyle(palette.onAccent)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(palette.accent))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
+            VStack(spacing: 6) {
+                HStack(spacing: 10) {
+                    if location.source != .manual { refresh }
+                    Text(cities.nearestName(location)
+                         ?? PrayerDates.coordinates(location.latitude, location.longitude))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .accessibilityIdentifier("location.chip")
+                        .padding(.vertical, location.source == .manual ? 12 : 0)
+                        .padding(.leading, location.source == .manual ? 12 : 0)
+                        .padding(.trailing, 6)
                 }
-                .buttonStyle(.plain)
-                .disabled(model.isLocating)
-                .accessibilityLabel("تحديث الموقع")
-                .accessibilityIdentifier("location.chip.refresh")
-                Text(cities.nearestName(location)
-                     ?? PrayerDates.coordinates(location.latitude, location.longitude))
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(palette.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .accessibilityIdentifier("location.chip")
-                    .padding(.trailing, 6)
+                .padding(.leading, 2)
+                .padding(.trailing, 12)
+                .background(Capsule().fill(palette.surface))
+                if let problem = model.locationProblem {
+                    Text(problem)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("location.chip.problem")
+                }
             }
-            .padding(.leading, 2)
-            .padding(.trailing, 12)
-            .background(Capsule().fill(palette.surface))
             .frame(maxWidth: .infinity)
             .task { await cities.load() }
         }
+    }
+
+    private var refresh: some View {
+        Button {
+            Task { await model.locate() }
+        } label: {
+            Group {
+                if model.isLocating {
+                    ProgressView().tint(palette.onAccent)
+                } else {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.footnote.weight(.bold))
+                }
+            }
+            .foregroundStyle(palette.onAccent)
+            .frame(width: 32, height: 32)
+            .background(Circle().fill(palette.accent))
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isLocating)
+        .accessibilityLabel("تحديث الموقع")
+        .accessibilityIdentifier("location.chip.refresh")
     }
 }
 
