@@ -1,9 +1,9 @@
-# The Friday window and the last third of the night
+# The Friday window, midnight and the last third of the night
 
 Both apps show the «الصلاة على النبي ﷺ» deck from the salawat pack (`content/salawat.v1.json`). From Thursday's
-Maghrib to Friday's its opening card names the time: «ليلة الجمعة» or «يوم الجمعة». Both also show when the last third of the
-night begins. The PWA functions are `fridayPhase` and `tonightLastThird` in `index.html`, and
-`fixtures/night.json` records them. The fixtures pass each case its Maghrib and Fajr, so a port tests these rules on
+Maghrib to Friday's its opening card names the time: «ليلة الجمعة» or «يوم الجمعة». Both also show when midnight falls and
+when the last third of the night begins. The PWA functions are `fridayPhase`, `tonightMidnight` and `tonightLastThird`
+in `index.html`, and `fixtures/night.json` records them. The fixtures pass each case its Maghrib and Fajr, so a port tests these rules on
 the same times, whatever its own calculation gives.
 
 ## Times
@@ -33,7 +33,7 @@ A night runs from one day's Maghrib to the next day's Fajr. It has no last third
 when Fajr is not after Maghrib. Otherwise the last third starts at
 `Maghrib + round((Fajr − Maghrib) × 2 / 3)` in whole milliseconds, rounding half up, and ends at Fajr.
 
-The night shown at `now` is the one `now` is in, or the next one:
+The night shown at `now` (`tonightNight`) is the one `now` is in, or the next one:
 
 - before today's Fajr, the night from yesterday's Maghrib to today's Fajr;
 - otherwise, including when today has no Fajr, the night from today's Maghrib to tomorrow's Fajr.
@@ -43,3 +43,14 @@ the right days.
 
 The iOS prayer-times screen shows the night that follows the shown day's Maghrib. Today shows the night above,
 marked «الآن» while `now` is inside its last third.
+
+## Midnight
+
+«منتصف الليل» is halfway through the night: `Maghrib + round((Fajr − Maghrib) / 2)` in whole milliseconds, rounding half
+up, on the same night as the last third and with the same rules for missing times. It ends Isha's chosen time:
+«وَوَقْتُ صَلَاةِ الْعِشَاءِ إِلَى نِصْفِ اللَّيْلِ الْأَوْسَطِ» (Muslim 612). The night runs from Maghrib (sunset) to Fajr, as Ibn Baz
+and Ibn Uthaymeen count it.
+
+Today's midnight is the one of the night shown at `now`, so before today's Fajr it can already be past. The PWA's
+settings say «حان» then, and «يحين» before it. The iOS prayer-times screen shows the midnight of the night that follows
+the shown day's Maghrib, and for today the night shown at `now`.

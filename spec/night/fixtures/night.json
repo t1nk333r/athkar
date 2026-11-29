@@ -1,6 +1,6 @@
 {
-  "about": "fridayPhase: \"night\" (ليلة الجمعة) from Thursday's Maghrib to Friday's Fajr, \"day\" (يوم الجمعة) from Friday's Fajr to its Maghrib, else null. tonightLastThird: the last third of the night `now` is in or of the next one ({start, end} or null); start = Maghrib + round((Fajr − Maghrib) × 2 / 3) ms. `times` maps local dates to that date's Maghrib and Fajr (null: not computable, or no location); the place-based times come from nightTimesForDate.",
-  "source": "index.html: fridayPhase, tonightLastThird, lastThirdOfNight, localNoon, nightTimesForDate",
+  "about": "fridayPhase: \"night\" (ليلة الجمعة) from Thursday's Maghrib to Friday's Fajr, \"day\" (يوم الجمعة) from Friday's Fajr to its Maghrib, else null. tonightLastThird: the last third of the night `now` is in or of the next one ({start, end} or null); start = Maghrib + round((Fajr − Maghrib) × 2 / 3) ms. tonightMidnight: the midnight of that same night (an instant or null) = Maghrib + round((Fajr − Maghrib) / 2) ms. `times` maps local dates to that date's Maghrib and Fajr (null: not computable, or no location); the place-based times come from nightTimesForDate.",
+  "source": "index.html: fridayPhase, tonightNight, tonightLastThird, lastThirdOfNight, tonightMidnight, midnightOfNight, localNoon, nightTimesForDate",
   "generator": "tools/fixtures-generate.mjs",
   "defaultInput": {},
   "cases": [
@@ -1015,6 +1015,272 @@
         "start": "2026-03-26T22:46:08.159Z",
         "end": "2026-03-27T02:11:59.998Z"
       }
+    },
+    {
+      "name": "Thursday 21:00: tonight's, ahead",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Riyadh",
+        "now": "2026-11-12T18:00:00.000Z",
+        "nowLocal": "2026-11-12T21:00:00.000+03:00",
+        "times": {
+          "2026-11-10": {
+            "fajr": "2026-11-10T02:12:15.651Z",
+            "maghrib": "2026-11-10T14:40:25.703Z"
+          },
+          "2026-11-11": {
+            "fajr": "2026-11-11T02:12:44.075Z",
+            "maghrib": "2026-11-11T14:40:03.607Z"
+          },
+          "2026-11-12": {
+            "fajr": "2026-11-12T02:13:12.909Z",
+            "maghrib": "2026-11-12T14:39:42.799Z"
+          },
+          "2026-11-13": {
+            "fajr": "2026-11-13T02:13:42.146Z",
+            "maghrib": "2026-11-13T14:39:23.293Z"
+          },
+          "2026-11-14": {
+            "fajr": "2026-11-14T02:14:11.779Z",
+            "maghrib": "2026-11-14T14:39:05.103Z"
+          },
+          "2026-11-15": {
+            "fajr": "2026-11-15T02:14:41.802Z",
+            "maghrib": "2026-11-15T14:38:48.238Z"
+          }
+        }
+      },
+      "expected": "2026-11-12T20:26:42.473Z"
+    },
+    {
+      "name": "Friday 00:30: the night that began at Thursday's Maghrib",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Riyadh",
+        "now": "2026-11-12T21:30:00.000Z",
+        "nowLocal": "2026-11-13T00:30:00.000+03:00",
+        "times": {
+          "2026-11-10": {
+            "fajr": "2026-11-10T02:12:15.651Z",
+            "maghrib": "2026-11-10T14:40:25.703Z"
+          },
+          "2026-11-11": {
+            "fajr": "2026-11-11T02:12:44.075Z",
+            "maghrib": "2026-11-11T14:40:03.607Z"
+          },
+          "2026-11-12": {
+            "fajr": "2026-11-12T02:13:12.909Z",
+            "maghrib": "2026-11-12T14:39:42.799Z"
+          },
+          "2026-11-13": {
+            "fajr": "2026-11-13T02:13:42.146Z",
+            "maghrib": "2026-11-13T14:39:23.293Z"
+          },
+          "2026-11-14": {
+            "fajr": "2026-11-14T02:14:11.779Z",
+            "maghrib": "2026-11-14T14:39:05.103Z"
+          },
+          "2026-11-15": {
+            "fajr": "2026-11-15T02:14:41.802Z",
+            "maghrib": "2026-11-15T14:38:48.238Z"
+          }
+        }
+      },
+      "expected": "2026-11-12T20:26:42.473Z"
+    },
+    {
+      "name": "Friday 03:00: that night's, already past",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Riyadh",
+        "now": "2026-11-13T00:00:00.000Z",
+        "nowLocal": "2026-11-13T03:00:00.000+03:00",
+        "times": {
+          "2026-11-10": {
+            "fajr": "2026-11-10T02:12:15.651Z",
+            "maghrib": "2026-11-10T14:40:25.703Z"
+          },
+          "2026-11-11": {
+            "fajr": "2026-11-11T02:12:44.075Z",
+            "maghrib": "2026-11-11T14:40:03.607Z"
+          },
+          "2026-11-12": {
+            "fajr": "2026-11-12T02:13:12.909Z",
+            "maghrib": "2026-11-12T14:39:42.799Z"
+          },
+          "2026-11-13": {
+            "fajr": "2026-11-13T02:13:42.146Z",
+            "maghrib": "2026-11-13T14:39:23.293Z"
+          },
+          "2026-11-14": {
+            "fajr": "2026-11-14T02:14:11.779Z",
+            "maghrib": "2026-11-14T14:39:05.103Z"
+          },
+          "2026-11-15": {
+            "fajr": "2026-11-15T02:14:41.802Z",
+            "maghrib": "2026-11-15T14:38:48.238Z"
+          }
+        }
+      },
+      "expected": "2026-11-12T20:26:42.473Z"
+    },
+    {
+      "name": "at Friday's Fajr: the next night's",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Riyadh",
+        "now": "2026-11-13T02:13:42.146Z",
+        "nowLocal": "2026-11-13T05:13:42.146+03:00",
+        "times": {
+          "2026-11-10": {
+            "fajr": "2026-11-10T02:12:15.651Z",
+            "maghrib": "2026-11-10T14:40:25.703Z"
+          },
+          "2026-11-11": {
+            "fajr": "2026-11-11T02:12:44.075Z",
+            "maghrib": "2026-11-11T14:40:03.607Z"
+          },
+          "2026-11-12": {
+            "fajr": "2026-11-12T02:13:12.909Z",
+            "maghrib": "2026-11-12T14:39:42.799Z"
+          },
+          "2026-11-13": {
+            "fajr": "2026-11-13T02:13:42.146Z",
+            "maghrib": "2026-11-13T14:39:23.293Z"
+          },
+          "2026-11-14": {
+            "fajr": "2026-11-14T02:14:11.779Z",
+            "maghrib": "2026-11-14T14:39:05.103Z"
+          },
+          "2026-11-15": {
+            "fajr": "2026-11-15T02:14:41.802Z",
+            "maghrib": "2026-11-15T14:38:48.238Z"
+          }
+        }
+      },
+      "expected": "2026-11-13T20:26:47.536Z"
+    },
+    {
+      "name": "midnight, no location: none",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Riyadh",
+        "now": "2026-11-12T20:00:00.000Z",
+        "nowLocal": "2026-11-12T23:00:00.000+03:00",
+        "times": {
+          "2026-11-10": null,
+          "2026-11-11": null,
+          "2026-11-12": null,
+          "2026-11-13": null,
+          "2026-11-14": null,
+          "2026-11-15": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "midnight, tomorrow's Fajr not computable: none",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Riyadh",
+        "now": "2026-11-12T20:00:00.000Z",
+        "nowLocal": "2026-11-12T23:00:00.000+03:00",
+        "times": {
+          "2026-11-10": {
+            "fajr": "2026-11-10T02:12:15.651Z",
+            "maghrib": "2026-11-10T14:40:25.703Z"
+          },
+          "2026-11-11": {
+            "fajr": "2026-11-11T02:12:44.075Z",
+            "maghrib": "2026-11-11T14:40:03.607Z"
+          },
+          "2026-11-12": {
+            "fajr": "2026-11-12T02:13:12.909Z",
+            "maghrib": "2026-11-12T14:39:42.799Z"
+          },
+          "2026-11-13": {
+            "fajr": null,
+            "maghrib": "2026-11-13T14:39:23.293Z"
+          },
+          "2026-11-14": {
+            "fajr": "2026-11-14T02:14:11.779Z",
+            "maghrib": "2026-11-14T14:39:05.103Z"
+          },
+          "2026-11-15": {
+            "fajr": "2026-11-15T02:14:41.802Z",
+            "maghrib": "2026-11-15T14:38:48.238Z"
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "rounding: a night of 11 h and 1 ms has its midnight 5 h 30 min and 1 ms in",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Riyadh",
+        "now": "2026-11-12T18:00:00.000Z",
+        "nowLocal": "2026-11-12T21:00:00.000+03:00",
+        "times": {
+          "2026-11-12": {
+            "fajr": "2026-11-12T01:45:00.000Z",
+            "maghrib": "2026-11-12T15:00:00.000Z"
+          },
+          "2026-11-13": {
+            "fajr": "2026-11-13T02:00:00.001Z",
+            "maghrib": "2026-11-13T15:00:00.000Z"
+          }
+        }
+      },
+      "expected": "2026-11-12T20:30:00.001Z"
+    },
+    {
+      "name": "midnight, a Fajr not after Maghrib: none",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Riyadh",
+        "now": "2026-11-12T20:00:00.000Z",
+        "nowLocal": "2026-11-12T23:00:00.000+03:00",
+        "times": {
+          "2026-11-12": {
+            "fajr": "2026-11-12T01:45:00.000Z",
+            "maghrib": "2026-11-12T15:00:00.000Z"
+          },
+          "2026-11-13": {
+            "fajr": "2026-11-12T15:00:00.000Z",
+            "maghrib": "2026-11-13T15:00:00.000Z"
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "Jerusalem, midnight across the change to summer time",
+      "input": {
+        "function": "tonightMidnight",
+        "timeZone": "Asia/Jerusalem",
+        "now": "2026-03-26T20:00:00.000Z",
+        "nowLocal": "2026-03-26T22:00:00.000+02:00",
+        "times": {
+          "2026-03-25": {
+            "fajr": "2026-03-25T02:14:45.891Z",
+            "maghrib": "2026-03-25T15:53:44.048Z"
+          },
+          "2026-03-26": {
+            "fajr": "2026-03-26T02:13:23.088Z",
+            "maghrib": "2026-03-26T15:54:24.480Z"
+          },
+          "2026-03-27": {
+            "fajr": "2026-03-27T02:11:59.998Z",
+            "maghrib": "2026-03-27T15:55:04.847Z"
+          },
+          "2026-03-28": {
+            "fajr": "2026-03-28T02:10:36.651Z",
+            "maghrib": "2026-03-28T15:55:45.159Z"
+          }
+        }
+      },
+      "expected": "2026-03-26T21:03:12.239Z"
     }
   ]
 }

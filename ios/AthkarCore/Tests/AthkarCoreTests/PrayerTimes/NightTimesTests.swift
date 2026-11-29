@@ -2,7 +2,8 @@ import AthkarCore
 import Foundation
 import Testing
 
-/// `spec/night/fixtures/night.json`: the PWA's `fridayPhase` and `tonightLastThird` on the same Maghrib and Fajr.
+/// `spec/night/fixtures/night.json`: the PWA's `fridayPhase`, `tonightMidnight` and `tonightLastThird` on the same
+/// Maghrib and Fajr.
 struct NightTimesTests {
     private struct Fixture: Decodable {
         let cases: [Case]
@@ -26,9 +27,9 @@ struct NightTimesTests {
         let maghrib: String?
     }
 
-    /// `"night"`, `"day"`, `{start, end}` or `null`.
+    /// `"night"` or `"day"`, an instant, `{start, end}` or `null`.
     private enum Expected: Decodable {
-        case phase(String)
+        case text(String)
         case third(start: String, end: String)
         case none
 
@@ -36,8 +37,8 @@ struct NightTimesTests {
             let container = try decoder.singleValueContainer()
             if container.decodeNil() {
                 self = .none
-            } else if let phase = try? container.decode(String.self) {
-                self = .phase(phase)
+            } else if let text = try? container.decode(String.self) {
+                self = .text(text)
             } else {
                 let third = try container.decode([String: String].self)
                 self = .third(start: third["start"] ?? "", end: third["end"] ?? "")
@@ -80,7 +81,7 @@ struct NightTimesTests {
             case "fridayPhase":
                 let phase = FridayPhase.at(now, in: zone, times: lookup)
                 switch fixture.expected {
-                case let .phase(expected): #expect(phase?.rawValue == expected, "\(fixture.name)")
+                case let .text(expected): #expect(phase?.rawValue == expected, "\(fixture.name)")
                 case .none: #expect(phase == nil, "\(fixture.name)")
                 case .third: Issue.record("\(fixture.name): a third for fridayPhase")
                 }
@@ -93,7 +94,16 @@ struct NightTimesTests {
                     #expect(third.map { Self.milliseconds($0.end) } == Self.milliseconds(try Self.instant(end)),
                             "\(fixture.name)")
                 case .none: #expect(third == nil, "\(fixture.name)")
-                case .phase: Issue.record("\(fixture.name): a phase for tonightLastThird")
+                case .text: Issue.record("\(fixture.name): a phase for tonightLastThird")
+                }
+            case "tonightMidnight":
+                let midnight = Midnight.tonight(at: now, in: zone, times: lookup)
+                switch fixture.expected {
+                case let .text(expected):
+                    #expect(midnight.map { Self.milliseconds($0.at) } == Self.milliseconds(try Self.instant(expected)),
+                            "\(fixture.name)")
+                case .none: #expect(midnight == nil, "\(fixture.name)")
+                case .third: Issue.record("\(fixture.name): a third for tonightMidnight")
                 }
             default:
                 Issue.record("\(fixture.name): unknown function \(input.function)")
@@ -112,5 +122,7 @@ struct NightTimesTests {
         #expect(third?.contains(Date(timeIntervalSince1970: 23 * 3600)) == true)
         #expect(third?.contains(fajr) == false)
         #expect(LastThird.night(after: "2026-11-13") { times[$0] } == nil)
+        #expect(Midnight.night(after: "2026-11-12") { times[$0] }?.at == Date(timeIntervalSince1970: 21 * 3600))
+        #expect(Midnight.night(after: "2026-11-13") { times[$0] } == nil)
     }
 }

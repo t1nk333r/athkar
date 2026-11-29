@@ -97,4 +97,29 @@ public struct PrayerCountdown: Equatable, Sendable {
             PrayerCountdown(event: .adhan, prayer: $0.prayer, at: $0.at, date: $0.date)
         }
     }
+
+    /// When the counter began counting to this event, for the ring around it: an iqama's own adhan; for an adhan, the
+    /// latest adhan or iqama at or before `now`, from yesterday's schedule as well as today's. A clamped Asr is
+    /// skipped, as ``NextPrayer`` skips it. `nil` when there is none.
+    public func start(before now: Date, in zone: TimeZone, delays: IqamaDelays,
+                      schedule: (String) -> PrayerSchedule?) -> Date? {
+        if event == .iqama { return schedule(date)?[prayer] }
+        let today = SessionCalendar.localDate(of: now, in: zone)
+        var latest: Date?
+        for day in [LocalDate.adding(-1, to: today), today].compactMap({ $0 }).compactMap(schedule) {
+            for prayer in NextPrayer.prayers where !(prayer == .asr && day.asrClamped) {
+                for instant in [day[prayer], delays.iqama(of: prayer, in: day)].compactMap({ $0 }) where instant <= now {
+                    latest = max(latest ?? instant, instant)
+                }
+            }
+        }
+        return latest
+    }
+
+    /// How far `now` is from `start` to ``at``, from 0 to 1. 0 when the span is empty.
+    public func progress(at now: Date, from start: Date) -> Double {
+        let span = at.timeIntervalSince(start)
+        guard span > 0 else { return 0 }
+        return min(1, max(0, now.timeIntervalSince(start) / span))
+    }
 }
