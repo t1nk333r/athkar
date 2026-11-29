@@ -18,13 +18,14 @@ let package = Package(
     targets: sdkBuild ? [
         .executableTarget(
             name: "Athkar", dependencies: [core], path: "Athkar",
-            exclude: ["Info.plist"],
+            exclude: ["Info.plist", "Athkar.entitlements", "PrivacyInfo.xcprivacy"],
             resources: [.copy("Assets.xcassets"), .process("Resources")]
         ),
         // The lock-screen widget extension, which tools/ios-linux-ipa.sh embeds in PlugIns. Xcode links an app
         // extension to start at Foundation's _NSExtensionMain, which finds the @main WidgetBundle itself.
         .executableTarget(
-            name: "AthkarWidget", dependencies: [core], path: "AthkarWidget", exclude: ["Info.plist"],
+            name: "AthkarWidget", dependencies: [core], path: "AthkarWidget",
+            exclude: ["Info.plist", "AthkarWidget.entitlements"],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-e", "-Xlinker", "_NSExtensionMain"])]
         ),
         .testTarget(name: "AthkarTests", dependencies: ["Athkar", core], path: "AthkarTests"),
@@ -35,7 +36,7 @@ let package = Package(
                       "Deck/DeckIndexView.swift", "Deck/SectionChips.swift", "Tasbih/TasbihView.swift",
                       "Tasbih/TasbihSheets.swift",
                       "Deck/DeckView.swift", "Design/Corner.swift", "Design/Palette.swift", "Design/ReadingMetrics.swift",
-                      "DeviceLocation.swift", "Info.plist", "Platform", "Prayer", "Qibla/DeviceHeading.swift",
+                      "DeviceLocation.swift", "Info.plist", "Athkar.entitlements", "PrivacyInfo.xcprivacy", "Platform", "Prayer", "Qibla/DeviceHeading.swift",
                       "Qibla/QiblaView.swift", "Reminders/ReminderNotifications.swift", "Reminders/ReminderViews.swift",
                       "Reminders/BackgroundRefresh.swift", "Reminders/DiagnosticsView.swift",
                       "Screens", "Tracker/TodayView.swift", "Tracker/TrackerCalendarView.swift",

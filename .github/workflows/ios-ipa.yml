@@ -68,6 +68,7 @@ jobs:
           xcodebuild -project ios/Athkar.xcodeproj -scheme Athkar -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ATHKAR_BUNDLE_ID=local.dev.athkar \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
 
       - name: Package and check the IPA

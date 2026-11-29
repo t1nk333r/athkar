@@ -271,8 +271,11 @@ final class ReminderModel {
         diagnostics.pending = pending
     }
 
-    /// The `BGAppRefreshTask` identifier, also listed in Info.plist's `BGTaskSchedulerPermittedIdentifiers`.
-    nonisolated static let refreshTaskIdentifier = "local.dev.athkar.reminders.refresh"
+    /// The `BGAppRefreshTask` identifier: the one Info.plist's `BGTaskSchedulerPermittedIdentifiers` lists, which
+    /// `ios/project.yml` derives from the bundle ID. The Feather build's when there is no Info.plist (the portable tests).
+    nonisolated static let refreshTaskIdentifier =
+        (Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])?.first
+            ?? "local.dev.athkar.reminders.refresh"
 
     /// Asks iOS for one background refresh, not before the next local midnight: a new day enters the horizon then.
     /// iOS decides whether and when it runs. Called on going to the background and from each refresh.

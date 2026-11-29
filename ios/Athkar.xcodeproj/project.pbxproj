@@ -92,6 +92,7 @@
 		BBB61F362C89406FBF1C96F5 /* AdhkarDeckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69E443B335C7F687972315F /* AdhkarDeckModel.swift */; };
 		BC46D91F512E1B87FAD23DB3 /* SectionChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D4122DE1C89CDB311B8848C /* SectionChips.swift */; };
 		BCF19B9430753C5AAA71527B /* ReadingMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17E2113811648BD4F3F09BDC /* ReadingMetrics.swift */; };
+		BF97B81EE6262A3497A20F98 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 16CC7B0673EDDA54080653F6 /* PrivacyInfo.xcprivacy */; };
 		C21E8EBF6910E697C635F044 /* DeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B714704C81ED5A22715203DD /* DeckView.swift */; };
 		C27845DD0E8A137595283AD0 /* AppIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2C76CA9088A9C99CF035EF0 /* AppIconTests.swift */; };
 		C53EEFBD269E882B740BA497 /* OtherSectionsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A15815093398A341BF28977 /* OtherSectionsUITests.swift */; };
@@ -175,6 +176,7 @@
 		1156A62963581177782F7585 /* sleep.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = sleep.v1.json; path = ../content/sleep.v1.json; sourceTree = "<group>"; };
 		12427B8BADEDCAF23C15E22C /* DeckUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckUITests.swift; sourceTree = "<group>"; };
 		163466F44FCE8FF9E95437AD /* SuwarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuwarUITests.swift; sourceTree = "<group>"; };
+		16CC7B0673EDDA54080653F6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		17D57862FC1A5212C719415B /* HeadingReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadingReading.swift; sourceTree = "<group>"; };
 		17E2113811648BD4F3F09BDC /* ReadingMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingMetrics.swift; sourceTree = "<group>"; };
 		1DB58617C7D41BC61C03BB3C /* DeviceHeading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceHeading.swift; sourceTree = "<group>"; };
@@ -186,8 +188,10 @@
 		280D113BC4D51E078DBDB5AA /* RamadanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RamadanView.swift; sourceTree = "<group>"; };
 		30773D946A67F141AB423AA4 /* PrayerTrackerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerTrackerModel.swift; sourceTree = "<group>"; };
 		3323EC2D7C5109C2B7FFB57A /* CityDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityDirectory.swift; sourceTree = "<group>"; };
+		3741374854543A1A5630FB7F /* Athkar.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Athkar.entitlements; sourceTree = "<group>"; };
 		3CADA9419CAC70B90CD19CFD /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = ../content/manifest.json; sourceTree = "<group>"; };
 		3E509373D577090EF775F065 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3F0763CD42452F525E17F932 /* AthkarWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AthkarWidget.entitlements; sourceTree = "<group>"; };
 		3F2D7A0CB0E1E8C5226E94EA /* kfgqpc-uthman-taha-naskh.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "kfgqpc-uthman-taha-naskh.ttf"; path = "../fonts/kfgqpc-uthman-taha-naskh.ttf"; sourceTree = "<group>"; };
 		407BB19D7AB1166FDC9D2461 /* DeckRegressionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckRegressionUITests.swift; sourceTree = "<group>"; };
 		43802A54E228E374EADE3ACE /* PrayerTimesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerTimesView.swift; sourceTree = "<group>"; };
@@ -363,10 +367,12 @@
 			isa = PBXGroup;
 			children = (
 				DEDDB713CE939FA556214E4E /* Assets.xcassets */,
+				3741374854543A1A5630FB7F /* Athkar.entitlements */,
 				4DD65FDE62EB6D317DBC1DED /* AthkarApp.swift */,
 				778CF9A6DFB10EB7642EBDB2 /* DeviceLocation.swift */,
 				3E509373D577090EF775F065 /* Info.plist */,
 				453EC69D86D4F76A4CD348B0 /* OneShotLocationRequest.swift */,
+				16CC7B0673EDDA54080653F6 /* PrivacyInfo.xcprivacy */,
 				C611E4E99A85DE6F412A995A /* About */,
 				B31AD3EADEB50817825D54B4 /* App */,
 				37A6CBE0A9627379856BE1BD /* Backup */,
@@ -591,6 +597,7 @@
 		ED58CF5B75F4591B49128A60 /* AthkarWidget */ = {
 			isa = PBXGroup;
 			children = (
+				3F0763CD42452F525E17F932 /* AthkarWidget.entitlements */,
 				894646259C329A2B1EFB59EF /* Info.plist */,
 				D0C900B43197F91742E73B7F /* PrayerWidget.swift */,
 			);
@@ -753,6 +760,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A06DC5D44DC79BA41CF265A5 /* Assets.xcassets in Resources */,
+				BF97B81EE6262A3497A20F98 /* PrivacyInfo.xcprivacy in Resources */,
 				31C4579D00ACA12576F06DA9 /* adhkar.v1.json in Resources */,
 				7D215945F044DE54FD0AF17D /* cities.tsv in Resources */,
 				DFDF1111CCFA43A6D30C55BF /* kfgqpc-hafs-v30.ttf in Resources */,
@@ -927,7 +935,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.dev.athkar.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ATHKAR_BUNDLE_ID).tests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Athkar.app/Athkar";
@@ -944,7 +952,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.dev.athkar.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ATHKAR_BUNDLE_ID).tests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Athkar.app/Athkar";
@@ -961,7 +969,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.dev.athkar.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ATHKAR_BUNDLE_ID).uitests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Athkar;
@@ -972,6 +980,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ATHKAR_BUNDLE_ID = local.dev.athkar;
+				ATHKAR_KEYCHAIN_GROUP = "";
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -1025,12 +1035,13 @@
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = local.dev.athkar;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ATHKAR_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -1038,6 +1049,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ATHKAR_BUNDLE_ID = local.dev.athkar;
+				ATHKAR_KEYCHAIN_GROUP = "";
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -1084,12 +1097,13 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = local.dev.athkar;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ATHKAR_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -1103,7 +1117,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.dev.athkar.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ATHKAR_BUNDLE_ID).uitests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Athkar;
@@ -1115,6 +1129,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconLetter AppIconHorizon";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Athkar/Athkar.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Athkar/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1129,13 +1144,14 @@
 		9F1C1A5B0F20465DCE2E87B9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AthkarWidget/AthkarWidget.entitlements;
 				INFOPLIST_FILE = AthkarWidget/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.dev.athkar.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ATHKAR_BUNDLE_ID).widget";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1144,13 +1160,14 @@
 		B61D28D7D89D60687890BAC7 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AthkarWidget/AthkarWidget.entitlements;
 				INFOPLIST_FILE = AthkarWidget/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.dev.athkar.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ATHKAR_BUNDLE_ID).widget";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1161,6 +1178,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconLetter AppIconHorizon";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Athkar/Athkar.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Athkar/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
