@@ -107,8 +107,8 @@ public struct CalculationSettings: Codable, Equatable, Sendable {
     public var asrSchool: AsrSchool
     public var highLatitudeRule: HighLatitudeRule
     public var adjustments: PrayerAdjustments
-    /// Days added to the computed Hijri date. It also decides which days are Ramadan, when Umm al-Qura's Isha is
-    /// 120 minutes after Maghrib.
+    /// Days added to the computed Hijri date. It also decides which days are Ramadan, when ``ramadanIsha`` applies and
+    /// the iftar and suhoor reminders fire, and the days of the Eid reminder.
     public var hijriOffset: Int
     /// Isha on the days that offset date counts as Ramadan.
     public var ramadanIsha: RamadanIsha
