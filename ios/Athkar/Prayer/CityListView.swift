@@ -121,7 +121,8 @@ struct CityListView: View {
         .accessibilityValue(city.active ? "المختارة" : "")
         .accessibilityAddTraits(city.active ? .isSelected : [])
         .accessibilityIdentifier("cities.city.\(index)")
-        .swipeActions(edge: .trailing) {
+        // No full swipe: a city goes only with a tap on «حذف».
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 model.delete(city)
             } label: {
