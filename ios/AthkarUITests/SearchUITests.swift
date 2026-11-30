@@ -52,7 +52,13 @@ final class SearchUITests: DeckTestCase {
         field.tap()
         field.typeText("zzzz")
         XCTAssertTrue(app.staticTexts["search.empty"].waitForExistence(timeout: 3))
-        app.buttons["search.close"].tap()
+        // iOS hides the bar's buttons while the field is active: end the search first.
+        let close = app.buttons["search.close"]
+        if !close.waitForExistence(timeout: 2) {
+            app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "إلغاء"])).firstMatch.tap()
+        }
+        XCTAssertTrue(close.waitForExistence(timeout: 3))
+        close.tap()
         XCTAssertTrue(app.buttons["header.more"].firstMatch.waitForExistence(timeout: 3))
     }
 }
