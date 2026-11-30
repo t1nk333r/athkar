@@ -60,11 +60,16 @@ struct RootTabView: View {
     let app: AppModel
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
+    /// When «رمضان»'s season was last checked. The season changes only with the date, so it is checked again when the
+    /// app comes to the front and at iOS's significant time change (midnight, a time zone or clock change), not by a
+    /// `TimelineView`: one around the `TabView` kept the main thread busy and the app never went idle (#107).
+    @State private var now = Date()
 
     var body: some View {
         let palette = Palette.resolve(colorScheme)
-        TimelineView(.everyMinute) { context in
-            let ramadanTab = app.showsRamadanTab(at: context.date)
+        let ramadanTab = app.showsRamadanTab(at: now)
+        Group {
             // Set only on a change: an @Observable property set to its own value still invalidates every view that
             // reads it, and TabView writes its selection back as it updates.
             TabView(selection: Binding(get: { app.shownRootTab }, set: { if app.rootTab != $0 { app.rootTab = $0 } })) {
@@ -107,6 +112,10 @@ struct RootTabView: View {
             // `.id`s above, MoreView), HomeView's in HomeView.
         }
         .environment(\.palette, palette)
+        .onChange(of: scenePhase) { if scenePhase == .active { now = Date() } }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = Date()
+        }
         // On any tab, not only الأذكار.
         .alert("تعذّر الحفظ", isPresented: Binding(get: { app.failure != nil }, set: { if !$0 { app.failure = nil } })) {
             Button("حسنًا", role: .cancel) {}
