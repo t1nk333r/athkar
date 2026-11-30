@@ -118,6 +118,74 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertEqual(app.routesOpened, 3)
     }
 
+    /// «رمضان» has its tab from 1 Sha'ban to the end of Shawwal (Umm al-Qura: Sha'ban 1448 from 2027-01-09, Shawwal
+    /// to 2027-04-07), and is in المزيد otherwise; a kept رمضان tab shows الأذكار out of season.
+    @MainActor
+    func testRamadanHasItsTabInSeasonAndARowInMoreOtherwise() throws {
+        let app = try makeApp(NativeTestSupport())
+        func noon(_ date: String) -> Date { ISO8601DateFormatter().date(from: date + "T12:00:00Z")! }
+        let season: [(String, Bool)] = [("2026-12-25", false), ("2027-01-20", true), ("2027-02-20", true),
+                                        ("2027-03-20", true), ("2027-04-20", false)]
+        for (date, shown) in season {
+            XCTAssertEqual(app.showsRamadanTab(at: noon(date)), shown, date)
+        }
+        app.showRamadan(at: noon("2027-02-20"))
+        XCTAssertEqual(app.rootTab, .ramadan)
+        app.moreSection = nil
+        app.showRamadan(at: noon("2026-12-25"))
+        XCTAssertEqual(app.rootTab, .more)
+        XCTAssertEqual(app.moreSection, .ramadan)
+
+        app.rootTab = .ramadan
+        XCTAssertEqual(app.shownRootTab, app.showsRamadanTab() ? .ramadan : .adhkar)
+        app.open(ReminderPayload(ruleId: "ramadan_iftar", requestId: "ramadan.iftar.2027-02-10"))
+        XCTAssertEqual(app.rootTab, app.showsRamadanTab() ? .ramadan : .more)
+        XCTAssertEqual(app.routesOpened, 1)
+    }
+
+    /// أوقات الصلاة and «التقويم» from «اليوم» stay in أخرى when «اليوم» was opened there, and open in their tab or
+    /// المزيد otherwise; a deck opens in الأذكار.
+    @MainActor
+    func testTheTabHelpersOpenInTheRightTab() throws {
+        let app = try makeApp(NativeTestSupport())
+        app.tab = .other
+        app.otherSection = .today
+        app.showPrayerTimes()
+        XCTAssertEqual(app.rootTab, .adhkar)
+        XCTAssertEqual(app.otherSection, .prayerTimes)
+        app.otherSection = .today
+        app.showCalendar()
+        XCTAssertEqual(app.otherSection, .calendar)
+
+        app.rootTab = .more
+        app.moreSection = .today
+        app.showCalendar()
+        XCTAssertEqual(app.moreSection, .calendar)
+        app.showPrayerTimes()
+        XCTAssertEqual(app.rootTab, .prayer)
+
+        app.tab = .morning
+        app.rootTab = .adhkar
+        app.showPrayerTimes()
+        XCTAssertEqual(app.rootTab, .prayer, "the home screen's prayer row opens the المواقيت tab")
+        app.showDeck(.sleep)
+        XCTAssertEqual(app.rootTab, .adhkar)
+        XCTAssertEqual(app.selection, .sleep)
+    }
+
+    /// A backup file opened from another tab brings الأذكار forward, where its import sheet shows.
+    @MainActor
+    func testAnOpenedFileShowsInTheAdhkarTab() throws {
+        let app = try makeApp(NativeTestSupport())
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("athkar-\(UUID().uuidString).json")
+        try Data("{}".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        app.rootTab = .qibla
+        XCTAssertTrue(app.open(url: file))
+        XCTAssertEqual(app.rootTab, .adhkar)
+        XCTAssertNotNil(app.pendingTransferFile)
+    }
+
     /// A quick action that arrives before the router waits for it; later ones open at once; unknown types do nothing.
     @MainActor
     func testQuickActionsWaitForTheRouter() {

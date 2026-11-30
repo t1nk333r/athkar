@@ -126,6 +126,10 @@ All three pillars share a theme, text size, line spacing, haptics (45 ms in both
 
 ### 3.2 Information architecture (iOS)
 
+**Superseded (2026-11-30):** the app has a five-tab bar, in RTL order المواقيت, الأذكار, القبلة, رمضان (from Sha'ban
+to Shawwal) and المزيد («اليوم», «التقويم», «المناسبات», «رمضان» out of season, الإعدادات). See
+`plans/reference-app-adoption.md`, decision 1 and slice C. The four-tab plan below is kept as the record.
+
 Use a four-tab bar in RTL order:
 
 1. **اليوم** (Today): Gregorian + Hijri date, next prayer with countdown, five prayer rows with quick log, morning/evening/ruqyah status chips, non-blocking notices (no location, notifications denied, stale schedule).
@@ -153,7 +157,8 @@ The PWA's tab hash routes (`#morning`, `#evening`, `#ruqyah` in `tabOrder`) beco
 | Quick card index | Yes | | |
 | Search, favorites | | Yes | |
 | Widgets (WidgetKit), Qibla | | Yes | |
-| Audio, Ramadan mode, English UI, biometric lock, sync | | | Per `MOBILE_APP_PLAN.md` §4 |
+| Ramadan: the رمضان tab, iftar/suhoor/Eid reminders, «أيام القضاء» (shipped 2026-11, `plans/reference-app-adoption.md` slice D) | | Yes | |
+| Audio, English UI, biometric lock, sync | | | Per `MOBILE_APP_PLAN.md` §4 |
 
 This trim is a scope change to the reviewed plan. Section 11 lists it as a decision the user must confirm (item 4).
 

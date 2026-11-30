@@ -71,6 +71,7 @@ struct RootTabView: View {
                         app.rootTab = .more
                         app.moreSection = .today
                     }
+                    .id(app.routesOpened)
                 }
                 .tabItem { Label(RootTab.prayer.title, systemImage: RootTab.prayer.systemImage) }
                 .tag(RootTab.prayer)
@@ -81,6 +82,7 @@ struct RootTabView: View {
 
                 TabPage(title: RootTab.qibla.title) {
                     QiblaView(prayer: app.prayer, haptics: app.settings.haptics) { app.showPrayerTimes() }
+                        .id(app.routesOpened)
                 }
                 .tabItem { Label(RootTab.qibla.title, systemImage: RootTab.qibla.systemImage) }
                 .tag(RootTab.qibla)
@@ -88,6 +90,7 @@ struct RootTabView: View {
                 if ramadanTab {
                     TabPage(title: RootTab.ramadan.title) {
                         RamadanView(ramadan: app.ramadan, prayer: app.prayer, reminders: app.reminders)
+                            .id(app.routesOpened)
                     }
                     .tabItem { Label(RootTab.ramadan.title, systemImage: RootTab.ramadan.systemImage) }
                     .tag(RootTab.ramadan)
@@ -98,8 +101,16 @@ struct RootTabView: View {
                     .tag(RootTab.more)
             }
             .tint(palette.accent)
+            // A route (spec/routes.md) opens over whatever was on screen: the other tabs' sheets close with it (the
+            // `.id`s above, MoreView), HomeView's in HomeView.
         }
         .environment(\.palette, palette)
+        // On any tab, not only الأذكار.
+        .alert("تعذّر الحفظ", isPresented: Binding(get: { app.failure != nil }, set: { if !$0 { app.failure = nil } })) {
+            Button("حسنًا", role: .cancel) {}
+        } message: {
+            Text(app.failure ?? "")
+        }
     }
 }
 
@@ -180,10 +191,13 @@ private struct MoreView: View {
                 TabPage(title: RootTab.more.title) { list }
             }
         }
+        // A route closes the sheets of «اليوم» and «التقويم» by rebuilding them, and الإعدادات below.
+        .id(app.routesOpened)
         .sheet(isPresented: $showsSettings) {
             SettingsView(app: app)
                 .environment(\.palette, palette)
         }
+        .onChange(of: app.routesOpened) { showsSettings = false }
     }
 
     private func back() {

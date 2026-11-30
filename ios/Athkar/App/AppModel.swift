@@ -278,8 +278,6 @@ final class AppModel {
         }
     }
 
-    /// «ليلة الجمعة» or «يوم الجمعة» at `now`, on the prayer times' Maghrib and Fajr (spec/night/night.md): the salawat
-    /// opening card's pill and its أخرى line.
     // MARK: Tabs
 
     /// Whether the tab bar shows رمضان: from 1 Sha'ban to the end of Shawwal by the Hijri date the app shows. Outside
@@ -295,14 +293,18 @@ final class AppModel {
         rootTab == .ramadan && !showsRamadanTab() ? .adhkar : rootTab
     }
 
-    /// أوقات الصلاة, in its tab.
+    /// أوقات الصلاة: in أخرى when «اليوم» was opened there, otherwise its tab.
     func showPrayerTimes() {
-        rootTab = .prayer
+        if rootTab == .adhkar, tab == .other, otherSection == .today {
+            otherSection = .prayerTimes
+        } else {
+            rootTab = .prayer
+        }
     }
 
     /// «رمضان»: its tab in season, otherwise its row in المزيد.
-    func showRamadan() {
-        if showsRamadanTab() {
+    func showRamadan(at now: Date = Date()) {
+        if showsRamadanTab(at: now) {
             rootTab = .ramadan
         } else {
             rootTab = .more
@@ -325,6 +327,8 @@ final class AppModel {
         }
     }
 
+    /// «ليلة الجمعة» or «يوم الجمعة» at `now`, on the prayer times' Maghrib and Fajr (spec/night/night.md): the salawat
+    /// opening card's pill and its أخرى line.
     func fridayPhase(at now: Date = Date()) -> FridayPhase? {
         FridayPhase.at(now, in: prayer.zone) { prayer.nightTimes(on: $0) }
     }
@@ -463,6 +467,8 @@ final class AppModel {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         pendingTransferFile = PendingTransferFile(data: TransferImportModel.read(url))
+        // The import sheet is HomeView's; it shows in the الأذكار tab.
+        rootTab = .adhkar
     }
 
     private static func today(now: Date = Date()) -> String {

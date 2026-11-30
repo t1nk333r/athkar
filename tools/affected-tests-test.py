@@ -211,6 +211,8 @@ class RepositoryTests(unittest.TestCase):
 
     def test_composition_root_runs_every_ui_test(self):
         self.assertEqual(picked(self.select("ios/Athkar/Screens/HomeView.swift"))["ui"], self.all_units("ui"))
+        # The tab bar wraps every screen and sizes it.
+        self.assertEqual(picked(self.select("ios/Athkar/Screens/RootTabView.swift"))["ui"], self.all_units("ui"))
 
     def test_shared_build_input_runs_everything(self):
         for path in ("ios/Package.swift", "ios/project.yml", "ios/Package.resolved", "tools/test-native-core.sh"):

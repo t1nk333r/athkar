@@ -132,7 +132,8 @@ SETTINGS_ICON = [APP + "Screens/AppIconSection.swift", APP + "Platform/AppIcon.s
 SETTINGS = [APP + "Screens/SettingsView.swift", *SETTINGS_ICON]
 UI_BLACK_BOX = {
     "*": [APP + "AthkarApp.swift", APP + "App/*.swift", APP + "Content/BundledContent.swift", APP + "Design/*.swift",
-          APP + "Screens/HomeView.swift", APP + "Deck/DeckView.swift", APP + "Deck/DeckCardView.swift",
+          APP + "Screens/RootTabView.swift", APP + "Screens/HomeView.swift", APP + "Deck/DeckView.swift",
+          APP + "Deck/DeckCardView.swift",
           APP + "Deck/DeckModel.swift", APP + "Deck/AdhkarDeckModel.swift", *BUNDLED_PACKS],
     # الأفق and back to الباء in «أيقونة التطبيق». The icon sets are in Assets.xcassets, which every UI test reaches.
     "AppIconUITests": [*SETTINGS],
@@ -154,10 +155,9 @@ UI_BLACK_BOX = {
     "OtherSectionsUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Tasbih/*.swift"],
     "PrayerTimesUITests": [APP + "Screens/OtherSectionsView.swift", *PRAYER],
     "PrayerTrackerUITests": [APP + "Tracker/*.swift", APP + "Screens/OtherSectionsView.swift", *PRAYER],
+    # The tab bar (RootTabView, in "*"): each tab's screen, المزيد's sections and the tab kept for the next launch.
+    "RootTabsUITests": [APP + "Qibla/*.swift", APP + "Tracker/*.swift", APP + "Ramadan/*.swift", *SETTINGS, *PRAYER],
     # «الصلاة على النبي ﷺ»: its row (the Friday line follows the prayer times), its reading deck and dialog.
-    # The tab bar: each tab's screen, المزيد's sections and the tab kept for the next launch.
-    "RootTabsUITests": [APP + "Screens/RootTabView.swift", APP + "Qibla/*.swift", APP + "Tracker/*.swift",
-                        APP + "Ramadan/*.swift", *SETTINGS, *PRAYER],
     "SalawatUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Screens/OtherSectionsView.swift",
                        APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", *PRAYER],
     # «أذكار النوم»: its row, its reading deck (al-Mulk from the suwar pack, scrolling inside its card) and dialog.

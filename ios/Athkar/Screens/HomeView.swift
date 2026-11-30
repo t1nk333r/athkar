@@ -139,11 +139,6 @@ struct HomeView: View {
         } message: {
             Text("بعض الأذكار تُكرَّر عشر مرات فأكثر، مثل التهليل والتسبيح والاستغفار. هل تفضّل قراءتها في آخر الورد قبل الذكر الأخير؟ يمكنك تغيير ذلك لاحقًا من الإعدادات.")
         }
-        .alert("تعذّر الحفظ", isPresented: Binding(get: { app.failure != nil }, set: { if !$0 { app.failure = nil } })) {
-            Button("حسنًا", role: .cancel) {}
-        } message: {
-            Text(app.failure ?? "")
-        }
         .task { await promptForLongOrder() }
     }
 
