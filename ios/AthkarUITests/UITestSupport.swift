@@ -21,13 +21,20 @@ class DeckTestCase: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Launches the app, from an empty database unless `reset` is false, and answers the one-time long-order
-    /// question when `answer` is given (it is asked 0.7 s after the first launch).
-    func launch(reset: Bool = true, answer: String? = keepOrder, environment: [String: String] = [:]) {
+    /// Launches the app on الأذكار, from an empty database unless `reset` is false, and answers the one-time
+    /// long-order question when `answer` is given (it is asked 0.7 s after the first launch). A relaunch reopens on the
+    /// tab last used, so it is brought back to الأذكار. `arguments` are added to the launch arguments.
+    func launch(reset: Bool = true, answer: String? = keepOrder, environment: [String: String] = [:],
+                arguments: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = reset ? ["--reset-data"] : []
+        app.launchArguments = (reset ? ["--reset-data"] : []) + arguments
         app.launchEnvironment = environment
         app.launch()
+        if !reset {
+            let adhkar = app.tabBars.buttons["الأذكار"]
+            XCTAssertTrue(adhkar.waitForExistence(timeout: 10), "the tab bar")
+            if !adhkar.isSelected { adhkar.tap() }
+        }
         XCTAssertTrue(app.buttons["header.more"].firstMatch.waitForExistence(timeout: 10))
         if let answer {
             let alert = app.alerts["تأجيل الأذكار الطويلة؟"]
@@ -162,6 +169,25 @@ class DeckTestCase: XCTestCase {
         app.buttons["tab.other"].tap()
         let row = app.buttons["other.\(id)"]
         if row.waitForExistence(timeout: 1) { row.tap() }
+    }
+
+    /// A tab of the tab bar by its title: «المواقيت», «الأذكار», «القبلة», «رمضان» (in its season) or «المزيد».
+    func openRootTab(_ title: String) {
+        let tab = app.tabBars.buttons[title]
+        XCTAssertTrue(tab.waitForExistence(timeout: 3), title)
+        tab.tap()
+    }
+
+    /// A section of المزيد (`today`, `calendar`, `occasions`, `ramadan` out of its season), from its list: a section
+    /// already open there leads back to the list first.
+    func openMoreSection(_ id: String) {
+        openRootTab("المزيد")
+        let row = app.buttons["more.\(id)"]
+        if !row.waitForExistence(timeout: 2), app.buttons["header.back"].exists {
+            app.buttons["header.back"].tap()
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 3), id)
+        row.tap()
     }
 
     /// A sura's chip above the summary: ruqyah (`qaf`, `jinn`, `takwir`, `kafirun`, `nas`) or «سور» (`kahf`, `yasin`,

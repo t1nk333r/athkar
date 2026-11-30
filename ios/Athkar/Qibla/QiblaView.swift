@@ -1,7 +1,7 @@
 import AthkarCore
 import SwiftUI
 
-/// The القبلة section of أخرى: the Kaaba's direction from the stored location, on a live compass where the device has
+/// The القبلة tab: the Kaaba's direction from the stored location, on a live compass where the device has
 /// one. The dial turns so its north follows the real north; the Kaaba mark sits at the Qibla bearing on it, and the fixed
 /// pointer at the top is where the phone points. Without a compass (the simulator, some iPads) the dial stays north-up
 /// and the bearing is given in degrees.

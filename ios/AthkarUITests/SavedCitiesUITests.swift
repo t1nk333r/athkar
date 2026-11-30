@@ -4,10 +4,7 @@ import XCTest
 /// switches between the saved ones and deletes one; the times follow the active city.
 final class SavedCitiesUITests: DeckTestCase {
     private func openPrayerTimes() {
-        app.buttons["tab.other"].tap()
-        let row = app.buttons["other.prayerTimes"]
-        XCTAssertTrue(row.waitForExistence(timeout: 3))
-        row.tap()
+        openRootTab("المواقيت")
     }
 
     private func fajr() -> XCUIElement {

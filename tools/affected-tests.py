@@ -143,9 +143,8 @@ UI_BLACK_BOX = {
     "DeckRegressionUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift",
                               APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", "fonts/*.ttf",
                               *SETTINGS],
-    # It records today's prayers on «اليوم» and reads the counts on «التشخيص».
-    "DiagnosticsUITests": [APP + "Reminders/*.swift", *SETTINGS,
-                           APP + "Screens/OtherSectionsView.swift", APP + "Tracker/TodayView.swift",
+    # It records today's prayers on «اليوم» in المزيد and reads the counts on «التشخيص».
+    "DiagnosticsUITests": [APP + "Reminders/*.swift", *SETTINGS, APP + "Tracker/TodayView.swift",
                            APP + "Tracker/TrackerViews.swift", APP + "Tracker/TrackerText.swift", *PRAYER],
     "DeckUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift",
                     APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", *SETTINGS],
@@ -153,8 +152,10 @@ UI_BLACK_BOX = {
     "LaunchTests": [APP + "Screens/HomePrayerRow.swift", APP + "Prayer/PrayerTimesModel.swift"],
     # The أخرى list's layouts; it opens «مسبحة» from the grid.
     "OtherSectionsUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Tasbih/*.swift"],
-    "PrayerTimesUITests": [APP + "Screens/OtherSectionsView.swift", *PRAYER],
-    "PrayerTrackerUITests": [APP + "Tracker/*.swift", APP + "Screens/OtherSectionsView.swift", *PRAYER],
+    # The المواقيت tab.
+    "PrayerTimesUITests": [*PRAYER],
+    # «اليوم» and «التقويم» in المزيد.
+    "PrayerTrackerUITests": [APP + "Tracker/*.swift", *PRAYER],
     # The tab bar (RootTabView, in "*"): each tab's screen, المزيد's sections and the tab kept for the next launch.
     "RootTabsUITests": [APP + "Qibla/*.swift", APP + "Tracker/*.swift", APP + "Ramadan/*.swift", *SETTINGS, *PRAYER],
     # «بحث في الأذكار»: its sheet, a result's card and opening it in its deck.
@@ -166,14 +167,15 @@ UI_BLACK_BOX = {
     # «أذكار النوم»: its row, its reading deck (al-Mulk from the suwar pack, scrolling inside its card) and dialog.
     "SleepUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Screens/OtherSectionsView.swift",
                      APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", "fonts/*.ttf"],
-    "QiblaUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Qibla/*.swift", *PRAYER],
+    # The القبلة tab, which sends the user to المواقيت for a location.
+    "QiblaUITests": [APP + "Qibla/*.swift", *PRAYER],
     # «المدن» from the location chip: adds two cities from the bundled list, switches and deletes.
-    "SavedCitiesUITests": [APP + "Screens/OtherSectionsView.swift", *PRAYER],
-    # «رمضان»: its row, the fasts owed and the Isha choice.
-    "RamadanUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Ramadan/*.swift", *PRAYER],
-    "ReminderUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Reminders/*.swift", *SETTINGS, *PRAYER],
+    "SavedCitiesUITests": [*PRAYER],
+    # «رمضان», its tab or its row in المزيد: the fasts owed and the Isha choice.
+    "RamadanUITests": [APP + "Ramadan/*.swift", *PRAYER],
+    "ReminderUITests": [APP + "Reminders/*.swift", *SETTINGS, *PRAYER],
     "ScreenshotUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift", APP + "Screens/*.swift",
-                          "fonts/*.ttf"],
+                          APP + "Tracker/*.swift", "fonts/*.ttf", *PRAYER],
     # The App Store set: it skips unless ios-ipa.yml's store_screenshots input runs it.
     "StoreScreenshotUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift",
                                APP + "Screens/*.swift", APP + "Qibla/*.swift", APP + "Tracker/*.swift",

@@ -1,8 +1,9 @@
 import AthkarCore
 import SwiftUI
 
-/// The «رمضان» section of أخرى (plans/reference-app-adoption.md, slice D): the iftar, suhoor and Eid reminders with
-/// today's time for each, «أيام القضاء» with buttons to add a fast owed or mark one made up, and Isha in Ramadan.
+/// «رمضان», a tab in its season and in المزيد otherwise (plans/reference-app-adoption.md, slice D): the iftar, suhoor
+/// and Eid reminders with today's time for each, «أيام القضاء» with buttons to add a fast owed or mark one made up, and
+/// Isha in Ramadan.
 struct RamadanView: View {
     let ramadan: RamadanModel
     let prayer: PrayerTimesModel

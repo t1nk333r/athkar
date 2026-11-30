@@ -69,24 +69,26 @@ final class RoutingAndDeleteAllTests: XCTestCase {
 
     // MARK: Routes
 
+    /// A deck's route opens it in الأذكار; «سجّل الصلاة» opens «اليوم» in المزيد.
     @MainActor
     func testEachRouteOpensItsPlace() throws {
         let app = try makeApp(NativeTestSupport())
         app.rootTab = .qibla
         app.tab = .other
-        app.otherSection = .calendar
-        let opened: [(AppRoute, HomeTab, OtherSection?, DeckID?)] = [
-            (.morning, .morning, nil, .morning), (.evening, .evening, nil, .evening),
-            (.ruqyah, .other, .ruqyah, .ruqyah), (.prayers, .other, .today, nil),
+        app.otherSection = .tasbih
+        let opened: [(AppRoute, RootTab, HomeTab?, DeckID?)] = [
+            (.morning, .adhkar, .morning, .morning), (.prayers, .more, nil, nil),
+            (.evening, .adhkar, .evening, .evening), (.ruqyah, .adhkar, .other, .ruqyah),
         ]
-        for (index, (route, tab, section, deck)) in opened.enumerated() {
+        for (index, (route, rootTab, tab, deck)) in opened.enumerated() {
             app.open(route)
-            XCTAssertEqual(app.rootTab, .adhkar, "\(route): routes open in الأذكار")
-            XCTAssertEqual(app.tab, tab, "\(route)")
-            if tab == .other { XCTAssertEqual(app.otherSection, section, "\(route)") }
+            XCTAssertEqual(app.rootTab, rootTab, "\(route)")
+            if let tab { XCTAssertEqual(app.tab, tab, "\(route)") }
             if let deck { XCTAssertEqual(app.selection, deck, "\(route)") }
+            if route == .prayers { XCTAssertEqual(app.moreSection, .today) }
             XCTAssertEqual(app.routesOpened, index + 1, "each route asks the home screen to close its sheets")
         }
+        XCTAssertEqual(app.otherSection, .ruqyah)
         XCTAssertNil(app.failure)
     }
 
@@ -96,10 +98,12 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertTrue(app.open(url: URL(string: "athkar://ruqyah")!))
         XCTAssertEqual(app.selection, .ruqyah)
         XCTAssertTrue(app.open(url: URL(string: "athkar://prayers")!))
-        XCTAssertEqual(app.otherSection, .today)
+        XCTAssertEqual(app.rootTab, .more)
+        XCTAssertEqual(app.moreSection, .today)
         XCTAssertFalse(app.open(url: URL(string: "athkar://suwar")!))
         XCTAssertFalse(app.open(url: URL(string: "https://example.com/morning")!))
-        XCTAssertEqual(app.otherSection, .today)
+        XCTAssertEqual(app.rootTab, .more)
+        XCTAssertEqual(app.moreSection, .today)
         XCTAssertEqual(app.routesOpened, 2)
         XCTAssertNil(app.pendingTransferFile)
     }
@@ -143,27 +147,24 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertEqual(app.routesOpened, 1)
     }
 
-    /// أوقات الصلاة and «التقويم» from «اليوم» stay in أخرى when «اليوم» was opened there, and open in their tab or
-    /// المزيد otherwise; a deck opens in الأذكار.
+    /// أوقات الصلاة opens its tab and «التقويم» its row in المزيد, from wherever they are asked for (أخرى has neither);
+    /// a deck opens in الأذكار.
     @MainActor
     func testTheTabHelpersOpenInTheRightTab() throws {
         let app = try makeApp(NativeTestSupport())
-        app.tab = .other
-        app.otherSection = .today
-        app.showPrayerTimes()
-        XCTAssertEqual(app.rootTab, .adhkar)
-        XCTAssertEqual(app.otherSection, .prayerTimes)
-        app.otherSection = .today
-        app.showCalendar()
-        XCTAssertEqual(app.otherSection, .calendar)
-
         app.rootTab = .more
         app.moreSection = .today
         app.showCalendar()
+        XCTAssertEqual(app.rootTab, .more)
         XCTAssertEqual(app.moreSection, .calendar)
         app.showPrayerTimes()
         XCTAssertEqual(app.rootTab, .prayer)
 
+        app.tab = .other
+        app.rootTab = .adhkar
+        app.showCalendar()
+        XCTAssertEqual(app.rootTab, .more)
+        XCTAssertEqual(app.moreSection, .calendar)
         app.tab = .morning
         app.rootTab = .adhkar
         app.showPrayerTimes()
@@ -248,7 +249,7 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         let today = app.tracker.today
         center.delivered = [DeliveredReminder(id: "prayer.isha.\(today)", ruleId: "prayer_isha", date: Date())]
         app.tab = .other
-        app.otherSection = .calendar
+        app.otherSection = .tasbih
         app.otherLayout = .grid
         app.rootTab = .more
         app.moreSection = .occasions

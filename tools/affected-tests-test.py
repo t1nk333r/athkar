@@ -144,9 +144,9 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(lanes["models"], {"QiblaHeadingTests"})
         self.assertEqual(lanes["ios-build"], {"app", "tests"})
         self.assertIn("QiblaUITests", lanes["ui"])
-        # OtherSectionsView.swift uses Qibla, and the deck UI tests open its ruqyah row; the home screen
-        # tests never leave the morning deck.
-        self.assertIn("DeckIndexUITests", lanes["ui"])
+        # أخرى no longer shows the qibla bearing, so the deck UI tests that open its ruqyah row do not run; the
+        # home screen tests never leave the morning deck.
+        self.assertNotIn("DeckIndexUITests", lanes["ui"])
         self.assertNotIn("LaunchTests", lanes["ui"])
         self.assertNotIn("HomePrayerRowUITests", lanes["ui"])
         self.assertEqual(sel.full, {})
@@ -157,9 +157,10 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(picked(self.select("spec/tracker/fixtures/calendar.json")),
                          {"core": {"TrackerFixtureTests", "TrackerAwareReminderTests"}})
         # The tracker's views are excluded from the portable target and named for the UI tests that drive them: the
-        # tracker's own, the store screenshots, which show the calendar, and the tab bar's, which opens it from المزيد.
+        # tracker's own, both screenshot sets, which show the calendar, and the tab bar's, which opens it from المزيد.
         lanes = picked(self.select("ios/Athkar/Tracker/TrackerCalendarView.swift"))
-        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests", "StoreScreenshotUITests", "RootTabsUITests"})
+        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests", "ScreenshotUITests", "StoreScreenshotUITests",
+                                       "RootTabsUITests"})
         self.assertNotIn("models", lanes)
         model = picked(self.select("ios/Athkar/Tracker/PrayerTrackerModel.swift"))
         self.assertIn("PrayerTrackerModelTests", model["models"])

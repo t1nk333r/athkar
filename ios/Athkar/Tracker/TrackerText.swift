@@ -65,11 +65,6 @@ enum TrackerText {
         "\(ArabicFormat.number(prayed)) من \(ArabicFormat.number(applicable))"
     }
 
-    /// The أخرى grid's line for «اليوم».
-    static func todaySubtitle(prayed: Int, applicable: Int) -> String {
-        "الصلوات: " + count(prayed: prayed, applicable: applicable)
-    }
-
     /// The weekday letters of the calendar's header, Saturday first, with their full names for VoiceOver.
     static let weekdays: [(letter: String, name: String)] = [
         ("س", "السبت"), ("ح", "الأحد"), ("ن", "الاثنين"), ("ث", "الثلاثاء"), ("ر", "الأربعاء"), ("خ", "الخميس"),
@@ -155,11 +150,11 @@ enum TrackerText {
         return parts.joined(separator: "، ")
     }
 
-    /// The month's plain totals.
-    static func totals(_ totals: PrayerMonthTotals) -> [String] {
-        ["الصلوات المسجّلة: " + ArabicFormat.number(totals.prayed),
-         "أذكار الصباح: " + ArabicFormat.dayCount(totals.morning),
-         "أذكار المساء: " + ArabicFormat.dayCount(totals.evening),
-         "الرقية: " + ArabicFormat.dayCount(totals.ruqyah)]
+    /// The month's plain totals, a number and what it counts for each of «هذا الشهر»'s tiles.
+    static func totals(_ totals: PrayerMonthTotals) -> [(value: String, label: String)] {
+        [(ArabicFormat.number(totals.prayed), "صلوات مسجّلة"),
+         (ArabicFormat.number(totals.morning), "أيام أذكار الصباح"),
+         (ArabicFormat.number(totals.evening), "أيام أذكار المساء"),
+         (ArabicFormat.number(totals.ruqyah), "أيام الرقية")]
     }
 }

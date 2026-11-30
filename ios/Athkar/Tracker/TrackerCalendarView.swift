@@ -1,18 +1,21 @@
 import AthkarCore
 import SwiftUI
 
-/// «التقويم» in أخرى: a month of days, each with its Hijri day, its prayers as a plain count and marks for the
-/// morning and evening adhkar and the ruqyah completed that day. Nothing scores a day, and a day without records looks
-/// like any other. Ramadan, the two Eids, the days of Hajj and 1 Muharram are tinted and listed under the month
-/// (``HijriOccasion``), and nothing else. A past day opens with the same controls as «اليوم»; days after today are
-/// read-only, up to twelve months ahead.
+/// «التقويم» in المزيد: a month of days, each with its Hijri day and a dot for each of the morning and evening adhkar
+/// and the ruqyah completed that day; a day's prayers are in its VoiceOver value and its sheet. Nothing scores a day,
+/// and a day without records looks like any other. Ramadan, the two Eids, the days of Hajj and 1 Muharram are tinted
+/// and listed under the month (``HijriOccasion``), and nothing else. A past day opens with the same controls as
+/// «اليوم»; days after today are read-only, up to twelve months ahead, and drawn in full in secondary ink.
 struct TrackerCalendarView: View {
     let app: AppModel
 
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The month on screen (`YYYY-MM`), or `nil` for the current one.
     @State private var shownMonth: String?
     @State private var openDay: CalendarDay?
+    /// A day's height: near square at the standard sizes, taller with larger text.
+    @ScaledMetric(relativeTo: .body) private var cellHeight: CGFloat = 46
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
@@ -22,12 +25,21 @@ struct TrackerCalendarView: View {
         let month = shownMonth ?? current
         ScrollView {
             VStack(spacing: 10) {
-                header(month, current: current)
                 if let summary = app.tracker.month(month) {
-                    grid(summary, today: today)
-                    legend
+                    VStack(spacing: 4) {
+                        header(month, current: current)
+                        grid(summary, today: today)
+                        legend
+                    }
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 4)
+                    .background(Corner.box.fill(palette.surface))
                     occasions(month)
                     totals(summary.totals)
+                } else {
+                    header(month, current: current)
+                        .padding(8)
+                        .background(Corner.box.fill(palette.surface))
                 }
             }
             .padding(.top, 8)
@@ -55,6 +67,7 @@ struct TrackerCalendarView: View {
                     .foregroundStyle(palette.textSecondary)
                     .accessibilityIdentifier("calendar.hijri")
             }
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
@@ -62,10 +75,10 @@ struct TrackerCalendarView: View {
                         target: month < (LocalDate.month(Self.monthsAhead, from: current) ?? current)
                             ? LocalDate.month(1, from: month) : nil)
         }
-        .padding(8)
-        .card(palette)
+        .padding(.horizontal, 4)
     }
 
+    /// A round button in a `surfaceRaised` well.
     private func monthButton(_ label: String, systemImage: String, identifier: String,
                              target: String?) -> some View {
         Button {
@@ -74,10 +87,11 @@ struct TrackerCalendarView: View {
             Image(systemName: systemImage)
                 .font(.body.weight(.bold))
                 .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                .background(Circle().fill(palette.surfaceRaised))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(palette.textSecondary)
+        .foregroundStyle(target == nil ? palette.textSecondary : palette.textPrimary)
         .disabled(target == nil)
         .opacity(target == nil ? 0.4 : 1)
         .accessibilityLabel(label)
@@ -107,70 +121,93 @@ struct TrackerCalendarView: View {
                 cell(day, isToday: day.date == today)
             }
         }
-        .padding(8)
-        .card(palette)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 4)
     }
 
     private func cell(_ day: PrayerDaySummary, isToday: Bool) -> some View {
         let hijri = HijriDate.of(day.date, offset: hijriOffset)
         let occasion = hijri.flatMap(HijriOccasion.of)
+        // The first day of a Hijri month shows the month's name in place of its number.
+        let monthStart = hijri?.day == 1
+        let hijriText = hijri.map { monthStart ? TrackerText.hijriMonths[$0.month - 1] : ArabicFormat.number($0.day) }
         return Button {
             openDay = CalendarDay(date: day.date)
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 1) {
                 Text(TrackerText.dayNumber(day.date))
-                    .font(.subheadline.weight(isToday ? .bold : .semibold))
-                    .foregroundStyle(isToday ? palette.accentStrong : palette.textPrimary)
-                Text(day.hasPrayerRecords ? "\(ArabicFormat.number(day.prayed))/\(ArabicFormat.number(day.applicable))"
-                                          : " ")
-                    .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-                HStack(spacing: 1) {
-                    marker("sun.max.fill", shown: day.morning)
-                    marker("moon.fill", shown: day.evening)
-                    marker("shield.fill", shown: day.ruqyah)
-                }
-                .font(.system(size: 8))
-                .foregroundStyle(palette.accentStrong)
+                    .font(.body.weight(isToday ? .bold : .semibold))
+                    .foregroundStyle(isToday ? palette.onAccent : day.isFuture ? palette.textSecondary
+                                                                               : palette.textPrimary)
+                Text(hijriText ?? " ")
+                    .font(.caption2.weight(monthStart ? .bold : .semibold))
+                    .foregroundStyle(isToday ? palette.onAccent : monthStart ? palette.accentStrong
+                                                                             : palette.textSecondary)
+                marks(day, isToday: isToday)
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
-            // The Hijri day, small in the corner.
-            .overlay(alignment: .topTrailing) {
-                Text(hijri.map { ArabicFormat.number($0.day) } ?? "")
-                    .font(.system(size: 9, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-                    .padding(3)
-            }
-            .background(occasion == nil ? Color.clear : palette.accentSoft, in: Corner.box)
-            .overlay(Corner.box.strokeBorder(isToday ? palette.accentStrong : Color.clear))
-            .contentShape(Corner.box)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 1)
+            .frame(maxWidth: .infinity, minHeight: min(cellHeight, 92))
+            .background { cellFill(isToday: isToday, occasion: occasion != nil) }
+            .contentShape(Corner.inner(gap: 4))
         }
         .buttonStyle(.plain)
+        // A day ahead is read-only, drawn in full so the month does not look disabled.
         .disabled(day.isFuture)
-        // A day ahead is read-only, but its tint and Hijri day stay legible.
-        .opacity(day.isFuture ? (occasion == nil ? 0.4 : 0.75) : 1)
         .accessibilityLabel(PrayerDates.gregorian(day.date) + "، " + TrackerText.hijri(day.date, offset: hijriOffset)
                             + (isToday ? "، اليوم" : ""))
         .accessibilityValue(TrackerText.dayDescription(day))
         .accessibilityIdentifier("calendar.day.\(day.date)")
     }
 
-    /// A completion's mark; an empty slot otherwise, so a day without it looks like any other.
-    private func marker(_ systemImage: String, shown: Bool) -> some View {
-        Image(systemName: systemImage).opacity(shown ? 1 : 0)
+    /// An occasion's tint, and today's `accent` fill; today on an occasion keeps a frame of the tint around its fill.
+    @ViewBuilder
+    private func cellFill(isToday: Bool, occasion: Bool) -> some View {
+        ZStack {
+            if occasion { Corner.inner(gap: 4).fill(palette.accentSoft) }
+            if isToday { Corner.inner(gap: occasion ? 7 : 4).fill(palette.accent).padding(occasion ? 3 : 0) }
+        }
+    }
+
+    /// A dot for each completion, always in the same slot and colour as the legend; an empty slot otherwise, so a day
+    /// without it looks like any other. On today's `accent` fill the dots sit on a `surface` pill, where their colours
+    /// keep their contrast.
+    private func marks(_ day: PrayerDaySummary, isToday: Bool) -> some View {
+        let shown = day.morning || day.evening || day.ruqyah
+        return HStack(spacing: 2) {
+            dot(palette.markMorning, shown: day.morning)
+            dot(palette.markEvening, shown: day.evening)
+            dot(palette.markRuqyah, shown: day.ruqyah)
+        }
+        .padding(.horizontal, isToday && shown ? 2 : 0)
+        .padding(.vertical, isToday && shown ? 1.5 : 0)
+        .background(Capsule().fill(isToday && shown ? palette.surface : Color.clear))
+    }
+
+    private func dot(_ color: Color, shown: Bool) -> some View {
+        Circle().fill(color).frame(width: 5, height: 5).opacity(shown ? 1 : 0)
     }
 
     private var legend: some View {
         HStack(spacing: 14) {
-            Label("أذكار الصباح", systemImage: "sun.max.fill")
-            Label("أذكار المساء", systemImage: "moon.fill")
-            Label("الرقية", systemImage: "shield.fill")
+            legendItem("الصباح", color: palette.markMorning)
+            legendItem("المساء", color: palette.markEvening)
+            legendItem("الرقية", color: palette.markRuqyah)
         }
-        .font(.caption2.weight(.semibold))
+        .font(.caption.weight(.semibold))
         .foregroundStyle(palette.textSecondary)
         .frame(maxWidth: .infinity)
+        .padding(.top, 4)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("العلامات تحت كل يوم: أذكار الصباح، أذكار المساء، الرقية")
+        .accessibilityLabel("النقاط تحت كل يوم: أذكار الصباح، أذكار المساء، الرقية")
+    }
+
+    private func legendItem(_ title: String, color: Color) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(title).lineLimit(1)
+        }
     }
 
     /// The month's marked days, or nothing when it has none.
@@ -193,20 +230,35 @@ struct TrackerCalendarView: View {
         }
     }
 
+    /// «هذا الشهر»: a tile for each total, two to a row, one to a row at the accessibility sizes.
     private func totals(_ totals: PrayerMonthTotals) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let tiles = Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
+                          count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+        return VStack(alignment: .leading, spacing: 8) {
             Text("هذا الشهر")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(palette.textPrimary)
-            ForEach(TrackerText.totals(totals), id: \.self) { line in
-                Text(line)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(palette.textSecondary)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: tiles, spacing: 8) {
+                ForEach(Array(TrackerText.totals(totals).enumerated()), id: \.offset) { _, total in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(total.value)
+                            .font(.title2.weight(.bold).monospacedDigit())
+                            .foregroundStyle(palette.textPrimary)
+                        Text(total.label)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(.vertical, 10).padding(.horizontal, 12)
+                    .background(Corner.box.fill(palette.surface))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(total.label): \(total.value)")
+                }
             }
         }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(palette.textSecondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 12).padding(.horizontal, 4)
-        .card(palette)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("calendar.totals")
     }

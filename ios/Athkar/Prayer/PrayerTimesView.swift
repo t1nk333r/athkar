@@ -1,10 +1,10 @@
 import AthkarCore
 import SwiftUI
 
-/// The أوقات الصلاة section of أخرى: the day in large Naskh with the Moon's phase, the prayer counted to with its
-/// time left (the next adhan or, after an adhan, its iqama) in a ring that fills as it nears, when the Asr or Isha under
-/// way leaves its time, the day's six times with their symbols, the iqamas, the start of «الإشراق», midnight and the
-/// night's last third; the location that produced them, and the calculation settings (NATIVE_APP_PLAN.md §7.3).
+/// The المواقيت tab: the day in large Naskh with the Moon's phase, the prayer counted to with its time left (the next
+/// adhan or, after an adhan, its iqama) in a ring that fills as it nears, when the Asr or Isha under way leaves its
+/// time, the day's six times with their symbols, the iqamas, the start of «الإشراق», midnight and the night's last
+/// third; the location that produced them, and the calculation settings (NATIVE_APP_PLAN.md §7.3).
 struct PrayerTimesView: View {
     let model: PrayerTimesModel
     let reminders: ReminderModel

@@ -8,7 +8,8 @@ import SwiftUI
 /// or on `surfaceRaised`, where the dark `accent` is too faint. `surfaceRaised` is a well set into a card (the qibla
 /// dial, the undo bar, a field). Every text colour reads at 4.5:1 or more on `background`, `surface` and
 /// `surfaceRaised`, `onAccent` on `accent` and `onCompleted` on `completed`. A switch that is on is tinted
-/// `accentStrong`. The PWA has the same colours (`index.html`, `:root`).
+/// `accentStrong`. The PWA has the same colours (`index.html`, `:root`), except the calendar's marks, which only the
+/// app draws.
 struct Palette: Sendable {
     /// The scheme these colours are for. A sheet takes the palette from the screen that opened it, and the sheet's
     /// own `colorScheme` can lag behind a theme changed while it is open, so an asset that has light and dark
@@ -33,6 +34,11 @@ struct Palette: Sendable {
     var completedSoft: Color
     var warning: Color
     var warningSoft: Color
+    /// The calendar's marks for a day's morning adhkar, evening adhkar and ruqyah: three hues told apart in its legend,
+    /// each at 3:1 or more on `surface`, `surfaceRaised` and `accentSoft`.
+    var markMorning: Color
+    var markEvening: Color
+    var markRuqyah: Color
 
     static func resolve(_ scheme: ColorScheme) -> Palette {
         scheme == .dark ? dark : light
@@ -45,7 +51,8 @@ struct Palette: Sendable {
         accent: Color(hex: 0xc8333e), accentStrong: Color(hex: 0xa8242f), accentSoft: Color(hex: 0xf8dfe1),
         onAccent: Color(hex: 0xffffff), onCompleted: Color(hex: 0xffffff), border: Color(hex: 0xd6dce6),
         divider: Color(hex: 0xa5b1c1), completed: Color(hex: 0x2e6a4e), completedSoft: Color(hex: 0xe0eee6),
-        warning: Color(hex: 0x87602a), warningSoft: Color(hex: 0xf3e8d2))
+        warning: Color(hex: 0x87602a), warningSoft: Color(hex: 0xf3e8d2),
+        markMorning: Color(hex: 0x2e7d50), markEvening: Color(hex: 0x2f5fd0), markRuqyah: Color(hex: 0xa46f00))
 
     private static let dark = Palette(
         colorScheme: .dark,
@@ -54,7 +61,8 @@ struct Palette: Sendable {
         accent: Color(hex: 0xd63843), accentStrong: Color(hex: 0xffa3a8), accentSoft: Color(hex: 0x4a2a36),
         onAccent: Color(hex: 0xffffff), onCompleted: Color(hex: 0x1d2538), border: Color(hex: 0x56688a),
         divider: Color(hex: 0xa5b1c1), completed: Color(hex: 0x8fd6a8), completedSoft: Color(hex: 0x22403a),
-        warning: Color(hex: 0xf0c46c), warningSoft: Color(hex: 0x403a2c))
+        warning: Color(hex: 0xf0c46c), warningSoft: Color(hex: 0x403a2c),
+        markMorning: Color(hex: 0x8fd6a8), markEvening: Color(hex: 0x9fb7ff), markRuqyah: Color(hex: 0xf0c46c))
 }
 
 extension Color {

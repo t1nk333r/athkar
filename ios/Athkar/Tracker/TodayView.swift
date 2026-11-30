@@ -1,7 +1,7 @@
 import AthkarCore
 import SwiftUI
 
-/// «اليوم» in أخرى (MOBILE_APP_PLAN.md §5): the Gregorian and Hijri date, the next prayer with its countdown, the five
+/// «اليوم» in المزيد (MOBILE_APP_PLAN.md §5): the Gregorian and Hijri date, the next prayer with its countdown, the five
 /// prayers to record, and the morning and evening adhkar with a way into each.
 struct TodayView: View {
     let app: AppModel

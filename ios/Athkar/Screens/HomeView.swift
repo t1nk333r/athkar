@@ -52,21 +52,6 @@ struct HomeView: View {
             if app.showsOtherList {
                 OtherSectionsView(app: app)
                     .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .prayerTimes {
-                PrayerTimesView(model: app.prayer, reminders: app.reminders) { app.otherSection = .today }
-                    .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .today {
-                TodayView(app: app)
-                    .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .calendar {
-                TrackerCalendarView(app: app)
-                    .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .ramadan {
-                RamadanView(ramadan: app.ramadan, prayer: app.prayer, reminders: app.reminders)
-                    .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .qibla {
-                QiblaView(prayer: app.prayer, haptics: app.settings.haptics) { app.otherSection = .prayerTimes }
-                    .frame(maxHeight: .infinity, alignment: .top)
             } else if app.showsTasbih {
                 // The PWA hides the summary row here: the chips sit above the card.
                 TasbihView(model: app.tasbih, haptics: app.settings.haptics, ensureToday: { app.ensureTasbihDay() })
@@ -187,8 +172,7 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("title")
             }
-            // With a deck on screen the «⋯» menu sits in the summary bar; elsewhere (أخرى's list, «مسبحة», أوقات
-            // الصلاة) here.
+            // With a deck on screen the «⋯» menu sits in the summary bar; elsewhere (أخرى's list, «مسبحة») here.
             if !app.showsDeck {
                 Spacer(minLength: 0)
                 moreMenu(palette: palette)

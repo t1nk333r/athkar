@@ -4,14 +4,6 @@ import XCTest
 /// twice and leaves «اليوم» empty, «الخصوصية» and «حول التطبيق» show their content, an `athkar://` URL opens its
 /// deck, and the first-launch import offer can be closed.
 final class MigrationPrivacyUITests: DeckTestCase {
-    private func openOther(_ section: String) {
-        if app.buttons["header.back"].exists { app.buttons["header.back"].tap() }
-        app.buttons["tab.other"].tap()
-        let cell = app.buttons["other.\(section)"]
-        XCTAssertTrue(cell.waitForExistence(timeout: 3), section)
-        cell.tap()
-    }
-
     /// Scrolls the settings form until `element` can be tapped.
     private func scrolledTo(_ element: XCUIElement) -> XCUIElement {
         let form = app.collectionViews.firstMatch
@@ -41,12 +33,13 @@ final class MigrationPrivacyUITests: DeckTestCase {
 
     func testDeleteAllAsksTwiceThenLeavesTodayEmpty() {
         launch()
-        openOther("today")
+        openMoreSection("today")
         let fajr = app.buttons["tracker.row.fajr"]
         XCTAssertTrue(fajr.waitForExistence(timeout: 3))
         app.buttons["tracker.log.fajr"].tap()
         XCTAssertTrue(wait { (fajr.value as? String) == "صلّيتُها" })
 
+        openRootTab("الأذكار")
         openSettings()
         let delete = scrolledTo(app.buttons["settings.deleteAll"])
         // The first question can be cancelled, and nothing is deleted.
@@ -64,14 +57,14 @@ final class MigrationPrivacyUITests: DeckTestCase {
         second.buttons["حذف كل البيانات"].tap()
         XCTAssertTrue(wait(timeout: 6) { !self.app.navigationBars["الإعدادات"].exists }, "settings close")
 
-        openOther("today")
+        openMoreSection("today")
         XCTAssertTrue(fajr.waitForExistence(timeout: 3))
         for prayer in ["fajr", "dhuhr", "asr", "maghrib", "isha"] {
             XCTAssertEqual(app.buttons["tracker.row.\(prayer)"].value as? String, "لم تُسجَّل", prayer)
         }
         // Nothing comes back after a relaunch.
         launch(reset: false, answer: "لا، أبقِ الترتيب")
-        openOther("today")
+        openMoreSection("today")
         XCTAssertTrue(fajr.waitForExistence(timeout: 3))
         XCTAssertEqual(fajr.value as? String, "لم تُسجَّل")
     }

@@ -1,16 +1,10 @@
 import XCTest
 
-/// «اليوم» and «التقويم» in أخرى: the quick log and its undo, Friday's Jumu'ah or Dhuhr in one slot, a past day edited
-/// and cleared through the calendar with a confirmation, and a calendar that never marks a day as missed.
+/// «اليوم» and «التقويم» in المزيد: the quick log and its undo, Friday's Jumu'ah or Dhuhr in one slot, a past day
+/// edited and cleared through the calendar with a confirmation, and a calendar that never marks a day as missed.
 final class PrayerTrackerUITests: DeckTestCase {
     private func open(_ section: String) {
-        if app.buttons["header.back"].exists {
-            app.buttons["header.back"].tap()
-        }
-        app.buttons["tab.other"].tap()
-        let cell = app.buttons["other.\(section)"]
-        XCTAssertTrue(cell.waitForExistence(timeout: 3), section)
-        cell.tap()
+        openMoreSection(section)
     }
 
     private func row(_ prayer: String) -> XCUIElement { app.buttons["tracker.row.\(prayer)"] }

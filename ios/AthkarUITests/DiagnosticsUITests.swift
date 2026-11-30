@@ -13,16 +13,9 @@ final class DiagnosticsUITests: DeckTestCase {
         if allow.waitForExistence(timeout: 4) { allow.tap() }
     }
 
-    private func openOther(_ section: String) {
-        if app.buttons["header.back"].exists { app.buttons["header.back"].tap() }
-        app.buttons["tab.other"].tap()
-        let cell = app.buttons["other.\(section)"]
-        XCTAssertTrue(cell.waitForExistence(timeout: 3), section)
-        cell.tap()
-    }
-
     private func enterRiyadh() {
-        openOther("prayerTimes")
+        openRootTab("المواقيت")
+        XCTAssertTrue(app.buttons["prayer.manual"].waitForExistence(timeout: 3))
         app.buttons["prayer.manual"].tap()
         let lat = app.textFields["prayer.manual.latitude"]
         XCTAssertTrue(lat.waitForExistence(timeout: 3))
@@ -46,7 +39,9 @@ final class DiagnosticsUITests: DeckTestCase {
         Int(String(value(id).compactMap { $0.wholeNumberValue.map { Character(String($0)) } }))
     }
 
+    /// From الأذكار, whose «⋯» menu opens الإعدادات.
     private func openDiagnostics() {
+        openRootTab("الأذكار")
         openSettings()
         let link = reveal(app.buttons["settings.diagnostics"])
         XCTAssertTrue(link.exists, "settings.diagnostics")
@@ -110,7 +105,7 @@ final class DiagnosticsUITests: DeckTestCase {
         expectNoWorshipData()
         closeDiagnostics()
 
-        openOther("today")
+        openMoreSection("today")
         for prayer in Self.prayers {
             let log = app.buttons["tracker.log.\(prayer)"]
             XCTAssertTrue(log.waitForExistence(timeout: 3), prayer)
