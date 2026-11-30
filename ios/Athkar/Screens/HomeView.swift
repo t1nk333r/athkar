@@ -440,7 +440,13 @@ struct HomeView: View {
     private func openChosenSearchEntry() {
         guard let entry = chosenSearchEntry else { return }
         chosenSearchEntry = nil
-        guard !app.ensureCurrentDay() else { return }
+        guard !app.ensureCurrentDay() else {
+            // The new day starts the deck over: it opens where it now stands.
+            app.selection = entry.deck
+            let deck = app.deck(entry.deck)
+            AccessibilityNotification.Announcement(deck.spokenPosition(deck.currentIndex)).post()
+            return
+        }
         app.selection = entry.deck
         let deck = app.deck(entry.deck)
         if let section = entry.section { deck.selectSection(section) }

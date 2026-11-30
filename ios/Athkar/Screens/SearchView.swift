@@ -117,7 +117,8 @@ struct SearchView: View {
                                 Text("\(entry.title) · \(ArabicFormat.number(entry.number))")
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(palette.accentStrong)
-                                Text(entry.heading ?? entry.blocks.first?.text ?? "")
+                                // The text, not the heading: three suras share the basmala as their prefix.
+                                Text(entry.blocks.first?.text ?? entry.heading ?? "")
                                     .font(.body)
                                     .foregroundStyle(palette.textPrimary)
                                     .lineLimit(2)
