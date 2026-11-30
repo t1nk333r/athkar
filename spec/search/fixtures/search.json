@@ -1,0 +1,135 @@
+{
+  "comment": "spec/search/search.md. normalize: input → expected with the superscript alef dropped (drop) or read as an alef (alef). match: whether query finds text, mushaf text searched in both readings.",
+  "normalize": [
+    {
+      "input": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ",
+      "expected": "اعوذ بكلمات الله التامات"
+    },
+    {
+      "input": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُۚ",
+      "expected": "الله لا اله الا هو الحي القيوم"
+    },
+    {
+      "input": "ٱلرَّحۡمَٰنِ",
+      "expected": "الرحمن"
+    },
+    {
+      "input": "ٱلرَّحۡمَٰنِ",
+      "superscriptAlef": "alef",
+      "expected": "الرحمان"
+    },
+    {
+      "input": "ٱلسَّمَٰوَٰتِ",
+      "superscriptAlef": "alef",
+      "expected": "السماوات"
+    },
+    {
+      "input": "ٱلصَّلَوٰةَ",
+      "superscriptAlef": "alef",
+      "expected": "الصلاه"
+    },
+    {
+      "input": "ٱلْحَيَوٰةِ",
+      "superscriptAlef": "alef",
+      "expected": "الحياه"
+    },
+    {
+      "input": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: مِائَةَ مَرَّةٍ.",
+      "expected": "سبحان الله وبحمده مايه مره"
+    },
+    {
+      "input": "رَضِيتُ بِاللَّهِ رَبًّا",
+      "expected": "رضيت بالله ربا"
+    },
+    {
+      "input": "عَلَىٰ",
+      "expected": "علي"
+    },
+    {
+      "input": "مُؤْمِن وَسَائِل",
+      "expected": "مومن وسايل"
+    },
+    {
+      "input": "ـــالله",
+      "expected": "الله"
+    },
+    {
+      "input": "(سورة الأحزاب/٥٦)",
+      "expected": "سوره الاحزاب 56"
+    },
+    {
+      "input": "  الصباح \n والمساء  ",
+      "expected": "الصباح والمسا"
+    },
+    {
+      "input": "الحي‏ القيوم‎",
+      "expected": "الحي القيوم"
+    },
+    {
+      "input": "Ayat AL-Kursi",
+      "expected": "ayat al kursi"
+    }
+  ],
+  "match": [
+    {
+      "text": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ",
+      "mushaf": true,
+      "query": "الله لا إله إلا هو",
+      "matches": true
+    },
+    {
+      "text": "لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ",
+      "mushaf": true,
+      "query": "السماوات الأرض",
+      "matches": true
+    },
+    {
+      "text": "لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ",
+      "mushaf": false,
+      "query": "السماوات",
+      "matches": false
+    },
+    {
+      "text": "إِلَّا ٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ",
+      "mushaf": true,
+      "query": "الصالحات",
+      "matches": true
+    },
+    {
+      "text": "وَأَقِيمُوا۟ ٱلصَّلَوٰةَ",
+      "mushaf": true,
+      "query": "الصلاة",
+      "matches": true
+    },
+    {
+      "text": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+      "mushaf": true,
+      "query": "الرحمن الرحيم",
+      "matches": true
+    },
+    {
+      "text": "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا",
+      "mushaf": false,
+      "query": "أَمسينا بك",
+      "matches": true
+    },
+    {
+      "text": "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا",
+      "mushaf": false,
+      "query": "بك النشور",
+      "matches": false
+    },
+    {
+      "text": "اللَّهُمَّ بِكَ أَصْبَحْنَا",
+      "mushaf": false,
+      "query": "ك",
+      "matches": false
+    },
+    {
+      "text": "الله",
+      "mushaf": false,
+      "query": "  ،؛ ًٌ  ",
+      "matches": false
+    }
+  ]
+}

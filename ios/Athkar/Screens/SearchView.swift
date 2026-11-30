@@ -3,64 +3,88 @@ import SwiftUI
 
 /// One searchable card: its deck, its place there and its text, normalised once (spec/search/search.md).
 struct SearchEntry: Identifiable, Equatable {
+    /// A run of the card's text, in the mushaf's spelling (set in the mushaf face) or not.
+    struct Block: Equatable {
+        var text: String
+        var mushaf = false
+    }
+
     let deck: DeckID
-    let deckTitle: String
+    /// The ruqyah sura the segment belongs to, selected before the card opens.
+    let section: String?
+    /// «أذكار الصباح», «رقية القرين · ق».
+    let title: String
     let cardID: String
-    /// 1-based, as the card's own number.
+    /// 1-based, as the card's own number (within its sura for the ruqyah).
     let number: Int
-    /// What the result and its sheet show: the card's title or prefix, then its text.
     let heading: String?
-    let text: String
+    let blocks: [Block]
     let details: [String]
     let normalized: String
 
     var id: String { "\(deck.rawValue)/\(cardID)" }
 
-    /// The searchable cards of the morning and evening adhkar, «أذكار النوم», «الصلاة على النبي ﷺ» and the ruqyah, in
-    /// that order. «سور» is left out: it is a mushaf to read, not a list of adhkar.
+    /// The morning and evening adhkar, «أذكار النوم», «الصلاة على النبي ﷺ» and every ruqyah segment, in that order.
+    /// «سور» is left out: it is a mushaf to read, not a list of adhkar.
     @MainActor
     static func index(_ app: AppModel) -> [SearchEntry] {
-        [DeckID.morning, .evening, .sleep, .salawat, .ruqyah].flatMap { id -> [SearchEntry] in
+        let decks = [DeckID.morning, .evening, .sleep, .salawat].flatMap { id -> [SearchEntry] in
             let deck = app.deck(id)
-            return deck.cards.compactMap { card in entry(card, deck: id, title: deck.definition.title) }
+            return deck.cards.compactMap { entry($0, deck: id, title: deck.definition.title) }
                 .sorted { $0.number < $1.number }
         }
+        let ruqyahTitle = app.ruqyah.definition.title
+        let ruqyah = app.ruqyah.everySegment.map { sura, number, segment in
+            make(deck: .ruqyah, section: sura.id, title: "\(ruqyahTitle) · \(sura.shortName)", cardID: segment.id,
+                 number: number, heading: "\(segment.surah)، \(segment.range)",
+                 blocks: [Block(text: segment.ayahs.map(\.text).joined(separator: " "), mushaf: true)], details: [])
+        }
+        return decks + ruqyah
     }
 
     private static func entry(_ card: DeckCard, deck: DeckID, title: String) -> SearchEntry? {
-        let heading: String?
-        let text: String
-        let details: [String]
         switch card.content {
         case let .dhikr(item):
             guard !item.isReview else { return nil }
-            heading = item.prefix
-            text = item.text
-            details = Array(item.visibleDetails)
+            var blocks = [Block(text: item.text, mushaf: item.isMushafText)]
+            if let count = item.countLabel { blocks.append(Block(text: count)) }
+            return make(deck: deck, section: nil, title: title, cardID: card.id, number: card.number,
+                        heading: item.prefix, headingIsMushaf: item.isMushafText, blocks: blocks,
+                        details: item.details)
         case let .reading(item):
-            heading = item.title ?? item.prefix
-            text = ([item.text].compactMap { $0 } + item.passages.map { "\($0.text) (\($0.citation))" } + item.steps)
-                .joined(separator: "\n")
-            details = item.note.map { [$0] } ?? []
-        case let .ruqyah(segment):
-            heading = "\(segment.surah) \(segment.range)"
-            text = segment.ayahs.map(\.text).joined(separator: " ")
-            details = []
-        case .page:
+            let blocks = item.passages.map { Block(text: $0.text, mushaf: true) }
+                + [item.text].compactMap { $0 }.map { Block(text: $0) }
+                + item.steps.map { Block(text: $0) }
+            let heading = [item.title, item.prefix].compactMap { $0 }.joined(separator: " · ")
+            return make(deck: deck, section: nil, title: title, cardID: card.id, number: card.number,
+                        heading: heading.isEmpty ? nil : heading, blocks: blocks,
+                        details: item.passages.map(\.citation) + [item.note].compactMap { $0 })
+        case .ruqyah, .page:
             return nil
         }
-        let all = [heading, text].compactMap { $0 }.joined(separator: " ")
-        return SearchEntry(deck: deck, deckTitle: title, cardID: card.id, number: card.number, heading: heading,
-                           text: text, details: details, normalized: ArabicSearch.normalize(all))
+    }
+
+    /// The entry, with its heading, every block and every detail searchable; mushaf text in both readings
+    /// (``ArabicSearch/searchable(_:mushaf:)``).
+    private static func make(deck: DeckID, section: String?, title: String, cardID: String, number: Int,
+                             heading: String?, headingIsMushaf: Bool = false, blocks: [Block],
+                             details: [String]) -> SearchEntry {
+        let parts = [heading.map { Block(text: $0, mushaf: headingIsMushaf) }].compactMap { $0 } + blocks
+            + details.map { Block(text: $0) }
+        let normalized = parts.map { ArabicSearch.searchable($0.text, mushaf: $0.mushaf) }.joined(separator: " ")
+        return SearchEntry(deck: deck, section: section, title: title, cardID: cardID, number: number,
+                           heading: heading, blocks: blocks, details: details, normalized: normalized)
     }
 }
 
-/// «بحث في الأذكار»: a field over the bundled adhkar's text, its results in deck order, and a result's whole card,
-/// which opens in its deck when the deck lets the reader move there.
+/// «بحث في الأذكار»: a field over the bundled adhkar's text, its results in deck order, and a result's whole card.
+/// «افتح البطاقة» hands the card to `choose`, which opens it once this sheet has closed.
 struct SearchView: View {
     let app: AppModel
-    /// Closes the sheet; the card it opened, if any, then shows.
+    /// Closes the sheet.
     let dismiss: () -> Void
+    /// Closes the sheet and opens `entry`'s card after it.
+    let choose: (SearchEntry) -> Void
 
     @Environment(\.palette) private var palette
     @State private var query = ""
@@ -90,10 +114,10 @@ struct SearchView: View {
                             shown = entry
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("\(entry.deckTitle) · \(ArabicFormat.number(entry.number))")
+                                Text("\(entry.title) · \(ArabicFormat.number(entry.number))")
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(palette.accentStrong)
-                                Text(entry.heading.map { "\($0) \(entry.text)" } ?? entry.text)
+                                Text(entry.heading ?? entry.blocks.first?.text ?? "")
                                     .font(.body)
                                     .foregroundStyle(palette.textPrimary)
                                     .lineLimit(2)
@@ -118,32 +142,24 @@ struct SearchView: View {
                 }
             }
             .sheet(item: $shown) { entry in
-                SearchResultView(entry: entry, canOpen: canOpen(entry)) {
-                    open(entry)
-                }
-                .environment(\.palette, palette)
+                SearchResultView(entry: entry, canOpen: canOpen(entry)) { choose(entry) }
+                    .environment(\.palette, palette)
             }
         }
         .task { entries = SearchEntry.index(app) }
     }
 
+    /// Whether «افتح البطاقة» is offered: a ruqyah segment always (it opens its sura, at the segment when the deck can
+    /// move there); another card when its deck can move there from the current card.
     private func canOpen(_ entry: SearchEntry) -> Bool {
+        guard entry.section == nil else { return true }
         let deck = app.deck(entry.deck)
         return deck.cards.firstIndex { $0.id == entry.cardID }.map { deck.canReach($0) } ?? false
     }
-
-    private func open(_ entry: SearchEntry) {
-        let deck = app.deck(entry.deck)
-        guard let index = deck.cards.firstIndex(where: { $0.id == entry.cardID }), deck.canReach(index) else { return }
-        shown = nil
-        app.ensureCurrentDay()
-        app.selection = entry.deck
-        deck.show(index)
-        dismiss()
-    }
 }
 
-/// A result's whole card, read-only: the text, its source lines, and «افتح البطاقة» when the deck can move there.
+/// A result's whole card, read-only: the text, mushaf text in the mushaf face, its source lines, and «افتح البطاقة»
+/// when it can be opened.
 private struct SearchResultView: View {
     let entry: SearchEntry
     let canOpen: Bool
@@ -161,11 +177,21 @@ private struct SearchResultView: View {
                             .font(.headline)
                             .foregroundStyle(palette.textPrimary)
                     }
-                    Text(entry.text)
-                        .font(.title3)
-                        .foregroundStyle(palette.textPrimary)
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("search.card.text")
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(entry.blocks.enumerated()), id: \.offset) { _, block in
+                            Group {
+                                if block.mushaf {
+                                    Text(DhikrCardBody.quranText(block.text, size: 22)).font(ReadingFont.mushaf(22))
+                                } else {
+                                    Text(block.text).font(.title3)
+                                }
+                            }
+                            .foregroundStyle(palette.textPrimary)
+                            .textSelection(.enabled)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("search.card.text")
                     ForEach(Array(entry.details.enumerated()), id: \.offset) { _, detail in
                         Text(detail)
                             .font(.footnote)
@@ -187,11 +213,11 @@ private struct SearchResultView: View {
                 .padding(16)
             }
             .background(palette.background)
-            .navigationTitle("\(entry.deckTitle) · \(ArabicFormat.number(entry.number))")
+            .navigationTitle("\(entry.title) · \(ArabicFormat.number(entry.number))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("رجوع") { close() }.accessibilityIdentifier("search.card.back")
+                    Button("إغلاق") { close() }.accessibilityIdentifier("search.card.back")
                 }
             }
         }
