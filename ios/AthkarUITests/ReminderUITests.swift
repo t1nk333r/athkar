@@ -68,6 +68,7 @@ final class ReminderUITests: DeckTestCase {
         toggle("prayer.reminder.exit.midnight", to: true)
         allowNotificationsIfAsked()
         XCTAssertTrue(reveal(app.buttons["prayer.reminder.exit.midnight.offset"]).exists, "minutes picker")
+        reveal(app.descendants(matching: .any)["reminders.status"])
         XCTAssertTrue(nextReminderNote.waitForExistence(timeout: 5), "a pending reminder")
         app.buttons["prayer.reminders.done"].tap()
 

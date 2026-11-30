@@ -137,6 +137,8 @@ struct NativeBackupRoundTripTests {
 
         try fresh.settings.set(ExitReminders(asr: 10), for: .exitReminders)
         #expect(try exportNative(fresh, like: file).reminders.exits == ExitReminders(asr: 10))
+        try fresh.settings.set(ExitReminders(), for: .exitReminders)
+        #expect(try exportNative(fresh, like: file).reminders.exits == nil)
     }
 }
 

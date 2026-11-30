@@ -218,11 +218,17 @@ final class ReminderModel {
         guard isCurrent() else { return }
         center.removePendingRequests(withIdentifiers: pending.filter { !wanted.contains($0) })
         // Today's delivered adhkar reminder goes once its period is complete (`periodIsComplete`), and a prayer's once
-        // the tracker records it.
-        let settled = (inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }
-            + (inputs?.prayerStates ?? [:])
-            .filter { $0.key.date == today && $0.value != .unrecorded }
-            .map { "prayer.\($0.key.prayer.rawValue).\(today)" }.sorted()
+        // the tracker records it; so does the exit reminder of a recorded Asr or Isha, last night's Isha included.
+        let recorded = (inputs?.prayerStates ?? [:]).filter { $0.value != .unrecorded }.map(\.key)
+        let yesterday = LocalDate.adding(-1, to: today)
+        let exits = recorded.compactMap { occurrence -> String? in
+            guard occurrence.date == today || occurrence.date == yesterday else { return nil }
+            let kind = ExitReminders.Kind.allCases.first { $0.prayer == occurrence.prayer }
+            return kind.map { "exit.\($0.rawValue).\(occurrence.date)" }
+        }
+        let settled = ((inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }
+            + recorded.filter { $0.date == today }.map { "prayer.\($0.prayer.rawValue).\(today)" }
+            + exits).sorted()
         if !settled.isEmpty {
             center.removeDeliveredNotifications(withIdentifiers: settled)
         }

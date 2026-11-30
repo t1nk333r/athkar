@@ -83,6 +83,10 @@ struct ExitReminderTests {
         let planned = plan(at: try local("2027-06-11", 0 + 1.0 / 60), ExitReminders(midnight: 10), schedule: late)
         let first = try #require(planned.first)
         #expect(first.id == "exit.midnight.2027-06-10")
+        // Yesterday's Isha recorded: last night's reminder goes too.
+        let prayed = plan(at: try local("2027-06-11", 0 + 1.0 / 60), ExitReminders(midnight: 10),
+                          states: [PrayerOccurrence(date: "2027-06-10", prayer: .isha): .prayed], schedule: late)
+        #expect(prayed.first?.id == "exit.midnight.2027-06-11")
         #expect(near(first.fireAt, try local("2027-06-11", 0.25 - 1.0 / 6)))
     }
 

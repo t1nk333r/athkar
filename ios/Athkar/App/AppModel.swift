@@ -162,7 +162,9 @@ final class AppModel {
                 zone: zone,
                 schedule: { date in prayer.schedule(on: date) },
                 completeToday: adhkar.completedPeriods(on: today),
-                prayerStates: tracker.states(from: today, days: ReminderPlanner.horizonDays),
+                // From yesterday: the night that began at yesterday's Maghrib can still have its midnight ahead.
+                prayerStates: tracker.states(from: LocalDate.adding(-1, to: today) ?? today,
+                                             days: ReminderPlanner.horizonDays + 1),
                 ramadan: ramadan.reminders,
                 hijriOffset: prayer.settings.hijriOffset,
                 exits: prayer.exitReminders,
