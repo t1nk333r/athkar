@@ -92,6 +92,9 @@
       --on-completed: #ffffff;
       /* A small filled mark on a card (a switch, the progress bar): the accent, or accent-strong where the accent is too faint. */
       --mark: #c8333e;
+      /* The progress bar's empty part; kept as --border's usual value under prefers-contrast, where a darker
+         border would hide the fill. */
+      --track: #d6dce6;
       --on-mark: #ffffff;
       --warning: #87602a;
       --warning-soft: #f3e8d2;
@@ -164,6 +167,7 @@
       --completed-soft: #22403a;
       --on-completed: #1d2538;
       --mark: #ffa3a8;
+      --track: #56688a;
       --on-mark: #1d2538;
       --warning: #f0c46c;
       --warning-soft: #403a2c;
@@ -490,11 +494,11 @@
       border: 0;
       border-radius: 0;
       appearance: none;
-      background: var(--border);
+      background: var(--track);
     }
 
     .progress-track::-webkit-progress-bar {
-      background: var(--border);
+      background: var(--track);
     }
 
     .progress-track::-webkit-progress-value {
