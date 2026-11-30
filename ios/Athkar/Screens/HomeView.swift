@@ -11,6 +11,7 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsSettings = false
+    @State private var showsSearch = false
     @State private var showsResetScope = false
     /// A week/everything reset chosen in the picker, confirmed once the picker has closed.
     @State private var chosenScope: ResetScope?
@@ -82,6 +83,10 @@ struct HomeView: View {
         // following every size, accessibility sizes included, through `typeScale`. Sheets below are not capped.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(palette.background.ignoresSafeArea())
+        .sheet(isPresented: $showsSearch) {
+            SearchView(app: app) { showsSearch = false }
+                .environment(\.palette, palette)
+        }
         .sheet(isPresented: $showsSettings) {
             SettingsView(app: app)
                 .environment(\.palette, palette)
@@ -216,6 +221,12 @@ struct HomeView: View {
             .disabled(app.resettable?.canReset != true)
             .accessibilityIdentifier("header.reset")
             Button {
+                showsSearch = true
+            } label: {
+                Label("بحث في الأذكار", systemImage: "magnifyingglass")
+            }
+            .accessibilityIdentifier("header.search")
+            Button {
                 showsSettings = true
             } label: {
                 Label("الإعدادات", systemImage: "slider.horizontal.3")
@@ -228,7 +239,7 @@ struct HomeView: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(app.showsOtherList ? "المزيد: العرض وإعادة والإعدادات" : "المزيد: إعادة والإعدادات")
+        .accessibilityLabel(app.showsOtherList ? "المزيد: العرض وإعادة والبحث والإعدادات" : "المزيد: إعادة والبحث والإعدادات")
         .accessibilityIdentifier("header.more")
     }
 
@@ -392,7 +403,7 @@ struct HomeView: View {
         guard !app.settings.longOrderPromptAnswered else { return }
         try? await Task.sleep(for: .milliseconds(700))
         while !app.settings.longOrderPromptAnswered, !Task.isCancelled {
-            let busy = showsSettings || showsResetScope || completedDeck != nil || scopeConfirmation != nil
+            let busy = showsSettings || showsSearch || showsResetScope || completedDeck != nil || scopeConfirmation != nil
                 || app.failure != nil || Self.isPresenting
             if !busy {
                 showsLongOrderPrompt = true
@@ -419,6 +430,7 @@ struct HomeView: View {
     /// Closes this screen's sheets and alerts (the settings with everything opened from them).
     private func closeSheets(keepingTransfer: Bool = false) {
         showsSettings = false
+        showsSearch = false
         showsResetScope = false
         chosenScope = nil
         scopeConfirmation = nil
