@@ -157,9 +157,9 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(picked(self.select("spec/tracker/fixtures/calendar.json")),
                          {"core": {"TrackerFixtureTests", "TrackerAwareReminderTests"}})
         # The tracker's views are excluded from the portable target and named for the UI tests that drive them: the
-        # tracker's own and the store screenshots, which show the calendar.
+        # tracker's own, the store screenshots, which show the calendar, and the tab bar's, which opens it from المزيد.
         lanes = picked(self.select("ios/Athkar/Tracker/TrackerCalendarView.swift"))
-        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests", "StoreScreenshotUITests"})
+        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests", "StoreScreenshotUITests", "RootTabsUITests"})
         self.assertNotIn("models", lanes)
         model = picked(self.select("ios/Athkar/Tracker/PrayerTrackerModel.swift"))
         self.assertIn("PrayerTrackerModelTests", model["models"])
@@ -211,6 +211,8 @@ class RepositoryTests(unittest.TestCase):
 
     def test_composition_root_runs_every_ui_test(self):
         self.assertEqual(picked(self.select("ios/Athkar/Screens/HomeView.swift"))["ui"], self.all_units("ui"))
+        # The tab bar wraps every screen and sizes it.
+        self.assertEqual(picked(self.select("ios/Athkar/Screens/RootTabView.swift"))["ui"], self.all_units("ui"))
 
     def test_shared_build_input_runs_everything(self):
         for path in ("ios/Package.swift", "ios/project.yml", "ios/Package.resolved", "tools/test-native-core.sh"):

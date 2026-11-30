@@ -31,7 +31,7 @@ struct TodayView: View {
                 sectionTitle("الأذكار")
                 adhkar
                 Button {
-                    app.otherSection = .calendar
+                    app.showCalendar()
                 } label: {
                     Label("التقويم", systemImage: "calendar")
                         .font(.subheadline.weight(.bold))
@@ -89,7 +89,7 @@ struct TodayView: View {
             .accessibilityIdentifier("today.next")
         } else {
             Button {
-                app.otherSection = .prayerTimes
+                app.showPrayerTimes()
             } label: {
                 HStack {
                     Text(app.prayer.location == nil ? "حدّد موقعك لعرض مواقيت الصلاة" : "لا مواقيت اليوم")
@@ -122,7 +122,7 @@ struct TodayView: View {
         let title = deck == .morning ? DeckDefinition.morning.title : DeckDefinition.evening.title
         return Button {
             app.ensureCurrentDay()
-            app.selection = deck
+            app.showDeck(deck)
         } label: {
             HStack(spacing: 10) {
                 Text(title)

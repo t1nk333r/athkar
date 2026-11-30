@@ -30,8 +30,9 @@ Info.plist entries in `ios/project.yml`.
 ## Reminders
 
 A tapped adhkar reminder opens its deck. `adhkar.morning.<date>` opens the `morning` route, and
-`adhkar.evening.<date>` opens the `evening` route. A tapped prayer reminder is not a route. It opens أوقات الصلاة, as
-before, and its «سجّل الصلاة» action still records the prayer without opening the app (NATIVE_APP_PLAN.md §7.5).
+`adhkar.evening.<date>` opens the `evening` route. A tapped prayer reminder is not a route. It opens the المواقيت tab,
+and its «سجّل الصلاة» action still records the prayer without opening the app (NATIVE_APP_PLAN.md §7.5). A tapped
+iftar, suhoor or Eid reminder opens «رمضان»: its tab from Sha'ban to Shawwal, otherwise its row in المزيد.
 
 ## Widget
 
@@ -40,8 +41,10 @@ is recorded.
 
 ## Opening a route
 
-A route opens over whatever was on screen. The home screen closes its sheets (الإعدادات and everything opened from
-it, and the reset and completion sheets) so the opened place shows. Opening a route writes nothing.
+Every route opens in the الأذكار tab, «اليوم» too: in أخرى, where it was before the tab bar. A route, and a tapped
+prayer or Ramadan reminder, opens over
+whatever was on screen. Every tab closes its sheets (الإعدادات and everything opened from it, the reset and completion
+sheets, and the sheets of the other tabs) so the opened place shows. Opening a route writes nothing.
 
 ## First launch
 

@@ -47,3 +47,33 @@ struct HijriOccasionTests {
         #expect(HijriOccasion.allCases.filter(\.isHajj) == [.tarwiyah, .arafah, .eidAlAdha, .tashriq])
     }
 }
+
+/// «المناسبات»: each occasion once, by its first day ahead. In the Umm al-Qura calendar Ramadan 1448 runs from
+/// 2027-02-08 to 2027-03-08, and 1 Shawwal is 2027-03-09.
+struct UpcomingOccasionTests {
+    @Test func eachOccasionIsListedOnceByItsFirstDayAhead() throws {
+        let list = UpcomingOccasion.upcoming(from: "2027-01-01", offset: 0)
+        #expect(Set(list.map(\.occasion)) == Set(HijriOccasion.allCases))
+        #expect(list.map(\.daysAway) == list.map(\.daysAway).sorted())
+        let ramadan = try #require(list.first { $0.occasion == .ramadan })
+        #expect(ramadan.localDate == "2027-02-08")
+        #expect(ramadan.hijri.day == 1)
+        #expect(ramadan.daysAway == 38)
+        let eid = try #require(list.first { $0.occasion == .eidAlFitr })
+        #expect(eid.localDate == "2027-03-09")
+    }
+
+    @Test func aRunUnderWayStartsToday() throws {
+        let list = UpcomingOccasion.upcoming(from: "2027-02-20", offset: 0, days: 30)
+        let first = try #require(list.first)
+        #expect(first.occasion == .ramadan)
+        #expect(first.localDate == "2027-02-20")
+        #expect(first.daysAway == 0)
+        #expect(list.map(\.occasion) == [.ramadan, .eidAlFitr])
+    }
+
+    @Test func theOffsetMovesTheDays() throws {
+        let list = UpcomingOccasion.upcoming(from: "2027-01-01", offset: 1)
+        #expect(list.first { $0.occasion == .ramadan }?.localDate == "2027-02-07")
+    }
+}

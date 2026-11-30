@@ -13,7 +13,7 @@ final class HomePrayerRowUITests: DeckTestCase {
         XCTAssertFalse(app.staticTexts["title"].exists)
 
         row.tap()
-        XCTAssertTrue(app.buttons["prayer.manual"].waitForExistence(timeout: 3), "the row opens أوقات الصلاة")
+        XCTAssertTrue(app.buttons["prayer.manual"].waitForExistence(timeout: 3), "the row opens the المواقيت tab")
         app.buttons["prayer.manual"].tap()
         let lat = app.textFields["prayer.manual.latitude"]
         XCTAssertTrue(lat.waitForExistence(timeout: 3))
@@ -25,9 +25,9 @@ final class HomePrayerRowUITests: DeckTestCase {
         app.buttons["prayer.manual.save"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["prayer.time.fajr"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.staticTexts["prayer.prohibited"].exists)
-        XCTAssertFalse(app.buttons["tab.morning"].exists, "a section of أخرى hides the switch")
+        XCTAssertFalse(app.buttons["tab.morning"].exists, "the المواقيت tab has no morning and evening switch")
 
-        app.buttons["header.back"].tap()
+        app.tabBars.buttons["الأذكار"].tap()
         app.buttons["tab.morning"].tap()
         // The next adhan, or the iqama of one that has just sounded.
         XCTAssertTrue(wait { self.row.label.contains("أذان ") || self.row.label.contains("إقامة ") }, row.label)

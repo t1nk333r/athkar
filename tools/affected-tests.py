@@ -132,7 +132,8 @@ SETTINGS_ICON = [APP + "Screens/AppIconSection.swift", APP + "Platform/AppIcon.s
 SETTINGS = [APP + "Screens/SettingsView.swift", *SETTINGS_ICON]
 UI_BLACK_BOX = {
     "*": [APP + "AthkarApp.swift", APP + "App/*.swift", APP + "Content/BundledContent.swift", APP + "Design/*.swift",
-          APP + "Screens/HomeView.swift", APP + "Deck/DeckView.swift", APP + "Deck/DeckCardView.swift",
+          APP + "Screens/RootTabView.swift", APP + "Screens/HomeView.swift", APP + "Deck/DeckView.swift",
+          APP + "Deck/DeckCardView.swift",
           APP + "Deck/DeckModel.swift", APP + "Deck/AdhkarDeckModel.swift", *BUNDLED_PACKS],
     # الأفق and back to الباء in «أيقونة التطبيق». The icon sets are in Assets.xcassets, which every UI test reaches.
     "AppIconUITests": [*SETTINGS],
@@ -154,6 +155,8 @@ UI_BLACK_BOX = {
     "OtherSectionsUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Tasbih/*.swift"],
     "PrayerTimesUITests": [APP + "Screens/OtherSectionsView.swift", *PRAYER],
     "PrayerTrackerUITests": [APP + "Tracker/*.swift", APP + "Screens/OtherSectionsView.swift", *PRAYER],
+    # The tab bar (RootTabView, in "*"): each tab's screen, المزيد's sections and the tab kept for the next launch.
+    "RootTabsUITests": [APP + "Qibla/*.swift", APP + "Tracker/*.swift", APP + "Ramadan/*.swift", *SETTINGS, *PRAYER],
     # «بحث في الأذكار»: its sheet, a result's card and opening it in its deck.
     "SearchUITests": [APP + "Screens/SearchView.swift", APP + "Deck/ReadingDeckModel.swift",
                       APP + "Deck/RuqyahDeckModel.swift"],
@@ -197,8 +200,8 @@ UI_BLACK_BOX = {
 
 # The views and model that assemble the whole app. Every app file reaches one of them, so reaching one
 # says nothing about which screens a change moved.
-UI_ROOTS = [APP + "AthkarApp.swift", APP + "App/AppModel.swift", APP + "Screens/HomeView.swift",
-            APP + "Deck/DeckView.swift"]
+UI_ROOTS = [APP + "AthkarApp.swift", APP + "App/AppModel.swift", APP + "Screens/RootTabView.swift",
+            APP + "Screens/HomeView.swift", APP + "Deck/DeckView.swift"]
 
 TEST_MODULE = {"core": "AthkarCoreTests", "models": "AthkarPortableTests", "app-unit": "AthkarTests",
                "ui": "AthkarUITests"}
