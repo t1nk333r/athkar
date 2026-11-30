@@ -26,7 +26,7 @@ final class AppModel {
     /// The tab of the tab bar on screen (plans/reference-app-adoption.md, slice C). The last one used is kept in
     /// `flags`; the first launch opens الأذكار.
     var rootTab: RootTab {
-        didSet { flags.set(rootTab.rawValue, forKey: Self.rootTabKey) }
+        didSet { if rootTab != oldValue { flags.set(rootTab.rawValue, forKey: Self.rootTabKey) } }
     }
     /// The section open in المزيد, or `nil` for its list.
     var moreSection: MoreSection?
