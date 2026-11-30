@@ -351,11 +351,15 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         public var rules: [Rule]
         public var lastShown: [String: String]
         public var location: Location?
+        /// The `exit_reminders` setting, only when the user set it.
+        public var exits: ExitReminders?
 
-        public init(rules: [Rule] = [], lastShown: [String: String] = [:], location: Location? = nil) {
+        public init(rules: [Rule] = [], lastShown: [String: String] = [:], location: Location? = nil,
+                    exits: ExitReminders? = nil) {
             self.rules = rules
             self.lastShown = lastShown
             self.location = location
+            self.exits = exits
         }
 
         public struct Rule: Codable, Equatable, Sendable {
@@ -540,6 +544,11 @@ extension NativeBackup {
         }
 
         if let owed = ramadan?.qadaOwed { try checkRange(owed, RamadanReminders.qadaRange, "ramadan.qadaOwed") }
+        for kind in ExitReminders.Kind.allCases {
+            if let minutes = reminders.exits?[kind] {
+                try checkRange(minutes, ExitReminders.leadRange, "reminders.exits.\(kind.rawValue)")
+            }
+        }
 
         if let selected = tasbih.selected { try checkID(selected, "tasbih.selected") }
         if let target = tasbih.target { try checkRange(target, 0...9999, "tasbih.target") }
@@ -677,6 +686,7 @@ extension KeyShape {
                                       nullable: ["prayer", "offsetMinutes", "localTime"])),
                 "lastShown": .map(.value),
                 "location": object(["latitude", "longitude"], nullable: ["label", "zoneId", "updatedAt"]),
+                "exits": object(["asr", "midnight"]),
             ]),
         ])
     }()

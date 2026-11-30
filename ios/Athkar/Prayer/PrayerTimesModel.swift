@@ -12,6 +12,8 @@ final class PrayerTimesModel {
     private(set) var settings: CalculationSettings
     /// Minutes from each adhan to its iqama, which the counters count to after the adhan.
     private(set) var iqama: IqamaDelays
+    /// «قبل اصفرار الشمس» and «قبل منتصف الليل» (`exit_reminders`), which follow these times.
+    private(set) var exitReminders: ExitReminders
     /// Days from today of the schedule on screen.
     private(set) var dayOffset = 0
     private(set) var isLocating = false
@@ -36,6 +38,7 @@ final class PrayerTimesModel {
         self.location = location
         settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
         iqama = try settingsRepository.value(for: .iqamaDelays)
+        exitReminders = try settingsRepository.value(for: .exitReminders)
         publishWidget()
     }
 
@@ -153,6 +156,7 @@ final class PrayerTimesModel {
         do {
             settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
             iqama = try settingsRepository.value(for: .iqamaDelays)
+            exitReminders = try settingsRepository.value(for: .exitReminders)
         } catch {
             report(error)
         }
@@ -167,6 +171,7 @@ final class PrayerTimesModel {
             self.location = location
             settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
             iqama = try settingsRepository.value(for: .iqamaDelays)
+            exitReminders = try settingsRepository.value(for: .exitReminders)
             locationProblem = nil
         } catch {
             report(error)
@@ -196,6 +201,22 @@ final class PrayerTimesModel {
             report(error)
         }
         publishWidget()
+    }
+
+    /// Turns an exit reminder off (`nil`) or sets its minutes before. Returns whether it was stored; a refused write is
+    /// reported and changes nothing.
+    @discardableResult
+    func setExitReminder(_ kind: ExitReminders.Kind, minutes: Int?) -> Bool {
+        var next = exitReminders
+        next[kind] = minutes
+        do {
+            try settingsRepository.set(next, for: .exitReminders)
+            exitReminders = next
+            return true
+        } catch {
+            report(error)
+            return false
+        }
     }
 
     private func write<Value>(_ value: Value, _ key: SettingKey<Value>, apply: (inout CalculationSettings) -> Void) {

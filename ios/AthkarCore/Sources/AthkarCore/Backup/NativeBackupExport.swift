@@ -146,6 +146,8 @@ private enum Tables {
             location: location.map {
                 .init(latitude: $0.latitude, longitude: $0.longitude, label: $0.label, zoneId: $0.zoneId,
                       updatedAt: $0.updatedAt)
-            })
+            },
+            // Both turned off again reads as never set.
+            exits: try stored(.exitReminders, in: db).flatMap { $0.anyEnabled ? $0 : nil })
     }
 }

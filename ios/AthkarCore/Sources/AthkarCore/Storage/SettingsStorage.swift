@@ -72,6 +72,11 @@ extension SettingKey where Value == RamadanReminders {
     public static var ramadanReminders: Self { Self(name: "ramadan_reminders", defaultValue: RamadanReminders()) }
 }
 
+extension SettingKey where Value == ExitReminders {
+    /// «قبل اصفرار الشمس» and «قبل منتصف الليل» (``ExitReminders``).
+    public static var exitReminders: Self { Self(name: "exit_reminders", defaultValue: ExitReminders()) }
+}
+
 extension SettingKey where Value == IqamaDelays {
     public static var iqamaDelays: Self { Self(name: "iqama_delays", defaultValue: IqamaDelays()) }
 }

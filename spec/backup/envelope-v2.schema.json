@@ -838,6 +838,22 @@
               "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
             }
           }
+        },
+        "exits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "asr": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120
+            },
+            "midnight": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120
+            }
+          }
         }
       }
     }

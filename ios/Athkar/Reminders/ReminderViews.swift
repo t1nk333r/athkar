@@ -55,9 +55,17 @@ struct PrayerRemindersView: View {
                     }
                 }
                 Section {
+                    ForEach(ExitReminders.Kind.allCases, id: \.self) { kind in exitRow(kind) }
+                } header: {
+                    Text("خروج الوقت")
+                } footer: {
+                    Text("اصفرار الشمس تقدير، وبه يخرج وقت العصر المختار، ولا يُحسب على المذهب الحنفي. منتصف الليل بين المغرب والفجر، وبه يخرج وقت العشاء المختار. لا يصل التنبيه إذا سجّلت الصلاة.")
+                }
+                Section {
                 } footer: {
                     ReminderStatusNote(reminders: reminders, hasLocation: prayer.location != nil,
-                                       enabled: Self.keys.contains { reminders.prayerRule($0)?.enabled == true })
+                                       enabled: Self.keys.contains { reminders.prayerRule($0)?.enabled == true }
+                                           || prayer.exitReminders.anyEnabled)
                 }
             }
             .navigationTitle("تنبيهات الصلاة")
@@ -92,6 +100,48 @@ struct PrayerRemindersView: View {
                 }
             }
             .accessibilityIdentifier("prayer.reminder.\(key.rawValue).offset")
+        }
+    }
+
+    @ViewBuilder
+    private func exitRow(_ kind: ExitReminders.Kind) -> some View {
+        let minutes = prayer.exitReminders[kind]
+        Toggle(isOn: Binding(get: { minutes != nil }, set: { value in
+            setExit(kind, minutes: value ? Self.defaultLead(kind) : nil)
+        })) {
+            Text(Self.exitLabel(kind)).font(.body.weight(.semibold))
+        }
+        .accessibilityIdentifier("prayer.reminder.exit.\(kind.rawValue)")
+        if let minutes {
+            Picker("موعد التنبيه", selection: Binding(get: { minutes }, set: { setExit(kind, minutes: $0) })) {
+                ForEach(ExitReminders.leads, id: \.self) { lead in
+                    Text("قبله بـ\(ReminderModel.minutesLabel(lead))").tag(lead)
+                }
+            }
+            .accessibilityIdentifier("prayer.reminder.exit.\(kind.rawValue).offset")
+        }
+    }
+
+    private func setExit(_ kind: ExitReminders.Kind, minutes: Int?) {
+        guard prayer.setExitReminder(kind, minutes: minutes) else { return }
+        Task {
+            if minutes != nil { await reminders.requestPermission() }
+            reminders.replan()
+        }
+    }
+
+    static func exitLabel(_ kind: ExitReminders.Kind) -> String {
+        switch kind {
+        case .asr: "قبل اصفرار الشمس"
+        case .midnight: "قبل منتصف الليل"
+        }
+    }
+
+    /// The minutes a reminder starts with when turned on.
+    static func defaultLead(_ kind: ExitReminders.Kind) -> Int {
+        switch kind {
+        case .asr: 15
+        case .midnight: 30
         }
     }
 

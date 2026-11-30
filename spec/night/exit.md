@@ -34,3 +34,18 @@ began at yesterday's Maghrib; otherwise today's, with the night that begins at t
 | Asr `whole` | «يخرج وقت العصر بالمغرب بعد ١:٥٠:٠٠» |
 | Isha `chosen` | «يخرج وقت العشاء المختار بمنتصف الليل بعد ٢:١٠:٠٠، ١١:٢٦ م» |
 | Isha `chosenEnded` | «خرج وقت العشاء المختار بمنتصف الليل ١١:٢٦ م» |
+
+## Reminders
+
+Two reminders, set in «تنبيهات الصلاة» under «خروج الوقت», follow these ends (#82, `ExitReminders`). Each is off or a
+number of minutes before its end: 10, 15, 30 or 60 on the screen, 0 … 120 in a backup.
+
+- «قبل اصفرار الشمس» fires before the yellowing, only on a day when Asr has a chosen window: the standard school, an
+  Asr before the yellowing, and not clamped.
+- «قبل منتصف الليل» fires before the midnight of the night that begins at the day's Maghrib, only when Isha comes
+  before it. That midnight can fall after the civil day ends, so the planner looks at yesterday's night too.
+
+`ReminderPlanner` plans them like the Ramadan reminders: while still ahead, with no catch-up, under the one budget,
+with IDs `exit.asr.<date>` and `exit.midnight.<date>` (the date of the day's Asr, or of the night's Maghrib). An Asr
+or an Isha that the tracker records as `prayed` or `not_applicable` gets none. They are the `exit_reminders` setting,
+not `reminder_rules` rows, and a backup carries them as `reminders.exits`. A tapped one opens أوقات الصلاة.

@@ -50,6 +50,9 @@ final class ReminderModel {
         /// The Ramadan reminders turned on, and the days the shown Hijri date is moved by, which decides their days.
         var ramadan = RamadanReminders()
         var hijriOffset = 0
+        /// The exit reminders turned on, and the Asr school, which decides whether Asr has a yellowing.
+        var exits = ExitReminders()
+        var asrSchool = AsrSchool.standard
     }
 
     /// Counts and times for the diagnostics screen. A count is `nil` until a pass or a read sets it.
@@ -72,7 +75,7 @@ final class ReminderModel {
     }
 
     /// Prefixes of the request IDs this model owns (`PlannedNotification.id`).
-    private static let ownedPrefixes = ["adhkar.", "prayer.", "ramadan."]
+    private static let ownedPrefixes = ["adhkar.", "prayer.", "ramadan.", "exit."]
     nonisolated static let ruleIdKey = "ruleId"
     nonisolated static let targetKey = "target"
 
@@ -205,7 +208,8 @@ final class ReminderModel {
             result = ReminderPlanner.makePlan(now: now, zone: zone, rules: Array(rules.values),
                                               schedule: inputs.schedule, completeToday: inputs.completeToday,
                                               firedToday: firedToday, prayerStates: inputs.prayerStates,
-                                              ramadan: inputs.ramadan, hijriOffset: inputs.hijriOffset)
+                                              ramadan: inputs.ramadan, hijriOffset: inputs.hijriOffset,
+                                              exits: inputs.exits, asrSchool: inputs.asrSchool)
         }
         let plan = result.notifications
 
@@ -214,11 +218,19 @@ final class ReminderModel {
         guard isCurrent() else { return }
         center.removePendingRequests(withIdentifiers: pending.filter { !wanted.contains($0) })
         // Today's delivered adhkar reminder goes once its period is complete (`periodIsComplete`), and a prayer's once
-        // the tracker records it.
-        let settled = (inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }
-            + (inputs?.prayerStates ?? [:])
-            .filter { $0.key.date == today && $0.value != .unrecorded }
-            .map { "prayer.\($0.key.prayer.rawValue).\(today)" }.sorted()
+        // the tracker records it; so does the exit reminder of a recorded Asr or Isha, last night's Isha included.
+        let recorded = (inputs?.prayerStates ?? [:]).filter { $0.value != .unrecorded }.map(\.key)
+        let yesterday = LocalDate.adding(-1, to: today)
+        let exits = recorded.compactMap { occurrence -> String? in
+            guard occurrence.date == today || occurrence.date == yesterday else { return nil }
+            let kind = ExitReminders.Kind.allCases.first {
+                $0.prayer == occurrence.prayer && inputs?.exits[$0] != nil
+            }
+            return kind.map { "exit.\($0.rawValue).\(occurrence.date)" }
+        }
+        let settled = ((inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }
+            + recorded.filter { $0.date == today }.map { "prayer.\($0.prayer.rawValue).\(today)" }
+            + exits).sorted()
         if !settled.isEmpty {
             center.removeDeliveredNotifications(withIdentifiers: settled)
         }
@@ -311,13 +323,14 @@ final class ReminderModel {
         return tomorrow.addingTimeInterval(5 * 60)
     }
 
-    /// The rule a request comes from. A Ramadan reminder has no `reminder_rules` row: its ID names the setting, and
-    /// `markShown` passes over it.
+    /// The rule a request comes from. A Ramadan or exit reminder has no `reminder_rules` row: its ID names the setting,
+    /// and `markShown` passes over it.
     private func ruleId(for item: PlannedNotification) -> String? {
         switch item.target {
         case .adhkar(let period): ReminderRule.adhkarId(period)
         case .prayer(let key): ReminderRule.prayerId(key)
         case .ramadan(let kind): "ramadan_\(kind.rawValue)"
+        case .exit(let kind): "exit_\(kind.rawValue)"
         }
     }
 
@@ -346,6 +359,23 @@ final class ReminderModel {
     }
 
     // MARK: Wording
+
+    /// The notification's title; the screen names the row «قبل اصفرار الشمس» or «قبل منتصف الليل».
+    static func exitTitle(_ kind: ExitReminders.Kind) -> String {
+        switch kind {
+        case .asr: "خروج وقت العصر"
+        case .midnight: "منتصف الليل"
+        }
+    }
+
+    /// «بقي ١٥ دقيقة على اصفرار الشمس تقديرًا، وبه يخرج وقت العصر المختار.»
+    static func exitBody(_ kind: ExitReminders.Kind, minutes: Int) -> String {
+        let end = switch kind {
+        case .asr: "اصفرار الشمس تقديرًا، وبه يخرج وقت العصر المختار"
+        case .midnight: "منتصف الليل، وبه يخرج وقت العشاء المختار"
+        }
+        return minutes == 0 ? "حان الآن \(end)." : "بقي \(minutesLabel(minutes)) على \(end)."
+    }
 
     static func prayerBody(_ name: String, offsetMinutes offset: Int) -> String {
         if offset == 0 { return "حان الآن وقت صلاة \(name)." }
@@ -476,6 +506,9 @@ struct ReminderPayload: Sendable, Equatable {
 
     /// A Ramadan reminder, which opens «رمضان».
     var isRamadan: Bool { requestId?.hasPrefix("ramadan.") ?? false }
+
+    /// A reminder before the yellowing or midnight, which opens أوقات الصلاة.
+    var isExit: Bool { requestId?.hasPrefix("exit.") ?? false }
 
     /// The occurrence a prayer reminder belongs to, from its ID `prayer.<key>.<local_date>`: the notification's own
     /// date, whatever the date is when it is acted on.
