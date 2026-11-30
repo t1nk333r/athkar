@@ -42,6 +42,26 @@ struct ProgressLine: View {
     }
 }
 
+/// `.progress-track` above a deck: a 4 pt rounded bar on a `border` track, `value` of `total` filled in `tint` from the
+/// leading edge.
+struct ProgressBar: View {
+    var value: Double
+    var total: Double
+    var tint: Color
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule()
+                .fill(tint)
+                .frame(width: proxy.size.width * min(max(value / max(total, 1), 0), 1))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(palette.border, in: Capsule())
+        }
+        .frame(height: 4)
+    }
+}
+
 /// A section's title centred between two hairlines in `divider`, as «تنبيهات رمضان» or «الصيام» sit over their cards.
 struct SectionTitle: View {
     let title: String

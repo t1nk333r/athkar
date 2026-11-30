@@ -2,7 +2,8 @@ import AthkarCore
 import SwiftUI
 
 /// One card: the PWAs' `.dhikr-card` (an adhkar item, a «سور» `.sura-page` or a reading deck's card) / `.surah-card`.
-/// The text sits on the page with no box around it; a rule sets off the footer. The whole card is the tap target (a
+/// A filled `surface` card: a head row (the number as a round badge, the source as a chip), the text, and a footer
+/// whose main button carries the count, with a round reset button beside it. The whole card is the tap target (a
 /// button under the content, as `.card-tap-target` is); the reset button, the target picker and «المصدر والتفاصيل»
 /// sit above it.
 /// Text steps down through the PWA's fit steps until it fits the card, and scrolls only if none fits.
@@ -17,28 +18,11 @@ struct DeckCardView: View {
     @Environment(\.readingMetrics) private var metrics
     @State private var isPressed = false
 
-    private var isDhikr: Bool {
-        if case .dhikr = card.content { return true }
-        return false
-    }
-
-    /// A «سور» page: a `.dhikr-card` with a compact, centred footer (`.dhikr-card.sura-page .requirement-row`).
+    /// A «سور» page: its range is the head's chip, so the main button carries no requirement.
     private var isPage: Bool {
         if case .page = card.content { return true }
         return false
     }
-
-    /// A card of «أذكار النوم» or «الصلاة على النبي ﷺ» (§12), footed as an adhkar card.
-    private var isReading: Bool {
-        if case .reading = card.content { return true }
-        return false
-    }
-
-    /// The adhkar card's footer: an adhkar item or a reading card.
-    private var hasDhikrFooter: Bool { isDhikr || isReading }
-
-    /// Drawn as a `.dhikr-card`: an adhkar item, a «سور» page or a reading card.
-    private var isDhikrCard: Bool { isDhikr || isPage || isReading }
 
     private var shape: RoundedRectangle { Corner.box }
 
@@ -59,14 +43,13 @@ struct DeckCardView: View {
             }
 
             VStack(spacing: 0) {
-                if case let .ruqyah(segment) = card.content {
-                    RuqyahCardHead(segment: segment)
-                }
+                head
+                    .padding(.bottom, 10)
                 switch card.content {
                 case let .dhikr(item) where card.isReview:
-                    ReviewCardBody(item: item, number: card.number)
+                    ReviewCardBody(item: item)
                 case let .dhikr(item):
-                    DhikrCardBody(item: item, number: card.number, onTap: onTap, onSource: onSource)
+                    DhikrCardBody(item: item, onTap: onTap, onSource: onSource)
                 case let .ruqyah(segment):
                     RuqyahCardBody(segment: segment, onTap: onTap)
                 case let .page(page, _, basmala):
@@ -78,7 +61,7 @@ struct DeckCardView: View {
                     footer
                 }
             }
-            .padding(padding)
+            .padding(EdgeInsets(top: 14, leading: 16, bottom: 16, trailing: 16))
             .environment(\.cardFill, fill)
         }
         .background(background)
@@ -92,15 +75,9 @@ struct DeckCardView: View {
         .accessibilityIdentifier("deck.card.\(card.id)")
     }
 
-    /// The text runs nearly to the screen's margins; a review card keeps an inset inside its dashed border.
-    private var padding: EdgeInsets {
-        if card.isReview { return EdgeInsets(top: 16, leading: 14, bottom: 16, trailing: 14) }
-        return EdgeInsets(top: isDhikrCard ? 14 : 8, leading: 3, bottom: 8, trailing: 3)
-    }
-
-    /// The page, or for `.dhikr-card.needs-review` a warning tint inside a dashed warning border.
+    /// `surface`, or for `.dhikr-card.needs-review` a warning tint inside a dashed warning border.
     private var fill: Color {
-        card.isReview ? palette.warningSoft.mixed(0.55, with: palette.background) : palette.background
+        card.isReview ? palette.warningSoft.mixed(0.55, with: palette.surface) : palette.surface
     }
 
     private var background: some View {
@@ -114,36 +91,53 @@ struct DeckCardView: View {
             }
     }
 
+    // MARK: Head (`.card-top`)
+
+    /// The number's badge and the source chip; a ruqyah segment's sura and range; a review item's badge.
+    @ViewBuilder
+    private var head: some View {
+        switch card.content {
+        case .dhikr where card.isReview:
+            HStack(spacing: 8) {
+                CardBadge(number: card.number)
+                Text("بحاجة إلى مراجعة")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(palette.warning)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 28)
+                    .background(palette.warningSoft, in: Capsule())
+                    .accessibilityIdentifier("deck.card.review.badge")
+                Spacer(minLength: 0)
+            }
+            .allowsHitTesting(false)
+        case let .dhikr(item):
+            CardHead(number: card.number, chip: item.cardSource.map { ($0.text, $0.accessibilityLabel) })
+        case let .ruqyah(segment):
+            RuqyahCardHead(segment: segment)
+        case let .page(page, _, _):
+            CardHead(number: card.number, chip: (page.range, page.range))
+        case .reading:
+            CardHead(number: card.number, chip: nil)
+        }
+    }
+
     // MARK: Footer (`.requirement-row`, `.card-foot`)
 
     private var footer: some View {
-        VStack(spacing: 0) {
-            Rule()
-            HStack(alignment: hasDhikrFooter ? .bottom : .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    if !card.requirement.isEmpty {
-                        Text(card.requirement)
-                            .font((isDhikrCard ? Font.footnote : .caption).weight(.semibold))
-                            .foregroundStyle(palette.textSecondary)
-                            .allowsHitTesting(false)
-                    }
-                    if let options = card.targetOptions {
-                        targetPicker(options)
-                    }
-                }
-                Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 10) {
+            if let options = card.targetOptions {
+                targetPicker(options)
+            }
+            HStack(spacing: 10) {
                 if card.isUncounted {
                     uncountedStatus
                 } else {
-                    HStack(spacing: 8) {
-                        counterStatus
-                        resetButton
-                    }
+                    counterStatus
+                    resetButton
                 }
             }
-            .padding(.top, hasDhikrFooter ? 16 : isPage ? 8 : 11)
         }
-        .padding(.top, hasDhikrFooter ? 19 : isPage ? 8.8 : 0)
+        .padding(.top, 14)
     }
 
     /// The status's phrase; empty for a numeric status.
@@ -155,22 +149,32 @@ struct DeckCardView: View {
     /// An uncounted reading card's footer: «عند الحاجة» or «اقرأ ثم اسحب» in place of the counter, with no reset.
     private var uncountedStatus: some View {
         Text(statusPhrase)
-            .font(.footnote.weight(.semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(palette.textSecondary)
-            .lineLimit(1)
-            .fixedSize()
-            .frame(minHeight: 44)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(palette.surfaceRaised, in: Capsule())
             .accessibilityLabel(card.progressLabel)
             .accessibilityIdentifier("deck.card.counter")
             .allowsHitTesting(false)
     }
 
+    /// «· مرة واحدة», «· ٣ مرات»: the count the main button carries after its status. A «سور» page's range is in the
+    /// head instead.
+    private var requirement: String? {
+        isPage || card.requirement.isEmpty ? nil : card.requirement
+    }
+
+    /// The main button: the status in the accent (or, once complete, the completed colour), then the requirement; on
+    /// a second line when one does not fit. Taps fall through to the card's tap target.
     private var counterStatus: some View {
         let complete = card.isComplete
-        return HStack(spacing: 5) {
+        let status = HStack(spacing: 5) {
             switch card.status {
             case .numeric:
                 Text("\(ArabicFormat.number(card.count))/\(ArabicFormat.number(card.target))")
+                    .environment(\.layoutDirection, .leftToRight)
             case let .text(copy):
                 Text(copy)
             }
@@ -178,14 +182,28 @@ struct DeckCardView: View {
                 Text("✓")
             }
         }
-        .environment(\.layoutDirection, card.status == .numeric ? .leftToRight : .rightToLeft)
-        .font((isDhikrCard ? Font.body : .subheadline).weight(.bold))
-        .foregroundStyle(complete ? palette.onCompleted : palette.onAccent)
+        .font(.body.weight(.bold))
         .lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, isDhikrCard ? 18 : 14)
-        .frame(minWidth: isDhikrCard ? 85 : 64, minHeight: hasDhikrFooter ? 44 : isPage ? 38.4 : 42)
-        .background(Corner.box.fill(complete ? palette.completed : palette.accent))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                status
+                if let requirement {
+                    Text("· \(requirement)").font(.subheadline.weight(.medium)).lineLimit(1).fixedSize()
+                }
+            }
+            VStack(spacing: 1) {
+                status
+                if let requirement {
+                    Text(requirement).font(.footnote.weight(.medium)).multilineTextAlignment(.center)
+                }
+            }
+        }
+        .foregroundStyle(complete ? palette.onCompleted : palette.onAccent)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 50)
+        .background(Capsule().fill(complete ? palette.completed : palette.accent))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(card.progressLabel)
         .accessibilityIdentifier("deck.card.counter")
@@ -194,17 +212,12 @@ struct DeckCardView: View {
 
     private var resetButton: some View {
         Button(action: onReset) {
-            HStack(spacing: 4) {
-                Text("↻").accessibilityHidden(true)
-                Text("إعادة")
-            }
-            .font(.subheadline)
-            .lineLimit(1)
-            .fixedSize()
-            .foregroundStyle(palette.textSecondary)
-            .padding(.horizontal, 6)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+            Image(systemName: "arrow.counterclockwise")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(palette.textSecondary)
+                .frame(width: 50, height: 50)
+                .background(palette.surfaceRaised, in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .disabled(card.count == 0)
@@ -238,8 +251,8 @@ struct DeckCardView: View {
                 .foregroundStyle(palette.textPrimary)
                 .padding(.horizontal, 12)
                 .frame(minWidth: 72, minHeight: 44)
-                .overlay(Corner.box.strokeBorder(palette.border))
-                .contentShape(Corner.box)
+                .background(palette.surfaceRaised, in: Capsule())
+                .contentShape(Capsule())
             }
             .accessibilityLabel(card.targetLabel)
             .accessibilityValue(ArabicFormat.number(card.target))
@@ -399,7 +412,6 @@ extension DhikrCardBody {
 
 struct DhikrCardBody: View {
     let item: AdhkarItemContent
-    let number: Int
     let onTap: () -> Void
     let onSource: () -> Void
 
@@ -414,8 +426,8 @@ struct DhikrCardBody: View {
     }
 
     private func content(_ size: ReadingMetrics.AdhkarBody, step: Int) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            CardNumber(number: number)
+        let well = item.wellDetails
+        return VStack(alignment: .leading, spacing: 0) {
             if let prefix = item.prefix {
                 Text(item.isMushafText ? MushafEncoding.kfgqpc(prefix) : prefix)
                     .font(item.isMushafText ? ReadingFont.mushaf(metrics.quranPrefix)
@@ -442,18 +454,10 @@ struct DhikrCardBody: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .allowsHitTesting(false)
                 .accessibilityIdentifier("deck.card.text.fit-\(step)")
-            if !item.visibleDetails.isEmpty || item.hasExtendedDetails {
+            if !well.isEmpty || item.hasExtendedDetails {
                 VStack(alignment: .leading, spacing: size.detailsGap) {
-                    ForEach(Array(item.visibleDetails.enumerated()), id: \.offset) { _, detail in
-                        Text(detail)
-                            .font(ReadingFont.detail(size.detail))
-                            .cssLineHeight(size.detailLineHeight, size: size.detail, face: .system)
-                            .foregroundStyle(palette.reference)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .allowsHitTesting(false)
-                            .accessibilityIdentifier("deck.card.detail")
+                    if !well.isEmpty {
+                        virtueWell(well, size: size)
                     }
                     if item.hasExtendedDetails {
                         Button(action: onSource) {
@@ -473,13 +477,37 @@ struct DhikrCardBody: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    /// The virtue or hadith in a `surfaceRaised` well under «فضلها»; it tightens with the fit steps.
+    private func virtueWell(_ details: [String], size: ReadingMetrics.AdhkarBody) -> some View {
+        VStack(alignment: .leading, spacing: size.detailsGap * 0.5) {
+            Text("فضلها")
+                .font(.system(size: size.detail * 0.8, weight: .bold))
+                .foregroundStyle(palette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(details.enumerated()), id: \.offset) { _, detail in
+                Text(detail)
+                    .font(ReadingFont.detail(size.detail))
+                    .cssLineHeight(size.detailLineHeight, size: size.detail, face: .system)
+                    .foregroundStyle(palette.reference)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("deck.card.detail")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, min(10, 4 + size.detailsGap * 0.55))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceRaised, in: Corner.inner(gap: 4))
+        .allowsHitTesting(false)
+    }
 }
 
-/// A review item (`.dhikr-card.needs-review`): its number with the badge «بحاجة إلى مراجعة», then `reviewTitle` set
-/// as the text and `reviewCopy` in the warning colour. It is never fitted, so it scrolls when it must.
+/// A review item (`.dhikr-card.needs-review`) under its head (the number and «بحاجة إلى مراجعة»): `reviewTitle` set as
+/// the text and `reviewCopy` in the warning colour. It is never fitted, so it scrolls when it must.
 private struct ReviewCardBody: View {
     let item: AdhkarItemContent
-    let number: Int
 
     @Environment(\.palette) private var palette
     @Environment(\.readingMetrics) private var metrics
@@ -493,14 +521,6 @@ private struct ReviewCardBody: View {
     private var content: some View {
         let copySize = 16 * metrics.typeScale
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 7.2) {
-                CardNumber(number: number)
-                Text("بحاجة إلى مراجعة")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(palette.warning)
-                    .frame(minHeight: 32)
-                    .accessibilityIdentifier("deck.card.review.badge")
-            }
             Text(item.reviewTitle ?? item.text)
                 .font(ReadingFont.dhikr(metrics.dhikrText))
                 .cssLineHeight(metrics.dhikrLineHeight, size: metrics.dhikrText, face: .system)
@@ -524,7 +544,7 @@ private struct ReviewCardBody: View {
     }
 }
 
-/// `.card-index`: the item's number; hidden from VoiceOver, which hears it in the labels.
+/// `.card-index`: the item's number, as the quick index lists it; hidden from VoiceOver, which hears it in the labels.
 struct CardNumber: View {
     let number: Int
     @Environment(\.palette) private var palette
@@ -539,28 +559,79 @@ struct CardNumber: View {
     }
 }
 
+/// The card's number in a round `surfaceRaised` badge (a capsule once it needs more width); hidden from VoiceOver,
+/// which hears it in the labels.
+private struct CardBadge: View {
+    let number: Int
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        Text(ArabicFormat.number(number))
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(palette.textPrimary)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 6)
+            .frame(minWidth: 28, minHeight: 28)
+            .background(palette.surfaceRaised, in: Capsule())
+            .accessibilityHidden(true)
+    }
+}
+
+/// `.card-top`: the number's badge at the start and the source chip («البقرة · ٢٥٥», a page's range) at the end.
+private struct CardHead: View {
+    let number: Int
+    /// The chip's text and spoken label.
+    let chip: (text: String, label: String)?
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: 8) {
+            CardBadge(number: number)
+            Spacer(minLength: 0)
+            if let chip {
+                CardChip(text: chip.text)
+                    .accessibilityLabel(chip.label)
+                    .accessibilityIdentifier("deck.card.chip")
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// A small `surfaceRaised` capsule in the secondary text colour: the card's source, or a segment's range.
+private struct CardChip: View {
+    let text: String
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(palette.textSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .frame(minHeight: 28)
+            .background(palette.surfaceRaised, in: Capsule())
+    }
+}
+
 // MARK: - Ruqyah card (`.card-head`, `.card-body`)
 
+/// A segment's head: its sura as the heading at the start, its range as the chip at the end.
 private struct RuqyahCardHead: View {
     let segment: RuqyahSegmentContent
     @Environment(\.palette) private var palette
     @Environment(\.readingMetrics) private var metrics
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(segment.surah)
-                    .font(.system(size: metrics.ruqyahSurah, weight: .bold))
-                    .foregroundStyle(palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                Text(segment.range)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(palette.textSecondary)
-                    .lineLimit(1)
-            }
-            .padding(.bottom, 9.6)
-            Rectangle().fill(palette.border).frame(height: 1)
+        HStack(spacing: 10) {
+            Text(segment.surah)
+                .font(.system(size: metrics.ruqyahSurah, weight: .bold))
+                .foregroundStyle(palette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            CardChip(text: segment.range)
         }
         .allowsHitTesting(false)
     }
