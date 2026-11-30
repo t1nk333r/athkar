@@ -55,7 +55,11 @@ final class SearchUITests: DeckTestCase {
         // iOS hides the bar's buttons while the field is active: end the search first.
         let close = app.buttons["search.close"]
         if !close.waitForExistence(timeout: 2) {
-            app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "إلغاء"])).firstMatch.tap()
+            // The field's cancel button: «إلغاء» before iOS 26, an xmark labelled «إغلاق» on it.
+            let cancel = app.buttons.matching(NSPredicate(format: "label IN %@ AND identifier != 'search.close'",
+                                                          ["Cancel", "إلغاء", "Close", "إغلاق"])).firstMatch
+            XCTAssertTrue(cancel.waitForExistence(timeout: 2), app.debugDescription)
+            cancel.tap()
         }
         XCTAssertTrue(close.waitForExistence(timeout: 3))
         close.tap()
