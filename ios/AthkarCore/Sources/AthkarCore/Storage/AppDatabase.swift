@@ -49,6 +49,7 @@ public struct AppDatabase: Sendable {
         migrator.registerMigration("v4") { db in try db.execute(sql: Schema.v4) }
         migrator.registerMigration("v5") { db in try db.execute(sql: Schema.v5) }
         migrator.registerMigration("v6") { db in try db.execute(sql: Schema.v6) }
+        migrator.registerMigration("v7") { db in try db.execute(sql: Schema.v7) }
         return migrator
     }
 }
@@ -219,5 +220,32 @@ private enum Schema {
             completed_at TEXT NOT NULL CHECK (completed_at \(instant)),
             PRIMARY KEY (deck, local_date)
         );
+        """
+
+    /// Several saved cities (`location_profiles`): the table is rebuilt without `CHECK (id = 1)`, with an `active` flag
+    /// and the `list` source. The 1.0 row, if any, becomes the active city. At most one city is active and at most one
+    /// comes from the device.
+    static let v7 = """
+        CREATE TABLE location_profiles_v7 (
+            id INTEGER NOT NULL PRIMARY KEY,
+            label TEXT,
+            latitude REAL NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+            longitude REAL NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+            zone_id TEXT,
+            source TEXT NOT NULL CHECK (source IN ('device', 'manual', 'list', 'import')),
+            active INTEGER NOT NULL CHECK (active IN (0, 1)),
+            updated_at TEXT CHECK (updated_at \(instant))
+        );
+
+        INSERT INTO location_profiles_v7 (id, label, latitude, longitude, zone_id, source, active, updated_at)
+            SELECT id, label, latitude, longitude, zone_id, source, 1, updated_at FROM location_profiles;
+
+        DROP TABLE location_profiles;
+
+        ALTER TABLE location_profiles_v7 RENAME TO location_profiles;
+
+        CREATE UNIQUE INDEX location_profiles_active ON location_profiles (active) WHERE active = 1;
+
+        CREATE UNIQUE INDEX location_profiles_device ON location_profiles (source) WHERE source = 'device';
         """
 }

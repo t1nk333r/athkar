@@ -161,6 +161,8 @@ UI_BLACK_BOX = {
     "SleepUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Screens/OtherSectionsView.swift",
                      APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", "fonts/*.ttf"],
     "QiblaUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Qibla/*.swift", *PRAYER],
+    # «المدن» from the location chip: adds two cities from the bundled list, switches and deletes.
+    "SavedCitiesUITests": [APP + "Screens/OtherSectionsView.swift", *PRAYER],
     # «رمضان»: its row, the fasts owed and the Isha choice.
     "RamadanUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Ramadan/*.swift", *PRAYER],
     "ReminderUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Reminders/*.swift", *SETTINGS, *PRAYER],
