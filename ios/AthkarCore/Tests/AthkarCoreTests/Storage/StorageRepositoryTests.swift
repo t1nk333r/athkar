@@ -657,7 +657,8 @@ struct StorageRepositoryTests {
         let riyadh = try location.save(LocationProfile(latitude: 24.69, longitude: 46.72, source: .list,
                                                        updatedAt: t0))
         #expect(try location.profile()?.id == riyadh.id)
-        let active = try #require(try location.activate(try #require(makkah.id)))
+        let makkahID = try #require(makkah.id)
+        let active = try #require(try location.activate(makkahID))
         #expect(active.id == makkah.id && active.active)
         #expect(try location.profile()?.id == makkah.id)
         #expect(try location.cities().map(\.active) == [true, false])
