@@ -154,6 +154,9 @@ UI_BLACK_BOX = {
     "OtherSectionsUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Tasbih/*.swift"],
     "PrayerTimesUITests": [APP + "Screens/OtherSectionsView.swift", *PRAYER],
     "PrayerTrackerUITests": [APP + "Tracker/*.swift", APP + "Screens/OtherSectionsView.swift", *PRAYER],
+    # «بحث في الأذكار»: its sheet, a result's card and opening it in its deck.
+    "SearchUITests": [APP + "Screens/SearchView.swift", APP + "Deck/ReadingDeckModel.swift",
+                      APP + "Deck/RuqyahDeckModel.swift"],
     # «الصلاة على النبي ﷺ»: its row (the Friday line follows the prayer times), its reading deck and dialog.
     "SalawatUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Screens/OtherSectionsView.swift",
                        APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", *PRAYER],
