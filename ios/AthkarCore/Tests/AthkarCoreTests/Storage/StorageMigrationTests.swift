@@ -65,7 +65,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
     }
 
     @Test func v3KeepsEveryV2RowAndAddsEmptySuwarTables() throws {
@@ -99,7 +99,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
     }
 
     @Test func v4KeepsEveryV3RowAndAddsAnEmptyTasbihTable() throws {
@@ -139,7 +139,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
     }
 
     @Test func v5KeepsEveryV4RowAndAddsAnEmptyPrayerRecordsTable() throws {
@@ -176,7 +176,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
     }
 
     @Test func v6KeepsEveryV5RowAndAddsEmptyReadingTables() throws {
@@ -223,14 +223,65 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
     }
 
-    /// Every row of each table, in rowid order.
+    /// The 1.0 location row becomes the active city of v7's several; the other tables are untouched, and the device
+    /// city it came from is still the one a new fix replaces.
+    @Test func v7KeepsTheLocationAsTheActiveCity() throws {
+        var configuration = Configuration()
+        configuration.foreignKeysEnabled = true
+        let queue = try DatabaseQueue(configuration: configuration)
+        try AppDatabase.migrator.migrate(queue, upTo: "v6")
+        let v6Tables = try queue.read { db in
+            try String.fetchAll(db, sql: """
+                SELECT name FROM sqlite_master
+                WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'grdb_%' ORDER BY name
+                """)
+        }
+        try queue.write { db in
+            for sql in Self.v1Rows where !sql.contains("location_profiles") { try db.execute(sql: sql) }
+            try db.execute(sql: """
+                INSERT INTO location_profiles VALUES (1, 'مكة', 21.42, 39.83, 'Asia/Riyadh', 'device',
+                    '2026-09-23T05:00:00.000Z')
+                """)
+        }
+        let before = try Self.rows(of: v6Tables, in: queue)
+
+        let database = try AppDatabase(queue)
+        #expect(try Self.rows(of: v6Tables, in: queue) == before)
+        let city = try #require(try database.location.profile())
+        #expect(city.id == 1 && city.active && city.label == "مكة" && city.zoneId == "Asia/Riyadh")
+        #expect(city.source == .device && city.latitude == 21.42 && city.longitude == 39.83)
+        #expect(city.updatedAt == Instant.at("2026-09-23T05:00:00.000Z"))
+        #expect(try database.location.cities() == [city])
+
+        let manual = try database.location.save(LocationProfile(latitude: 24.71, longitude: 46.68, source: .manual,
+                                                                updatedAt: nil))
+        try database.location.save(LocationProfile(latitude: 21.5, longitude: 39.2, source: .device, updatedAt: nil))
+        #expect(try database.location.cities().map(\.id) == [1, manual.id])
+        #expect(try database.location.profile()?.latitude == 21.5)
+        let migrations = try queue.read { db in
+            try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
+        }
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+    }
+
+    @Test func v7MigratesAnEmptyLocationTableToNoCity() throws {
+        let queue = try DatabaseQueue()
+        try AppDatabase.migrator.migrate(queue, upTo: "v6")
+        let database = try AppDatabase(queue)
+        #expect(try database.location.profile() == nil)
+        #expect(try database.location.cities().isEmpty)
+    }
+
+    /// Every row of each table, in rowid order. `location_profiles` keeps its 1.0 columns (v7 adds `active`).
     static func rows(of tables: [String], in queue: DatabaseQueue) throws -> [String: [Row]] {
         try queue.read { db in
             try Dictionary(uniqueKeysWithValues: tables.map { table in
-                (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid"))
+                let columns = table == "location_profiles"
+                    ? "id, label, latitude, longitude, zone_id, source, updated_at" : "*"
+                return (table, try Row.fetchAll(db, sql: "SELECT \(columns) FROM \(table) ORDER BY rowid"))
             })
         }
     }

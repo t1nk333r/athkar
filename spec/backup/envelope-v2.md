@@ -18,19 +18,20 @@ read format 2, because format 2 carries tables the PWAs never had.
   damaged file.
 - **Plaintext.** The file holds the user's worship history in the clear. Nothing leaves the device unless the user
   shares it, and the export screen says so. Passphrase protection is out of scope for 1.x.
-- **Location excluded by default.** `reminders.location` is written only when the user switches on «تضمين الموقع» for
-  that export; the switch starts off every time the screen opens. The coordinates are the stored ones, rounded to 2
-  decimals (§7.4).
+- **Location excluded by default.** `reminders.location` and `reminders.otherCities` are written only when the user
+  switches on «تضمين الموقع» for that export; the switch starts off every time the screen opens. The coordinates are
+  the stored ones, rounded to 2 decimals (§7.4).
 - Every section is required except `readings` and `ramadan`; a section's array may be empty. `readings` is written
-  only when a reading deck has a row, and `ramadan` only when the user set one of its settings, so a file without
-  them stays readable by an app version that predates them (an older importer rejects any key it does not know). A preference or prayer setting appears only when the user
+  only when a reading deck has a row, `ramadan` only when the user set one of its settings, and
+  `reminders.otherCities` only when the user saved more than one city, so a file without them stays readable by an app
+  version that predates them (an older importer rejects any key it does not know). A preference or prayer setting appears only when the user
   set it (its `settings` row exists). An absent one reads as its default on import, and stays absent.
 - Rows are the tables' rows (spec/schema.md), sorted by their keys as text (adhkar days by date then period, so
   `evening` before `morning`), reading days and items by deck then date (so `salawat` before `sleep`), «مسبحة»
   counts by date then first use, prayer records by date then Fajr … Isha. The whole history is exported. The native
   tables keep no window, and nothing is trimmed.
 - `updated_at` is not exported. Each imported row is stamped with `meta.exportedAt`, as format 1's are. A
-  location's `source` is not exported either, and an imported location has source `import`.
+  city's `source` and row ID are not exported either, and an imported city has source `import`.
 - Keys whose value may be `null` (`completedAt` of an adhkar day, `count`/`target` of an item, a prayer record's
   `scheduledAt`, `timing`, `noonPrayer`, `loggedAt`, a rule's `prayer`, `offsetMinutes`, `localTime`, a location's
   `label`, `zoneId`, `updatedAt`) are always written, as `null` when empty. No other key may be `null`, and no key
@@ -62,13 +63,14 @@ read format 2, because format 2 carries tables the PWAs never had.
 | `prayers.records[]` | `{date, prayer, zone, scheduledAt, profile, state, timing, noonPrayer, loggedAt}` | `prayer_records` with its metadata (spec/tracker/tracker.md): `date` is `calculation_date`, `zone` `zone_id`, `profile` `profile_version` |
 | `reminders.rules[]` | `{id, kind, prayer, offsetMinutes, localTime, weekdays, enabled}` | `reminder_rules`; `prayer` is `prayer_key`, `weekdays` `weekday_mask` (0 … 127) |
 | `reminders.lastShown` | `{ruleId: date}` | `reminder_state`; every key is the `id` of a rule in `rules` |
-| `reminders.location` | object, optional | `location_profiles`: `latitude`, `longitude`, `label`, `zoneId`, `updatedAt`. Only with «تضمين الموقع» |
+| `reminders.location` | object, optional | the active city in `location_profiles`: `latitude`, `longitude`, `label`, `zoneId`, `updatedAt`. Only with «تضمين الموقع» |
+| `reminders.otherCities[]` | optional, at least one | the other saved cities, in the order they were added, each `{latitude, longitude, label, zoneId, updatedAt}` as `location`; a city whose coordinates an earlier one has (the «الموقع الحالي» city can share a saved city's) is left out. Only with `location`, and omitted when there is no other city |
 | `reminders.exits` | `{asr?, midnight?}`, optional | `exit_reminders`: minutes before the yellowing and before midnight (integers 0 … 120), a key only for a reminder that is on; the object only when set. A file with it is not readable by an app that predates it |
 
 What format 2 carries that format 1 does not: the whole adhkar and ruqyah history (format 1 keeps 7 and 365 days
 and only completion for past days), the ruqyah per-sura completions, «سور», «مسبحة», the reading decks «أذكار النوم»
 and «الصلاة على النبي ﷺ», the prayer tracker's records, every reminder rule with its weekdays, the full calculation
-profile and Hijri offset, `home_prayer_row`, and the location's label and zone.
+profile and Hijri offset, `home_prayer_row`, the location's label and zone, and every saved city.
 
 Not exported: `content_installs` (the installed pack versions are the app's, not the user's), diagnostics times, and
 the app's `UserDefaults` flags.
@@ -88,7 +90,8 @@ checks:
 - the tables' checks: an item has a `count` or a `target`; only a `prayed` record has a `timing`; only a prayed Dhuhr
   on a Friday has a `noonPrayer`; `loggedAt` is set exactly when the state is not `unrecorded`; an adhkar rule's
   `id` is its `kind`; a rule has `prayer` and `offsetMinutes` together or `localTime` alone; a `lastShown` key
-  names a rule in the file.
+  names a rule in the file; `otherCities` comes only with `location`, and no two cities (the active one included)
+  have the same coordinates.
 
 ## Import rules (native side)
 
@@ -107,7 +110,7 @@ missing on a device in use, and importing it again writes nothing.
 | reading deck `(deck, date)`: its counts and completion together | the device has no count and no completion of that deck on that date; counts clamped to the item's target in the installed pack, and an item the pack does not count (unknown, or a situational sleep item) dropped |
 | prayer record `(date, prayer)`, metadata as written | the device has no record, or its record is still `unrecorded` and the file's is not |
 | reminder rule `(id)`; its last shown date | the device has no rule with that `id`; no last shown date for it |
-| location | the device has none (source `import`) |
+| city `(latitude, longitude)` | no saved city has those coordinates (source `import`). The file's active city (`location`) becomes the active one only on a device with no city; the others, and every city added to a device that has one, are added inactive. A file without `otherCities`, as older files are, imports as one city |
 | each setting | as format 1's settings, with origin `native`. It replaces a row a PWA import wrote, never one the user set in the app |
 
 A dry run of the same merge, rolled back, gives the review screen its list of what each section would add. The
@@ -116,5 +119,5 @@ confirmation then runs the merge for real.
 ## Round trip
 
 Exporting a fresh install that imported a format 2 file reproduces that file exactly: the same rows, settings and
-`lastShown`, given the same `meta`. The location round-trips only when the file had one and the export includes it.
+`lastShown`, given the same `meta`. The cities round-trip, with the same active one, only when the file had them and the export includes the location.
 `AthkarCoreTests` checks this with the example file.

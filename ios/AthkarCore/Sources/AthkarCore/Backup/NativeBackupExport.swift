@@ -136,17 +136,24 @@ private enum Tables {
     static func reminders(in db: Database, includeLocation: Bool) throws -> NativeBackup.Reminders {
         let rules = try ReminderRule.order(Column("id")).fetchAll(db)
         let shown = try ReminderState.fetchAll(db)
-        let location = includeLocation ? try LocationProfile.fetchOne(db) : nil
+        let cities = includeLocation ? try LocationProfile.order(Column("id")).fetchAll(db) : []
+        let active = cities.first(where: \.active)
+        // The other cities in the order they were added, each coordinate pair once (the file's key for a city): the
+        // «الموقع الحالي» city can share a saved city's coordinates.
+        var seen: Set<[Double]> = active.map { [[$0.latitude, $0.longitude]] } ?? []
+        let others = active == nil ? [] : cities.filter { !$0.active && seen.insert([$0.latitude, $0.longitude]).inserted }
+        func entry(_ city: LocationProfile) -> NativeBackup.Reminders.Location {
+            .init(latitude: city.latitude, longitude: city.longitude, label: city.label, zoneId: city.zoneId,
+                  updatedAt: city.updatedAt)
+        }
         return NativeBackup.Reminders(
             rules: rules.map {
                 .init(id: $0.id, kind: $0.kind, prayer: $0.prayerKey, offsetMinutes: $0.offsetMinutes,
                       localTime: $0.localTime, weekdays: $0.weekdayMask, enabled: $0.enabled)
             },
             lastShown: Dictionary(uniqueKeysWithValues: shown.map { ($0.ruleId, $0.lastShownLocalDate) }),
-            location: location.map {
-                .init(latitude: $0.latitude, longitude: $0.longitude, label: $0.label, zoneId: $0.zoneId,
-                      updatedAt: $0.updatedAt)
-            },
+            location: active.map(entry),
+            otherCities: others.isEmpty ? nil : others.map(entry),
             // Both turned off again reads as never set.
             exits: try stored(.exitReminders, in: db).flatMap { $0.anyEnabled ? $0 : nil })
     }

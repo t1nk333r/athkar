@@ -151,7 +151,7 @@ struct QiblaView: View {
             Rule()
             detailRow("المسافة إلى الكعبة", Self.kilometres(Qibla.distanceKilometres(from: place)))
             Rule()
-            detailRow("الموقع", prayer.location.flatMap { CityDirectory.shared.nearestName($0) }
+            detailRow("الموقع", prayer.location.map { CityDirectory.shared.name($0) }
                 ?? PrayerDates.coordinates(place.latitude, place.longitude))
         }
         .padding(.vertical, 14)

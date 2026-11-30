@@ -297,8 +297,10 @@ final class TransferImportModel: Identifiable {
         add("سجل الصلوات", summary.prayers, prayers)
         add("التذكيرات", summary.reminders, reminders)
         add("الإعدادات", summary.settings, settings)
-        if summary.location {
+        if summary.cities == 1 {
             rows.append(Row(title: "الموقع", detail: "يُحفظ الموقع الذي في الملف لحساب مواقيت الصلاة."))
+        } else if summary.cities > 1 {
+            rows.append(Row(title: "المدن", detail: "تُحفظ \(Self.cities(summary.cities)) من الملف لحساب مواقيت الصلاة."))
         }
         return Preview(
             isEmpty: false, lead: "سيُضاف إلى هذا الجهاز:",
@@ -741,6 +743,10 @@ final class TransferImportModel: Identifiable {
 
     static func reminders(_ count: Int) -> String {
         counted(count, one: "تذكير واحد", two: "تذكيران", few: "تذكيرات", many: "تذكيرًا", other: "تذكير")
+    }
+
+    static func cities(_ count: Int) -> String {
+        counted(count, one: "مدينة واحدة", two: "مدينتان", few: "مدن", many: "مدينةً", other: "مدينة")
     }
 
     static func settings(_ count: Int) -> String {

@@ -68,7 +68,7 @@ struct StorageSchemaTests {
     @Test func migrationsCreateExactlyTheDocumentedSchema() throws {
         let documented = try Self.documentedTables()
         #expect(documented.count == 16)
-        #expect(try Self.documentedMigrations() == ["v1", "v2", "v3", "v4", "v5", "v6"])
+        #expect(try Self.documentedMigrations() == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
         #expect(Set(documented.values.map(\.migration)) == Set(try Self.documentedMigrations()))
         #expect(documented["ruqyah_sura_days"]?.migration == "v2")
         #expect(documented["suwar_page_reads"]?.migration == "v3")
@@ -77,6 +77,7 @@ struct StorageSchemaTests {
         #expect(documented["prayer_records"]?.migration == "v5")
         #expect(documented["reading_item_progress"]?.migration == "v6")
         #expect(documented["reading_days"]?.migration == "v6")
+        #expect(documented["location_profiles"]?.migration == "v7")
 
         let database = try AppDatabase.inMemory()
         let actual = try database.reader.read { db in
@@ -111,7 +112,7 @@ struct StorageSchemaTests {
              try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations"))
         }
         #expect(journalMode == "wal")
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
         #expect(migrations == (try Self.documentedMigrations()))
         #expect(try reopened.settings.value(for: .theme) == .dark)
     }
@@ -164,7 +165,10 @@ struct StorageSchemaTests {
             ("INSERT INTO reading_days VALUES ('salawat', ?, '2026-09-23T10:00:00.000Z')", ["2026-09-3"]),
             ("INSERT INTO reading_days VALUES ('salawat', '2026-09-23', ?)", ["2026-09-23T10:00Z"]),
             ("INSERT INTO reading_days VALUES ('salawat', '2026-09-23', NULL)", []),
-            ("INSERT INTO location_profiles VALUES (2, NULL, 21.42, 39.83, NULL, 'device', NULL)", []),
+            ("INSERT INTO location_profiles VALUES (1, NULL, 21.42, 39.83, NULL, 'gps', 0, NULL)", []),
+            ("INSERT INTO location_profiles VALUES (1, NULL, 21.42, 39.83, NULL, 'manual', 2, NULL)", []),
+            ("INSERT INTO location_profiles VALUES (1, NULL, 91, 39.83, NULL, 'manual', 0, NULL)", []),
+            ("INSERT INTO location_profiles VALUES (1, NULL, 21.42, 39.83, NULL, 'manual', 0, ?)", ["2026-09-23"]),
         ] + Self.prayerRecordRows.map { (Self.prayerRecordInsert, $0) }
         for (sql, arguments) in rows {
             #expect(throws: DatabaseError.self, "\(sql)") {
@@ -174,6 +178,23 @@ struct StorageSchemaTests {
     }
 
     /// A day's phrases have distinct first uses, so the day's order is total; other days use their own.
+    /// At most one city is active, and at most one comes from the device; any number of others may be saved.
+    @Test func locationProfilesKeepOneActiveAndOneDeviceCity() throws {
+        let database = try AppDatabase.inMemory()
+        func insert(_ id: Int, _ source: String, active: Int) throws {
+            try database.writer.write {
+                try $0.execute(sql: "INSERT INTO location_profiles VALUES (?, NULL, 21.42, 39.83, NULL, ?, ?, NULL)",
+                               arguments: [id, source, active])
+            }
+        }
+        try insert(1, "device", active: 1)
+        try insert(2, "manual", active: 0)
+        try insert(3, "list", active: 0)
+        try insert(4, "import", active: 0)
+        #expect(throws: DatabaseError.self) { try insert(5, "manual", active: 1) }
+        #expect(throws: DatabaseError.self) { try insert(6, "device", active: 0) }
+    }
+
     @Test func tasbihFirstUseIsUniqueWithinADay() throws {
         let database = try AppDatabase.inMemory()
         func insert(_ date: String, _ key: String, firstUse: Int) throws {

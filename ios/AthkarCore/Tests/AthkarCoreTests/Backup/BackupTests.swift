@@ -114,7 +114,8 @@ struct BackupImportTests {
 
         let location = try #require(try database.location.profile())
         #expect(location.latitude == 21.42 && location.longitude == 39.83)
-        #expect(location.source == .imported && location.zoneId == nil)
+        #expect(location.source == .imported && location.zoneId == nil && location.active)
+        #expect(try database.location.cities() == [location])
         #expect(location.updatedAt == Instant.at("2026-09-23T17:38:40.481Z"))
     }
 
