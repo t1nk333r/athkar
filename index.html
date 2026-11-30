@@ -70,8 +70,9 @@
       color-scheme: light;
       /* Navy surfaces with a red accent, the iOS app's palette (ios/Athkar/Design/Palette.swift). Reading cards sit on
          --background; settings sections are filled --surface cards; --surface-raised is a well set into a card (a
-         field, a switch's knob). --accent fills (the counter, a main button, a switch that is on) and large marks;
-         text and small marks in its colour take --accent-strong. Every text colour reads at 4.5:1 or more on
+         field, a switch's knob). --accent fills (the counter, a main button) and large marks;
+         text in its colour takes --accent-strong, and a small mark on a card (a switch that is on, the progress bar)
+         --mark. --on-completed reads on --completed. Every text colour reads at 4.5:1 or more on
          --background, --surface and --surface-raised, and --on-accent on --accent. --divider draws the hairlines beside
          a section title; rules (--border) separate rows. */
       --background: #eef1f6;
@@ -88,6 +89,10 @@
       --divider: #a5b1c1;
       --completed: #2e6a4e;
       --completed-soft: #e0eee6;
+      --on-completed: #ffffff;
+      /* A small filled mark on a card (a switch, the progress bar): the accent, or accent-strong where the accent is too faint. */
+      --mark: #c8333e;
+      --on-mark: #ffffff;
       --warning: #87602a;
       --warning-soft: #f3e8d2;
       --danger: #a8242f;
@@ -157,6 +162,9 @@
       --divider: #a5b1c1;
       --completed: #8fd6a8;
       --completed-soft: #22403a;
+      --on-completed: #1d2538;
+      --mark: #ffa3a8;
+      --on-mark: #1d2538;
       --warning: #f0c46c;
       --warning-soft: #403a2c;
       --danger: #ffa3a8;
@@ -320,7 +328,7 @@
       margin: 0;
       opacity: 0;
       appearance: auto;
-      accent-color: var(--accent);
+      accent-color: var(--mark);
       cursor: pointer;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
@@ -353,12 +361,12 @@
     }
 
     .toggle-input:checked + .toggle-track {
-      border-color: var(--accent);
-      background: var(--accent);
+      border-color: var(--mark);
+      background: var(--mark);
     }
 
     .toggle-input:checked + .toggle-track::after {
-      background: var(--on-accent);
+      background: var(--on-mark);
       transform: translate(0.94rem, -50%);
     }
 
@@ -490,12 +498,12 @@
     }
 
     .progress-track::-webkit-progress-value {
-      background: var(--accent);
+      background: var(--mark);
       transition: width 220ms ease;
     }
 
     .progress-track::-moz-progress-bar {
-      background: var(--accent);
+      background: var(--mark);
     }
 
     .session-summary.is-complete .progress-track::-webkit-progress-value { background: var(--completed); }
@@ -876,7 +884,7 @@
     .counter-check { display: none; }
     .is-complete .counter-status {
       background: var(--completed);
-      color: var(--on-accent);
+      color: var(--on-completed);
     }
     .is-complete .counter-check { display: inline; }
 
@@ -1170,7 +1178,7 @@
     .reminder-toggle input {
       width: 1.15rem;
       height: 1.15rem;
-      accent-color: var(--accent);
+      accent-color: var(--mark);
     }
 
     .reminder-schedule {
@@ -2206,6 +2214,12 @@
       :root { --border: #69758a; }
       :root[data-resolved-theme="dark"] { --border: #8e9cb6; }
       .period-tabs, .deck-navigation, .requirement-row { border-width: 2px; }
+      .settings-section::before { border: 1px solid var(--border); }
+    }
+
+    @media (forced-colors: active) {
+      /* Forced colours paint the card fills as Canvas: give the cards an edge instead. */
+      .settings-section::before { border: 1px solid CanvasText; }
     }
   </style>
   <script>
