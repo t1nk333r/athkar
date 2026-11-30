@@ -1,6 +1,6 @@
 # Research: a Fajr alarm through silent mode — AlarmKit (iOS 26), the iOS 17–25 fallback, App Review
 
-Ticket: [#91](https://github.com/t1nk333r/athkar/issues/91) («Research a Fajr alarm through silent mode»), slice F of `plans/reference-app-adoption.md`
+Ticket: [#90](https://github.com/t1nk333r/athkar/issues/90) («Research a Fajr alarm through silent mode»), slice F of `plans/reference-app-adoption.md`
 (item G13). Branch `research/fajr-alarm`.
 All sources read **2026-11-30** unless a line says otherwise. Apple documentation pages were read through the JSON that backs
 `developer.apple.com/documentation` (`/tutorials/data/<path>.json`), the WWDC and Support pages as served HTML, the
@@ -150,7 +150,7 @@ Feb–May 2026, not resolved, Apple DTS asked for a sysdiagnose). See §1.6.
   ([timeSensitiveSetting](https://developer.apple.com/documentation/usernotifications/unnotificationsettings/timesensitivesetting))
   `[INFERENCE: it reads .notSupported in a build without the entitlement; verify on a device before gating on it]`.
 - **HIG fit:** "make sure the notification is about an event that's happening now or will happen within an hour" — Fajr − N with
-  N ≤ 60 qualifies `[INFERENCE]`; the app's existing «الفجر − 60» offset sits at the edge. "Never use the Time Sensitive interruption
+  N ≤ 60 qualifies `[INFERENCE]`. "Never use the Time Sensitive interruption
   level to send a marketing notification."
 
 ### 2.2 Critical alerts
@@ -188,9 +188,9 @@ Feb–May 2026, not resolved, Apple DTS asked for a sysdiagnose). See §1.6.
 
 | | Silent switch | Focus / Do Not Disturb | Needs Apple approval / paid capability | iOS | Counts toward the 64 |
 | --- | --- | --- | --- | --- | --- |
-| Active notification (today) | Muted | Silenced unless the app is allowed | No | 10+ | Yes |
+| Active notification (today) | Muted | Silenced unless the app is allowed | No | 10+ `[INFERENCE]` | Yes |
 | Time-sensitive | **Muted** | Breaks through unless the person turned it off | Capability, ADP only | 15+ | Yes |
-| Critical | Rings | Breaks through | Apple-granted entitlement, not for alarm apps | 12+ | Yes |
+| Critical | Rings | Breaks through | Apple-granted entitlement, not for alarm apps | 12+ `[INFERENCE]` | Yes |
 | AlarmKit alarm | **Rings** | **Breaks through** | None documented; user consent | 26+ | No (own store; limit undocumented) |
 
 The row "Counts toward the 64" for AlarmKit is `[INFERENCE: AlarmKit has its own daemon store and error, so it does not share
@@ -205,6 +205,10 @@ Guidelines read at [developer.apple.com/app-store/review/guidelines](https://dev
 - **2.5.4** "Multitasking apps may only use background services for their intended purposes: VoIP, audio playback, location, task
   completion, local notifications, etc." A scheduled alarm or local notification fits. A keep-alive audio session to ring through
   Silent would not, and is not proposed.
+- **2.5.9** "Apps that alter or disable the functions of standard switches, such as the Volume Up/Down and Ring/Silent switches,
+  or other native user interface elements or behaviors will be rejected." AlarmKit is Apple's own route for an alarm that rings
+  on Silent and does not alter the switch `[INFERENCE]`; say so in the Notes for Review (2.3.1(a) below) so a reviewer does not
+  read "rings through Silent" as 2.5.9.
 - **2.5.16** "Widgets, extensions, and notifications should be related to the content and functionality of your app." A Fajr alarm
   does.
 - **4.5.4** concerns push notifications ("must not be required for the app to function … not … for promotions or direct marketing");
@@ -232,7 +236,7 @@ Guidelines read at [developer.apple.com/app-store/review/guidelines](https://dev
 | | Feather channel (ad hoc IPA, Feather's wildcard profiles) | App Store channel (team-signed) |
 | --- | --- | --- |
 | **iOS 26+** | AlarmKit: one fixed alarm per day. `[INFERENCE]` it works with no entitlement; **prove on a device first** (slice F1). | Same. |
-| **iOS 17–25** | A normal prayer notification with a custom sound ≤ 30 s (`.active`), no alarm claim: it follows Silent and Focus. Not time-sensitive: the entitlement is absent. | The notification chain with `.timeSensitive` and the capability, still muted by Silent. |
+| **iOS 17–25** | A normal prayer notification with a custom sound ≤ 30 s (`.active`), no alarm claim: it follows Silent and Focus. Not time-sensitive: the entitlement is likely absent `[INFERENCE, §4.3]`. | The notification chain with `.timeSensitive` and the capability, still muted by Silent. |
 | **iOS 26+, AlarmKit denied** | Fall back as the row above for the iOS version, and say so in Settings. | Same. |
 
 Reasoning:
