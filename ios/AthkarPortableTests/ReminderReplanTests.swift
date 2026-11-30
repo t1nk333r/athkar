@@ -439,6 +439,7 @@ final class ReminderReplanTests: XCTestCase {
     }
 
     /// The exit reminders' wording, with the minutes as «بقي …» says them.
+    @MainActor
     func testTheExitReminderWording() {
         XCTAssertEqual(ReminderModel.exitTitle(.asr), "خروج وقت العصر")
         XCTAssertEqual(ReminderModel.exitTitle(.midnight), "منتصف الليل")
