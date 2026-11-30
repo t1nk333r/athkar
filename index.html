@@ -252,39 +252,52 @@
     }
 
 
+    /* A segmented control: a --surface-raised track with the selected tab on --surface. */
     .period-tabs {
       position: sticky;
       inset-block-start: max(0.65rem, env(safe-area-inset-top));
       z-index: 20;
       display: flex;
-      gap: 1.6rem;
-      border-block-end: 1px solid var(--border);
-      background: var(--background);
+      gap: 0;
+      padding: 3px;
+      border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      border-radius: var(--radius-card);
+      background: var(--surface-raised);
     }
+
+    :root[data-resolved-theme="dark"] .period-tabs { border-color: transparent; }
 
     .period-tab {
       display: inline-flex;
-      min-height: 2.9rem;
+      flex: 1 1 auto;
+      min-height: 2.4rem;
       align-items: center;
+      justify-content: center;
       gap: 0.3rem;
-      padding: 0.4rem 0 0.55rem;
+      padding: 0.3rem 0.45rem;
       border: 0;
-      border-radius: 0;
+      border-radius: calc(var(--radius-card) - 3px);
       background: transparent;
       color: var(--text-secondary);
       font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
-      font-size: 1rem;
-      font-weight: 500;
+      font-size: 0.92rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: color 150ms ease, box-shadow 150ms ease;
+      transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
       min-width: 0;
       white-space: nowrap;
     }
 
     .period-tab[aria-selected="true"] {
+      background: var(--surface);
       color: var(--text-primary);
       font-weight: 700;
-      box-shadow: inset 0 -2px 0 var(--accent-strong);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent), 0 1px 2px rgba(29, 37, 56, 0.06);
+    }
+
+    .period-tab:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: -1px;
     }
     .period-status {
       display: none;
@@ -484,30 +497,34 @@
     }
 
 
+    /* A thin rounded bar, filled in --accent-strong. */
     .progress-track {
       width: auto;
       min-width: 5rem;
-      height: 2px;
+      height: 4px;
       flex: 1 1 auto;
       margin: 0;
       overflow: hidden;
       border: 0;
-      border-radius: 0;
+      border-radius: 2px;
       appearance: none;
       background: var(--track);
     }
 
     .progress-track::-webkit-progress-bar {
+      border-radius: 2px;
       background: var(--track);
     }
 
     .progress-track::-webkit-progress-value {
-      background: var(--mark);
+      border-radius: 2px;
+      background: var(--accent-strong);
       transition: width 220ms ease;
     }
 
     .progress-track::-moz-progress-bar {
-      background: var(--mark);
+      border-radius: 2px;
+      background: var(--accent-strong);
     }
 
     .session-summary.is-complete .progress-track::-webkit-progress-value { background: var(--completed); }
@@ -582,6 +599,33 @@
     .deck-button:active { color: var(--accent-strong); }
     .deck-button:disabled { opacity: 0.34; cursor: default; }
 
+    /* Under the cards: round previous and next buttons, the position in a pill between them. */
+    #athkar-panel .deck-navigation {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+
+    #athkar-panel .deck-button {
+      inline-size: 2.75rem;
+      min-width: 2.75rem;
+      block-size: 2.75rem;
+      min-height: 2.75rem;
+      justify-content: center;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--surface);
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    #athkar-panel .card-position {
+      min-width: 4.5rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text-primary);
+    }
+
     .card-position {
       min-width: 5.4rem;
       color: var(--text-secondary);
@@ -610,19 +654,20 @@
       flex: none;
     }
 
+    /* A filled --surface card: the top row (the number's badge, the source chip), the text, the footer. */
     .dhikr-card {
       position: relative;
       isolation: isolate;
       block-size: 100%;
       display: grid;
-      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-rows: auto minmax(0, 1fr) auto;
       overflow: hidden;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
-      padding: clamp(1rem, 3vw, 1.5rem) 0.25rem 0.6rem;
+      padding: 0.85rem 1rem 1rem;
       border: 0;
-      border-radius: var(--radius-lg);
-      --card-background: var(--background);
+      border-radius: var(--radius-card);
+      --card-background: var(--surface);
       background: var(--card-background);
       transform: translateZ(0);
       transition: transform 110ms ease, background-color 180ms ease;
@@ -655,9 +700,8 @@
 
 
     .dhikr-card.needs-review {
-      padding-inline: 0.9rem;
       border: 1px dashed color-mix(in srgb, var(--warning) 60%, var(--border));
-      background: color-mix(in srgb, var(--warning-soft) 55%, var(--background));
+      background: color-mix(in srgb, var(--warning-soft) 55%, var(--surface));
       display: block;
       overflow-y: auto;
       overscroll-behavior-y: contain;
@@ -665,29 +709,57 @@
       cursor: default;
     }
 
-    .card-index {
+    .card-top {
       position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-block-end: 0.65rem;
+      pointer-events: none;
+    }
+
+    .needs-review .card-top { justify-content: flex-start; }
+
+    .card-index {
       display: inline-grid;
-      min-width: 1.7rem;
+      flex: none;
+      min-inline-size: 1.75rem;
+      block-size: 1.75rem;
       place-items: center;
-      margin-block-end: 0.5rem;
-      padding: 0 0.2rem 0.3rem;
-      border: 0;
-      color: var(--text-secondary);
+      padding: 0 0.35rem;
+      border-radius: 999px;
+      background: var(--surface-raised);
+      color: var(--text-primary);
       font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
       font-size: 0.8rem;
-      font-weight: 500;
+      font-weight: 700;
       line-height: 1;
     }
 
+    .card-source,
+    .card-range {
+      min-width: 0;
+      overflow: hidden;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--surface-raised);
+      color: var(--text-secondary);
+      font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     .review-badge {
       display: inline-flex;
-      min-height: 2rem;
+      min-height: 1.75rem;
       align-items: center;
-      margin-inline-start: 0.45rem;
-      padding: 0.25rem 0.65rem;
-      border-radius: var(--radius-lg);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
       background: var(--warning-soft);
       color: var(--warning);
       font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
@@ -745,6 +817,24 @@
       margin-block-start: 1.15rem;
     }
 
+    /* The virtue or hadith in a --surface-raised well under «فضلها». */
+    .dhikr-virtue {
+      display: grid;
+      gap: 0.35rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: calc(var(--radius-card) - 4px);
+      background: var(--surface-raised);
+    }
+
+    .virtue-label {
+      margin: 0;
+      color: var(--text-primary);
+      font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+      font-size: calc(var(--detail-text-size) * 0.8);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
     .dhikr-detail {
       margin: 0;
       color: var(--reference);
@@ -775,8 +865,10 @@
     }
 
     .dhikr-card.is-content-dense {
-      padding: clamp(0.8rem, 3.5vw, 1.35rem);
+      padding: 0.75rem 0.9rem 0.9rem;
     }
+
+    .dhikr-card.is-content-dense .dhikr-virtue { gap: 0.2rem; padding-block: 0.45rem; }
 
     .dhikr-card.is-content-dense .dhikr-text {
       font-size: clamp(1.12rem, 4.9vw, 1.54rem);
@@ -797,17 +889,14 @@
       padding-block-start: 0.45rem;
     }
 
-    .dhikr-card.is-content-dense .requirement-row {
-      align-items: center;
-      margin-block-start: 0.65rem;
-      padding-block-start: 0.58rem;
-    }
+    .dhikr-card.is-content-dense .requirement-row { margin-block-start: 0.65rem; }
 
     .dhikr-card.is-content-dense .counter-status,
-    .dhikr-card.is-content-dense .card-reset,
     .dhikr-card.is-content-dense .target-select {
-      min-height: 2.35rem;
+      min-height: 2.75rem;
     }
+
+    .dhikr-card.is-content-dense .card-reset { inline-size: 2.75rem; min-height: 2.75rem; block-size: 2.75rem; }
     .dhikr-card.is-content-tight .dhikr-text {
       font-size: clamp(1.08rem, 4.7vw, 1.48rem);
       line-height: 1.65;
@@ -827,64 +916,58 @@
       padding-block-start: 0.35rem;
     }
 
-    .dhikr-card.is-content-tight .requirement-row {
-      margin-block-start: 0.48rem;
-      padding-block-start: 0.45rem;
-    }
-
-    .dhikr-card.is-content-tight .counter-status,
-    .dhikr-card.is-content-tight .card-reset,
-    .dhikr-card.is-content-tight .target-select {
-      min-height: 2.2rem;
-    }
+    .dhikr-card.is-content-tight .requirement-row { margin-block-start: 0.5rem; }
+    .dhikr-card.is-content-tight .dhikr-virtue { gap: 0.15rem; padding-block: 0.35rem; }
 
 
 
+    /* The footer: the target picker when there is one, then the main button with the count requirement inside it
+       and the round reset button beside it. */
     .requirement-row {
       display: flex;
-      align-items: end;
-      justify-content: space-between;
-      gap: 0.75rem;
-      margin-block-start: 1.2rem;
-      padding-block-start: 1rem;
-      border-block-start: 1px solid var(--border);
-    }
-
-    .count-requirement {
-      margin: 0;
-      color: var(--text-secondary);
-      font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
-      font-size: 0.88rem;
-      font-weight: 500;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.6rem;
+      margin-block-start: 0.9rem;
     }
 
     .counter-cluster {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      justify-content: flex-end;
-      gap: 0.55rem;
+      gap: 0.6rem;
     }
 
     .counter-status {
       display: inline-flex;
-      min-width: 5.3rem;
-      min-height: 2.75rem;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+      min-width: 0;
+      min-height: 3.1rem;
       align-items: center;
       justify-content: center;
-      gap: 0.35rem;
-      padding: 0.55rem 1.1rem;
+      column-gap: 0.4rem;
+      row-gap: 0.1rem;
+      padding: 0.45rem 1rem;
       border: 0;
-      border-radius: var(--radius-lg);
+      border-radius: 999px;
       background: var(--accent);
       color: var(--on-accent);
       font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
       font-size: 1rem;
       font-weight: 700;
-      line-height: 1;
+      line-height: 1.2;
+      text-align: center;
     }
 
-    .counter-status.numeric { direction: ltr; }
+    .counter-numbers {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .counter-requirement {
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
     .counter-check { display: none; }
     .is-complete .counter-status {
       background: var(--completed);
@@ -896,6 +979,7 @@
       position: relative;
       z-index: 3;
       display: inline-flex;
+      align-self: flex-start;
       align-items: center;
       gap: 0.45rem;
       color: var(--text-secondary);
@@ -909,8 +993,8 @@
       min-height: 2.75rem;
       padding: 0.35rem 0.6rem;
       border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      background: var(--surface);
+      border-radius: 999px;
+      background: var(--surface-raised);
       color: var(--text-primary);
       text-align: center;
       cursor: pointer;
@@ -919,6 +1003,17 @@
     .card-reset {
       position: relative;
       z-index: 3;
+      flex: none;
+      inline-size: 3.1rem;
+      block-size: 3.1rem;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--surface-raised);
+    }
+
+    .card-reset svg {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
     }
 
     .card-tap-target {
@@ -1554,18 +1649,7 @@
 
     .dhikr-card.sura-page .ayah-number { color: var(--text-secondary); }
 
-    .dhikr-card.sura-page .requirement-row {
-      align-items: center;
-      margin-block-start: 0.55rem;
-      padding-block-start: 0.5rem;
-    }
-
-    .dhikr-card.sura-page .counter-status,
-    .dhikr-card.sura-page .card-reset { min-height: 2.4rem; }
-
-    .dhikr-card.sura-page .count-requirement,
-    .dhikr-card.sura-page .counter-status { white-space: nowrap; }
-    .dhikr-card.sura-page .counter-cluster { flex-wrap: nowrap; gap: 0.4rem; }
+    .dhikr-card.sura-page .requirement-row { margin-block-start: 0.6rem; }
 
     /* «رقية القرين» tab: each segment a card headed by its sura and range, its text stepped down (fitRuqyahSegment,
        data-fit 0…5: smaller, with less leading) until it needs no scrolling. Its chips start from their text's width and
@@ -1583,18 +1667,12 @@
     .ruqyah-today[hidden] { display: none; }
     .ruqyah-today.is-complete { color: var(--completed); }
 
-    .dhikr-card.ruqyah-segment {
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      padding-block-start: 0.5rem;
-    }
-
+    /* A segment's head: the sura as its heading, the range as the chip. */
     .card-head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 0.6rem;
-      padding-block-end: 0.6rem;
-      border-block-end: 1px solid var(--border);
       pointer-events: none;
     }
 
@@ -1606,18 +1684,10 @@
       font-weight: 700;
     }
 
-    .card-range {
-      color: var(--text-secondary);
-      font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
-      font-size: 0.75rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
     .ruqyah-segment .card-content {
       display: grid;
       align-content: center;
-      padding-block: 0.85rem;
+      padding-block: 0.6rem;
       overflow: hidden auto;
     }
 
@@ -1657,18 +1727,7 @@
       font-size: 0.78em;
     }
 
-    .dhikr-card.ruqyah-segment .requirement-row {
-      align-items: center;
-      margin-block-start: 0;
-      padding-block-start: 0.5rem;
-    }
-
-    .dhikr-card.ruqyah-segment .counter-status,
-    .dhikr-card.ruqyah-segment .card-reset { min-height: 2.4rem; }
-
-    .dhikr-card.ruqyah-segment .count-requirement,
-    .dhikr-card.ruqyah-segment .counter-status { white-space: nowrap; }
-    .dhikr-card.ruqyah-segment .counter-cluster { flex-wrap: nowrap; gap: 0.4rem; }
+    .dhikr-card.ruqyah-segment .requirement-row { margin-block-start: 0.4rem; }
 
     .history-suwar {
       display: flex;
@@ -1753,20 +1812,15 @@
       font-size: 0.85rem;
       font-weight: 700;
     }
-    .dhikr-card.reading-card .requirement-row {
-      align-items: center;
-      margin-block-start: 0.55rem;
-      padding-block-start: 0.5rem;
-    }
-    .dhikr-card.reading-card .counter-status,
-    .dhikr-card.reading-card .card-reset { min-height: 2.4rem; }
+    .dhikr-card.reading-card .requirement-row { margin-block-start: 0.6rem; }
     .reading-footnote {
-      display: inline-flex;
-      min-height: 2.4rem;
+      display: flex;
+      min-height: 3.1rem;
       align-items: center;
+      justify-content: center;
       padding: 0.4rem 1rem;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+      border-radius: 999px;
+      background: var(--surface-raised);
       color: var(--text-secondary);
       font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
       font-size: 0.9rem;
@@ -1811,6 +1865,13 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+    }
+
+    /* «مسبحة» keeps its card on the page colour, without the deck cards' fill. */
+    .dhikr-card.tasbih-card {
+      padding: clamp(1rem, 3vw, 1.5rem) 0.25rem 0.6rem;
+      border-radius: var(--radius-lg);
+      --card-background: var(--background);
     }
 
     .tasbih-card:focus-visible { outline: none; }
@@ -2029,7 +2090,8 @@
       .app-shell { padding-inline: 1.75rem; }
       .brand-row { padding-block-start: 1.2rem; }
       .session-summary { padding: 0.8rem 1.15rem; }
-      .dhikr-card { padding: 1.5rem 0.5rem 0.8rem; }
+      .dhikr-card { padding: 1.1rem 1.35rem 1.2rem; }
+      .dhikr-card.tasbih-card { padding: 1.5rem 0.5rem 0.8rem; }
     }
 
     @media (max-width: 45rem) and (orientation: portrait) {
@@ -2055,13 +2117,12 @@
       .period-tabs {
         position: relative;
         inset-block-start: auto;
-        gap: 1.35rem;
       }
 
       .period-tab {
-        min-height: 2.65rem;
-        padding: 0.3rem 0 0.45rem;
-        font-size: 0.98rem;
+        min-height: 2.4rem;
+        padding: 0.3rem 0.35rem;
+        font-size: 0.9rem;
       }
 
       .session-summary {
@@ -2103,9 +2164,6 @@
         font-size: 0.72rem;
       }
 
-      .progress-track {
-        height: 0.28rem;
-      }
 
       main {
         min-block-size: 0;
@@ -2141,6 +2199,10 @@
       }
 
       .dhikr-card {
+        padding: 0.8rem 0.95rem 0.95rem;
+      }
+
+      .dhikr-card.tasbih-card {
         padding: 0.9rem 0.15rem 0.5rem;
       }
 
@@ -2161,6 +2223,12 @@
         font-size: 0.85rem;
       }
 
+      #athkar-panel .deck-button {
+        min-width: 2.75rem;
+        padding: 0;
+        font-size: 1.1rem;
+      }
+
       .deck-hint {
         margin: 0;
         font-size: 0.7rem;
@@ -2172,7 +2240,6 @@
       .app-shell { padding-inline: 0.62rem; }
       .brand-row { align-items: flex-end; }
       .period-tab { min-height: 3rem; }
-      .requirement-row { align-items: flex-start; }
       #transfer-dialog .sheet-header { gap: 0.5rem; }
       #transfer-dialog .sheet-header h2 { font-size: 1.1rem; }
     }
@@ -2184,7 +2251,7 @@
     @media (max-width: 48rem) {
       .tab-label-full { display: none; }
       .tab-label-short { display: inline; }
-      .period-tabs { justify-content: space-between; gap: 0.6rem; }
+      .period-tab { padding-inline: 0.3rem; }
     }
 
     @media (max-width: 26rem) {
@@ -2193,7 +2260,7 @@
     }
 
     @media (max-width: 23rem) {
-      .period-tabs { gap: 0.3rem; overflow-x: auto; scrollbar-width: none; }
+      .period-tabs { overflow-x: auto; scrollbar-width: none; }
       .period-tabs::-webkit-scrollbar { display: none; }
       .period-tab { font-size: 0.86rem; }
     }
@@ -2217,13 +2284,22 @@
     @media (prefers-contrast: more) {
       :root { --border: #69758a; }
       :root[data-resolved-theme="dark"] { --border: #8e9cb6; }
-      .period-tabs, .deck-navigation, .requirement-row { border-width: 2px; }
+      .period-tabs, .deck-navigation { border-width: 2px; }
+      .period-tabs { border-color: var(--border); }
+      .period-tab[aria-selected="true"] { box-shadow: 0 0 0 2px var(--border); }
+      .athkar-list .dhikr-card:not(.needs-review) { border: 1px solid var(--border); }
       .settings-section::before { border: 1px solid var(--border); }
     }
 
     @media (forced-colors: active) {
       /* Forced colours paint the card fills as Canvas: give the cards an edge instead. */
       .settings-section::before { border: 1px solid CanvasText; }
+      .athkar-list .dhikr-card,
+      .period-tab[aria-selected="true"],
+      .counter-status,
+      .card-reset,
+      #athkar-panel .deck-button,
+      #athkar-panel .card-position { border: 1px solid CanvasText; }
     }
   </style>
   <script>
@@ -2344,11 +2420,11 @@
         <ol class="athkar-list" id="athkar-list" aria-label="بطاقات أذكار الصباح"></ol>
         <nav class="deck-navigation" aria-label="التنقل بين بطاقات الأذكار">
           <button class="deck-button" id="previous-card" type="button" disabled>
-            <span aria-hidden="true">→</span><span>السابق</span>
+            <span aria-hidden="true">→</span><span class="sr-only">السابق</span>
           </button>
           <output class="card-position" id="card-position" aria-live="polite">١ من ٢٥</output>
           <button class="deck-button" id="next-card" type="button" disabled>
-            <span>التالي</span><span aria-hidden="true">←</span>
+            <span class="sr-only">التالي</span><span aria-hidden="true">←</span>
           </button>
         </nav>
         <footer class="app-footer">
@@ -7760,13 +7836,57 @@
         .replaceAll("'", "&#039;");
     }
 
+    // The card's source chip (AdhkarItemContent.cardSource in the iOS app): the first visible detail that is only a
+    // sura's name («البقرة») or only a narration («(رواه مسلم)»). A sura's name is followed by the ayah numbers the
+    // text's ﴿n﴾ markers carry, «البقرة · ٢٥٥» or «الإخلاص · ١ – ٤»; nothing else supplies them.
+    function cardSource(item, visibleDetails) {
+      for (const [index, detail] of visibleDetails.entries()) {
+        const sura = detail.match(/^«([^«»]+)»$/)?.[1];
+        if (sura) {
+          const ayahs = [...item.text.matchAll(/﴿([٠-٩]+)﴾/g)].map(match => match[1]);
+          if (!ayahs.length) return { index, text: sura, label: `سورة ${sura}` };
+          const first = ayahs[0];
+          const last = ayahs[ayahs.length - 1];
+          return first === last
+            ? { index, text: `${sura} · ${first}`, label: `سورة ${sura}، الآية ${first}` }
+            : { index, text: `${sura} · ${first} – ${last}`, label: `سورة ${sura}، الآيات من ${first} إلى ${last}` };
+        }
+        const narration = detail.match(/^\(?\s*(رواه [^()]+?)\s*\)?\.?$/)?.[1];
+        if (narration) return { index, text: narration, label: narration };
+      }
+      return null;
+    }
+
+    // The card's top row: its number as a round badge and, when it has one, the source chip.
+    function cardTopMarkup(index, chip) {
+      return `
+            <div class="card-top">
+              <span class="card-index" aria-hidden="true">${formatNumber(index + 1)}</span>
+              ${chip ? `<span class="card-source" aria-label="${escapeHtml(chip.label)}">${escapeHtml(chip.text)}</span>` : ""}
+            </div>`;
+    }
+
+    // The main button's status for a counted card, «٣/١٠», read left to right inside the right-to-left button.
+    function numericCounterMarkup(current, target) {
+      return `<span class="counter-numbers"><span class="counter-current">${current}</span><span aria-hidden="true">/</span><span class="counter-target">${target}</span></span><span class="counter-check" aria-hidden="true">✓</span>`;
+    }
+
+    // «· مرة واحدة»: the count requirement the main button carries after its status.
+    function requirementMarkup(text) {
+      return `<span class="counter-requirement">· ${escapeHtml(text)}</span>`;
+    }
+
+    const resetIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.34-5.66"></path><path d="M4 4v4.5h4.5"></path></svg>`;
+
     function cardMarkup(item, index) {
       if (item.review) {
         return `
           <li data-card-index="${index}">
             <article class="dhikr-card needs-review" id="${item.id}" aria-labelledby="${item.id}-title">
-              <span class="card-index" aria-hidden="true">${formatNumber(index + 1)}</span>
-              <span class="review-badge">بحاجة إلى مراجعة</span>
+              <div class="card-top">
+                <span class="card-index" aria-hidden="true">${formatNumber(index + 1)}</span>
+                <span class="review-badge">بحاجة إلى مراجعة</span>
+              </div>
               <h3 class="dhikr-text" id="${item.id}-title">${escapeHtml(item.reviewTitle)}</h3>
               <p class="review-copy">${escapeHtml(item.reviewCopy)}</p>
             </article>
@@ -7779,9 +7899,13 @@
       const allDetails = item.details || [];
       const hasExtendedDetails = Number.isInteger(item.noteIndex) && item.noteIndex < allDetails.length;
       const visibleDetails = hasExtendedDetails ? allDetails.slice(0, item.noteIndex) : allDetails;
-      const details = visibleDetails.map(detail =>
-        `<p class="dhikr-detail">${escapeHtml(detail)}</p>`
-      ).join("");
+      const source = cardSource(item, visibleDetails);
+      const wellDetails = visibleDetails.filter((_, detailIndex) => detailIndex !== source?.index);
+      const details = wellDetails.length ? `
+                <div class="dhikr-virtue">
+                  <p class="virtue-label">فضلها</p>
+                  ${wellDetails.map(detail => `<p class="dhikr-detail">${escapeHtml(detail)}</p>`).join("")}
+                </div>` : "";
       const sourceButton = hasExtendedDetails
         ? `<button class="source-button" type="button" data-source="${item.id}">المصدر والتفاصيل</button>`
         : "";
@@ -7792,33 +7916,25 @@
             ${item.targetOptions.map(option => `<option value="${option}"${option === target ? " selected" : ""}>${formatNumber(option)}</option>`).join("")}
           </select>
         </label>` : "";
-      const requirement = item.countLabel
-        ? `<p class="count-requirement">${escapeHtml(item.countLabel)}</p>`
-        : `<p class="count-requirement">مرة واحدة</p>`;
+      const requirement = requirementMarkup(item.countLabel || "مرة واحدة");
       const visibleStatus = counted
-        ? `<output class="counter-status numeric" id="${item.id}-status"><span class="counter-current">${formatNumber(count)}</span><span aria-hidden="true">/</span><span class="counter-target">${formatNumber(target)}</span><span class="counter-check" aria-hidden="true">✓</span></output>`
-        : `<output class="counter-status" id="${item.id}-status"><span class="single-copy">${count ? "تمت القراءة" : "اضغط بعد القراءة"}</span><span class="counter-check" aria-hidden="true">✓</span></output>`;
-      const cardHeader = `<span class="card-index" aria-hidden="true">${formatNumber(index + 1)}</span>`;
+        ? `<output class="counter-status numeric" id="${item.id}-status">${numericCounterMarkup(formatNumber(count), formatNumber(target))}${requirement}</output>`
+        : `<output class="counter-status" id="${item.id}-status"><span class="single-copy">${count ? "تمت القراءة" : "اضغط بعد القراءة"}</span><span class="counter-check" aria-hidden="true">✓</span>${requirement}</output>`;
 
       return `
         <li data-card-index="${index}">
           <article class="dhikr-card${item.quran ? " quran" : ""}${item.quran && item.mushaf === false ? " plain-rasm" : ""}" id="${item.id}" data-id="${item.id}">
+            ${cardTopMarkup(index, source)}
             <div class="card-content">
-              ${cardHeader}
               ${item.prefix ? `<p class="dhikr-prefix">${escapeHtml(item.quran && item.mushaf !== false ? kfgqpcEncoding(item.prefix) : item.prefix)}</p>` : ""}
               <p class="dhikr-text">${item.quran ? quranTextMarkup(item.text, item.mushaf !== false) : escapeHtml(item.text)}</p>
               ${details || sourceButton ? `<div class="dhikr-details">${details}${sourceButton}</div>` : ""}
             </div>
             <div class="requirement-row">
-              <div>
-                ${requirement}
-                ${options}
-              </div>
+              ${options}
               <div class="counter-cluster">
                 ${visibleStatus}
-                <button class="card-reset" type="button" data-reset="${item.id}" aria-label="إعادة عداد الذكر ${formatNumber(index + 1)}"${count === 0 ? " disabled" : ""}>
-                  <span aria-hidden="true">↻</span><span>إعادة</span>
-                </button>
+                <button class="card-reset" type="button" data-reset="${item.id}" aria-label="إعادة عداد الذكر ${formatNumber(index + 1)}"${count === 0 ? " disabled" : ""}>${resetIcon}</button>
               </div>
             </div>
             <button class="card-tap-target" type="button" data-increment="${item.id}" aria-describedby="${item.id}-status"></button>
@@ -8201,19 +8317,15 @@
       return `
         <li data-card-index="${index}">
           <article class="dhikr-card quran sura-page" id="${domId}" data-id="${page.id}">
+            ${cardTopMarkup(index, { text: page.range, label: page.range })}
             <div class="card-content">
               ${index === 0 ? `<p class="dhikr-prefix">${escapeHtml(kfgqpcEncoding(suwarContent.basmala))}</p>` : ""}
               <p class="dhikr-text">${quranTextMarkup(text)}</p>
             </div>
             <div class="requirement-row">
-              <div>
-                <p class="count-requirement">${escapeHtml(page.range)}</p>
-              </div>
               <div class="counter-cluster">
                 <output class="counter-status" id="${domId}-status"><span class="single-copy">اضغط بعد القراءة</span><span class="counter-check" aria-hidden="true">✓</span></output>
-                <button class="card-reset" type="button" aria-label="إعادة الصفحة ${formatNumber(index + 1)}">
-                  <span aria-hidden="true">↻</span><span>إعادة</span>
-                </button>
+                <button class="card-reset" type="button" aria-label="إعادة الصفحة ${formatNumber(index + 1)}">${resetIcon}</button>
               </div>
             </div>
             <button class="card-tap-target" type="button" aria-describedby="${domId}-status"></button>
@@ -8371,9 +8483,10 @@
     function ruqyahSegmentMarkup(segment, index) {
       const text = segment.ayahs.map(ayah => `${ayah.text} ﴿${formatNumber(ayah.number)}﴾`).join(" ");
       const domId = `segment-${segment.id}`;
+      const requirement = requirementMarkup(ruqyahRepeatLabel(segment));
       const status = segment.repeat === 1
-        ? `<output class="counter-status" id="${domId}-status"><span class="single-copy"></span><span class="counter-check" aria-hidden="true">✓</span></output>`
-        : `<output class="counter-status numeric" id="${domId}-status"><span class="counter-current"></span><span aria-hidden="true">/</span><span class="counter-target">${formatNumber(segment.repeat)}</span><span class="counter-check" aria-hidden="true">✓</span></output>`;
+        ? `<output class="counter-status" id="${domId}-status"><span class="single-copy"></span><span class="counter-check" aria-hidden="true">✓</span>${requirement}</output>`
+        : `<output class="counter-status numeric" id="${domId}-status">${numericCounterMarkup("", formatNumber(segment.repeat))}${requirement}</output>`;
       return `
         <li data-card-index="${index}">
           <article class="dhikr-card quran ruqyah-segment" id="${domId}" data-id="${segment.id}">
@@ -8386,14 +8499,9 @@
               <p class="dhikr-text">${quranTextMarkup(text)}</p>
             </div>
             <div class="requirement-row">
-              <div>
-                <p class="count-requirement">${escapeHtml(ruqyahRepeatLabel(segment))}</p>
-              </div>
               <div class="counter-cluster">
                 ${status}
-                <button class="card-reset" type="button" aria-label="إعادة عداد المقطع ${formatNumber(index + 1)}">
-                  <span aria-hidden="true">↻</span><span>إعادة</span>
-                </button>
+                <button class="card-reset" type="button" aria-label="إعادة عداد المقطع ${formatNumber(index + 1)}">${resetIcon}</button>
               </div>
             </div>
             <button class="card-tap-target" type="button" aria-describedby="${domId}-status"></button>
@@ -8616,29 +8724,25 @@
               ${item.note ? `<p class="dhikr-detail">${escapeHtml(item.note.text)}</p>` : ""}`;
       const counted = readingIsCounted(item);
       const target = readingTarget(item);
+      const requirement = requirementMarkup(item.countLabel ?? "مرة واحدة");
       const status = target === 1
-        ? `<output class="counter-status" id="${domId}-status"><span class="single-copy">اضغط بعد القراءة</span><span class="counter-check" aria-hidden="true">✓</span></output>`
-        : `<output class="counter-status numeric" id="${domId}-status"><span class="counter-current"></span><span aria-hidden="true">/</span><span class="counter-target">${formatNumber(target)}</span><span class="counter-check" aria-hidden="true">✓</span></output>`;
+        ? `<output class="counter-status" id="${domId}-status"><span class="single-copy">اضغط بعد القراءة</span><span class="counter-check" aria-hidden="true">✓</span>${requirement}</output>`
+        : `<output class="counter-status numeric" id="${domId}-status">${numericCounterMarkup("", formatNumber(target))}${requirement}</output>`;
       const footer = counted ? `
             <div class="requirement-row">
-              <div>
-                <p class="count-requirement">${escapeHtml(item.countLabel ?? "مرة واحدة")}</p>
-              </div>
               <div class="counter-cluster">
                 ${status}
-                <button class="card-reset" type="button" aria-label="إعادة عداد البطاقة ${formatNumber(index + 1)}">
-                  <span aria-hidden="true">↻</span><span>إعادة</span>
-                </button>
+                <button class="card-reset" type="button" aria-label="إعادة عداد البطاقة ${formatNumber(index + 1)}">${resetIcon}</button>
               </div>
             </div>
             <button class="card-tap-target" type="button" aria-describedby="${domId}-status"></button>` : `
             <div class="requirement-row">
-              <div></div>
               <output class="reading-footnote" id="${domId}-status">${item.opening ? "اقرأ ثم اسحب" : "عند الحاجة"}</output>
             </div>`;
       return `
         <li data-card-index="${index}">
           <article class="dhikr-card reading-card${counted ? "" : " is-uncounted"}" id="${domId}" data-id="${item.id}">
+            ${cardTopMarkup(index, null)}
             <div class="card-content">
               <div class="reading-body">${content}
               </div>
