@@ -89,7 +89,7 @@ final class SavedCitiesUITests: DeckTestCase {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
         }
         field.typeText("البيت")
-        alert.buttons["حفظ"].tap()
+        alert.buttons["حفظ"].firstMatch.tap()
         XCTAssertTrue(wait { self.city(1).label.hasPrefix("البيت") }, city(1).label)
 
         reveal("حذف", on: city(0)).tap()
