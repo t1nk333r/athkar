@@ -78,7 +78,10 @@ final class SavedCitiesUITests: DeckTestCase {
         XCTAssertTrue(city(1).exists, "both cities are still saved")
         // Jeddah renamed «البيت».
         reveal("تسمية", on: city(1)).tap()
-        let field = app.textFields["cities.rename.field"]
+        // An alert's text field and buttons keep no identifier of their own; find them in the alert.
+        let alert = app.alerts["تسمية المدينة"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 3), "the rename asks for a name")
+        let field = alert.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
         // The field opens on the city's name, «جدة، السعودية».
@@ -86,7 +89,7 @@ final class SavedCitiesUITests: DeckTestCase {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
         }
         field.typeText("البيت")
-        app.buttons["cities.rename.save"].tap()
+        alert.buttons["حفظ"].tap()
         XCTAssertTrue(wait { self.city(1).label.hasPrefix("البيت") }, city(1).label)
 
         reveal("حذف", on: city(0)).tap()
