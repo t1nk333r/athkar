@@ -414,6 +414,43 @@ final class ReminderReplanTests: XCTestCase {
         XCTAssertTrue(harness.world.reports.isEmpty)
     }
 
+    /// The midnight reminder (`ExitReminders`, 23:00 here, so 22:30 with 30 minutes) is owned and planned like the
+    /// others: a recorded Isha loses it, pending and delivered, and its tap opens أوقات الصلاة.
+    @MainActor
+    func testTheMidnightReminderFollowsTheTrackerAndOpensPrayerTimes() async throws {
+        let harness = try Harness()
+        harness.world.exits = ExitReminders(midnight: 30)
+        harness.model.replan()
+        await harness.settle()
+        XCTAssertEqual(harness.ids, (0...6).map { "exit.midnight.\(day($0))" })
+        XCTAssertEqual(harness.model.nextPending?.fireAt, local(day: 0, hour: 22.5))
+
+        harness.world.prayerStates = [PrayerOccurrence(date: day(0), prayer: .isha): .prayed]
+        let start = harness.center.events.count
+        harness.model.replan()
+        await harness.settle()
+        XCTAssertEqual(harness.ids, (1...6).map { "exit.midnight.\(day($0))" })
+        let pass = Array(harness.center.events[start...])
+        XCTAssertTrue(pass.contains(.removeDelivered(["exit.midnight.\(day(0))", "prayer.isha.\(day(0))"])), "\(pass)")
+
+        XCTAssertTrue(ReminderPayload(ruleId: "exit_midnight", requestId: "exit.midnight.\(day(1))").isExit)
+        XCTAssertNil(ReminderPayload(ruleId: "exit_midnight", requestId: "exit.midnight.\(day(1))").occurrence)
+        XCTAssertTrue(harness.world.reports.isEmpty)
+    }
+
+    /// The exit reminders' wording, with the minutes as «بقي …» says them.
+    @MainActor
+    func testTheExitReminderWording() {
+        XCTAssertEqual(ReminderModel.exitTitle(.asr), "خروج وقت العصر")
+        XCTAssertEqual(ReminderModel.exitTitle(.midnight), "منتصف الليل")
+        XCTAssertEqual(ReminderModel.exitBody(.asr, minutes: 15),
+                       "بقي ١٥ دقيقة على اصفرار الشمس تقديرًا، وبه يخرج وقت العصر المختار.")
+        XCTAssertEqual(ReminderModel.exitBody(.midnight, minutes: 10),
+                       "بقي ١٠ دقائق على منتصف الليل، وبه يخرج وقت العشاء المختار.")
+        XCTAssertEqual(ReminderModel.exitBody(.midnight, minutes: 0),
+                       "حان الآن منتصف الليل، وبه يخرج وقت العشاء المختار.")
+    }
+
     /// «حذف كل البيانات»: once the rules are deleted, `eraseAll` replans to nothing, removes every request and banner
     /// the app owns (never another feature's), and forgets the diagnostics times.
     @MainActor
@@ -590,6 +627,7 @@ private final class World {
     var completeToday: Set<Period> = []
     /// The tracker's recorded occurrences.
     var prayerStates: [PrayerOccurrence: PrayerRecordState] = [:]
+    var exits = ExitReminders()
     /// Moves every prayer time, as a location change does.
     var shift: TimeInterval = 0
     var reports: [any Error] = []
@@ -598,7 +636,7 @@ private final class World {
         let zone = self.zone
         let shift = self.shift
         return ReminderModel.PlanInputs(zone: zone, schedule: { schedule($0, zone: zone, shift: shift) },
-                                        completeToday: completeToday, prayerStates: prayerStates)
+                                        completeToday: completeToday, prayerStates: prayerStates, exits: exits)
     }
 
     /// The model's clock: `now`, which then moves on by `tick`.

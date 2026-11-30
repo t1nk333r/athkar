@@ -7,7 +7,8 @@ import SwiftUI
 /// `accentStrong`, which stays readable on a card; so does a red mark (a line, a ring, a small symbol) drawn on a card
 /// or on `surfaceRaised`, where the dark `accent` is too faint. `surfaceRaised` is a well set into a card (the qibla
 /// dial, the undo bar, a field). Every text colour reads at 4.5:1 or more on `background`, `surface` and
-/// `surfaceRaised`, and `onAccent` on `accent`. The PWA keeps its paper and ink until its own restyle (slice H).
+/// `surfaceRaised`, `onAccent` on `accent` and `onCompleted` on `completed`. A switch that is on is tinted
+/// `accentStrong`. The PWA has the same colours (`index.html`, `:root`).
 struct Palette: Sendable {
     /// The scheme these colours are for. A sheet takes the palette from the screen that opened it, and the sheet's
     /// own `colorScheme` can lag behind a theme changed while it is open, so an asset that has light and dark
@@ -22,8 +23,10 @@ struct Palette: Sendable {
     var accent: Color
     var accentStrong: Color
     var accentSoft: Color
-    /// Text and symbols on an `accent` or `completed` fill.
+    /// Text and symbols on an `accent` fill.
     var onAccent: Color
+    /// Text and symbols on a `completed` fill: white reads too faintly on the dark theme's mint.
+    var onCompleted: Color
     var border: Color
     var divider: Color
     var completed: Color
@@ -40,18 +43,18 @@ struct Palette: Sendable {
         background: Color(hex: 0xeef1f6), surface: Color(hex: 0xffffff), surfaceRaised: Color(hex: 0xf7f8fb),
         textPrimary: Color(hex: 0x1d2538), textSecondary: Color(hex: 0x556072), reference: Color(hex: 0x3b4558),
         accent: Color(hex: 0xc8333e), accentStrong: Color(hex: 0xa8242f), accentSoft: Color(hex: 0xf8dfe1),
-        onAccent: Color(hex: 0xffffff), border: Color(hex: 0xd6dce6), divider: Color(hex: 0xa5b1c1),
-        completed: Color(hex: 0x2e6a4e), completedSoft: Color(hex: 0xe0eee6), warning: Color(hex: 0x87602a),
-        warningSoft: Color(hex: 0xf3e8d2))
+        onAccent: Color(hex: 0xffffff), onCompleted: Color(hex: 0xffffff), border: Color(hex: 0xd6dce6),
+        divider: Color(hex: 0xa5b1c1), completed: Color(hex: 0x2e6a4e), completedSoft: Color(hex: 0xe0eee6),
+        warning: Color(hex: 0x87602a), warningSoft: Color(hex: 0xf3e8d2))
 
     private static let dark = Palette(
         colorScheme: .dark,
         background: Color(hex: 0x1d2538), surface: Color(hex: 0x394a66), surfaceRaised: Color(hex: 0x2b3850),
         textPrimary: Color(hex: 0xffffff), textSecondary: Color(hex: 0xc3cbd6), reference: Color(hex: 0xd5dbe4),
         accent: Color(hex: 0xd63843), accentStrong: Color(hex: 0xffa3a8), accentSoft: Color(hex: 0x4a2a36),
-        onAccent: Color(hex: 0xffffff), border: Color(hex: 0x56688a), divider: Color(hex: 0xa5b1c1),
-        completed: Color(hex: 0x8fd6a8), completedSoft: Color(hex: 0x22403a), warning: Color(hex: 0xf0c46c),
-        warningSoft: Color(hex: 0x403a2c))
+        onAccent: Color(hex: 0xffffff), onCompleted: Color(hex: 0x1d2538), border: Color(hex: 0x56688a),
+        divider: Color(hex: 0xa5b1c1), completed: Color(hex: 0x8fd6a8), completedSoft: Color(hex: 0x22403a),
+        warning: Color(hex: 0xf0c46c), warningSoft: Color(hex: 0x403a2c))
 }
 
 extension Color {

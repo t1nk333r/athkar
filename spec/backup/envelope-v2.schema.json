@@ -885,6 +885,22 @@
               }
             }
           }
+        },
+        "exits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "asr": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120
+            },
+            "midnight": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120
+            }
+          }
         }
       }
     }

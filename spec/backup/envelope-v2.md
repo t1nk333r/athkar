@@ -65,6 +65,7 @@ read format 2, because format 2 carries tables the PWAs never had.
 | `reminders.lastShown` | `{ruleId: date}` | `reminder_state`; every key is the `id` of a rule in `rules` |
 | `reminders.location` | object, optional | the active city in `location_profiles`: `latitude`, `longitude`, `label`, `zoneId`, `updatedAt`. Only with «تضمين الموقع» |
 | `reminders.otherCities[]` | optional, at least one | the other saved cities, in the order they were added, each `{latitude, longitude, label, zoneId, updatedAt}` as `location`; a city whose coordinates an earlier one has (the «الموقع الحالي» city can share a saved city's) is left out. Only with `location`, and omitted when there is no other city |
+| `reminders.exits` | `{asr?, midnight?}`, optional | `exit_reminders`: minutes before the yellowing and before midnight (integers 0 … 120), a key only for a reminder that is on; the object only when set. A file with it is not readable by an app that predates it |
 
 What format 2 carries that format 1 does not: the whole adhkar and ruqyah history (format 1 keeps 7 and 365 days
 and only completion for past days), the ruqyah per-sura completions, «سور», «مسبحة», the reading decks «أذكار النوم»

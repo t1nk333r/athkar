@@ -356,13 +356,16 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         /// The other saved cities, in the order they were added; `nil` (the key omitted) when there are none, so a
         /// file with one city stays readable by an app that predates several.
         public var otherCities: [Location]?
+        /// The `exit_reminders` setting, only when the user set it.
+        public var exits: ExitReminders?
 
         public init(rules: [Rule] = [], lastShown: [String: String] = [:], location: Location? = nil,
-                    otherCities: [Location]? = nil) {
+                    otherCities: [Location]? = nil, exits: ExitReminders? = nil) {
             self.rules = rules
             self.lastShown = lastShown
             self.location = location
             self.otherCities = otherCities
+            self.exits = exits
         }
 
         public struct Rule: Codable, Equatable, Sendable {
@@ -547,6 +550,11 @@ extension NativeBackup {
         }
 
         if let owed = ramadan?.qadaOwed { try checkRange(owed, RamadanReminders.qadaRange, "ramadan.qadaOwed") }
+        for kind in ExitReminders.Kind.allCases {
+            if let minutes = reminders.exits?[kind] {
+                try checkRange(minutes, ExitReminders.leadRange, "reminders.exits.\(kind.rawValue)")
+            }
+        }
 
         if let selected = tasbih.selected { try checkID(selected, "tasbih.selected") }
         if let target = tasbih.target { try checkRange(target, 0...9999, "tasbih.target") }
@@ -702,6 +710,7 @@ extension KeyShape {
                 "lastShown": .map(.value),
                 "location": city,
                 "otherCities": .list(city),
+                "exits": object(["asr", "midnight"]),
             ]),
         ])
     }()

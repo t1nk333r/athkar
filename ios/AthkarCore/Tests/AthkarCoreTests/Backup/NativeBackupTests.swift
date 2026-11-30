@@ -171,6 +171,25 @@ struct NativeBackupRoundTripTests {
         try fresh.settings.set(0, for: .qadaOwed)
         #expect(try exportNative(fresh, like: file).ramadan == NativeBackup.Ramadan(qadaOwed: 0))
     }
+
+    /// The exit reminders come back from the example, and `reminders.exits` is left out until they are set.
+    @Test func exitRemindersAreWrittenOnlyWhenSet() throws {
+        var file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        #expect(file.reminders.exits == ExitReminders(midnight: 30))
+        #expect(try imported(nativeFile).settings.value(for: .exitReminders) == ExitReminders(midnight: 30))
+
+        file.reminders.exits = nil
+        let text = String(decoding: try file.encoded(), as: UTF8.self)
+        #expect(!text.contains(#""exits""#))
+        let fresh = try AppDatabase.inMemory()
+        try importer(fresh).importFile(try BackupFile.decode(Data(text.utf8)))
+        #expect(try exportNative(fresh, like: file).reminders.exits == nil)
+
+        try fresh.settings.set(ExitReminders(asr: 10), for: .exitReminders)
+        #expect(try exportNative(fresh, like: file).reminders.exits == ExitReminders(asr: 10))
+        try fresh.settings.set(ExitReminders(), for: .exitReminders)
+        #expect(try exportNative(fresh, like: file).reminders.exits == nil)
+    }
 }
 
 /// Each table's rows as column → value, without the `ignored` columns.
@@ -205,7 +224,7 @@ struct NativeBackupImportTests {
         expected.salawat = 1
         expected.prayers = 6
         expected.reminders = 2
-        expected.settings = 17
+        expected.settings = 18
         #expect(planned == expected)
         #expect(try importer(database).importFile(file) == planned)
     }
@@ -389,6 +408,8 @@ struct NativeBackupImportTests {
         ("fasts owed out of range", [(#""qadaOwed": 3"#, #""qadaOwed": 1000"#)], "ramadan.qadaOwed"),
         ("unknown Ramadan reminder", [(#""eid": true"#, #""eid": true, "tarawih": true"#)],
          "ramadan.reminders.tarawih"),
+        ("exit reminder out of range", [(#""midnight": 30"#, #""midnight": 121"#)], "reminders.exits.midnight"),
+        ("unknown exit reminder", [(#""midnight": 30"#, #""midnight": 30, "fajr": 10"#)], "reminders.exits.fajr"),
         ("unknown Ramadan Isha", [(#""ramadanIsha": "maghrib-120""#, #""ramadanIsha": "maghrib-150""#)], nil),
         ("other cities without the active one", [(#""lastShown": {"#, #""otherCities": [\#(city(24.69))], "lastShown": {"#)],
          "reminders.otherCities"),

@@ -153,6 +153,8 @@ private enum Tables {
             },
             lastShown: Dictionary(uniqueKeysWithValues: shown.map { ($0.ruleId, $0.lastShownLocalDate) }),
             location: active.map(entry),
-            otherCities: others.isEmpty ? nil : others.map(entry))
+            otherCities: others.isEmpty ? nil : others.map(entry),
+            // Both turned off again reads as never set.
+            exits: try stored(.exitReminders, in: db).flatMap { $0.anyEnabled ? $0 : nil })
     }
 }

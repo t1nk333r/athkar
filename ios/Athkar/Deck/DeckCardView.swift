@@ -180,7 +180,7 @@ struct DeckCardView: View {
         }
         .environment(\.layoutDirection, card.status == .numeric ? .leftToRight : .rightToLeft)
         .font((isDhikrCard ? Font.body : .subheadline).weight(.bold))
-        .foregroundStyle(palette.onAccent)
+        .foregroundStyle(complete ? palette.onCompleted : palette.onAccent)
         .lineLimit(1)
         .fixedSize()
         .padding(.horizontal, isDhikrCard ? 18 : 14)
