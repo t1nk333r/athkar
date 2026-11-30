@@ -81,9 +81,13 @@ final class SavedCitiesUITests: DeckTestCase {
         let field = app.textFields["cities.rename.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap()
+        // The field opens on the city's name, «جدة، السعودية».
+        if let text = field.value as? String, !text.isEmpty {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
+        }
         field.typeText("البيت")
         app.buttons["cities.rename.save"].tap()
-        XCTAssertTrue(wait { self.city(1).label.contains("البيت") }, city(1).label)
+        XCTAssertTrue(wait { self.city(1).label.hasPrefix("البيت") }, city(1).label)
 
         reveal("حذف", on: city(0)).tap()
         XCTAssertTrue(wait { !self.city(1).exists }, "one city left")
