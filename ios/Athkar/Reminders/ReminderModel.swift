@@ -223,7 +223,9 @@ final class ReminderModel {
         let yesterday = LocalDate.adding(-1, to: today)
         let exits = recorded.compactMap { occurrence -> String? in
             guard occurrence.date == today || occurrence.date == yesterday else { return nil }
-            let kind = ExitReminders.Kind.allCases.first { $0.prayer == occurrence.prayer }
+            let kind = ExitReminders.Kind.allCases.first {
+                $0.prayer == occurrence.prayer && inputs?.exits[$0] != nil
+            }
             return kind.map { "exit.\($0.rawValue).\(occurrence.date)" }
         }
         let settled = ((inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }
