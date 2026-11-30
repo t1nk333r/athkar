@@ -295,7 +295,7 @@ final class AppModel {
 
     /// أوقات الصلاة: in أخرى when «اليوم» was opened there, otherwise its tab.
     func showPrayerTimes() {
-        if rootTab == .adhkar, tab == .other, otherSection == .today {
+        if shownRootTab == .adhkar, tab == .other, otherSection == .today {
             otherSection = .prayerTimes
         } else {
             rootTab = .prayer
@@ -320,7 +320,7 @@ final class AppModel {
 
     /// «التقويم» from «اليوم»: in المزيد, or in أخرى when «اليوم» was opened there.
     func showCalendar() {
-        if rootTab == .more {
+        if shownRootTab == .more {
             moreSection = .calendar
         } else {
             otherSection = .calendar

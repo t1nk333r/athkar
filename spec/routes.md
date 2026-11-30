@@ -41,7 +41,8 @@ is recorded.
 
 ## Opening a route
 
-Every route opens in the الأذكار tab, «اليوم» too: in أخرى, where it was before the tab bar. A route opens over
+Every route opens in the الأذكار tab, «اليوم» too: in أخرى, where it was before the tab bar. A route, and a tapped
+prayer or Ramadan reminder, opens over
 whatever was on screen. Every tab closes its sheets (الإعدادات and everything opened from it, the reset and completion
 sheets, and the sheets of the other tabs) so the opened place shows. Opening a route writes nothing.
 
