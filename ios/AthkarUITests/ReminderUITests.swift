@@ -57,4 +57,26 @@ final class ReminderUITests: DeckTestCase {
         XCTAssertTrue(isOn(reveal(app.switches["settings.reminder.evening"])))
         closeSettings()
     }
+
+    /// «قبل منتصف الليل» is planned with iOS, offers its minutes, and is still on after a relaunch.
+    func testTheMidnightReminderIsPlannedAndPersists() {
+        launch()
+        enterRiyadh()
+
+        app.buttons["prayer.reminders"].tap()
+        XCTAssertTrue(app.switches["prayer.reminder.fajr"].waitForExistence(timeout: 3))
+        toggle("prayer.reminder.exit.midnight", to: true)
+        allowNotificationsIfAsked()
+        XCTAssertTrue(reveal(app.buttons["prayer.reminder.exit.midnight.offset"]).exists, "minutes picker")
+        XCTAssertTrue(nextReminderNote.waitForExistence(timeout: 5), "a pending reminder")
+        app.buttons["prayer.reminders.done"].tap()
+
+        launch(reset: false, answer: nil)
+        app.buttons["tab.other"].tap()
+        app.buttons["other.prayerTimes"].tap()
+        app.buttons["prayer.reminders"].tap()
+        XCTAssertTrue(app.switches["prayer.reminder.fajr"].waitForExistence(timeout: 3))
+        XCTAssertTrue(isOn(reveal(app.switches["prayer.reminder.exit.midnight"])))
+        XCTAssertFalse(isOn(reveal(app.switches["prayer.reminder.exit.asr"])))
+    }
 }

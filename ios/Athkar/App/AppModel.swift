@@ -164,7 +164,9 @@ final class AppModel {
                 completeToday: adhkar.completedPeriods(on: today),
                 prayerStates: tracker.states(from: today, days: ReminderPlanner.horizonDays),
                 ramadan: ramadan.reminders,
-                hijriOffset: prayer.settings.hijriOffset)
+                hijriOffset: prayer.settings.hijriOffset,
+                exits: prayer.exitReminders,
+                asrSchool: prayer.settings.asrSchool)
         }
         // A Ramadan reminder turned on asks for permission, as a rule does; any change replans.
         ramadan.didChangeReminders = { [weak self] enabled in
@@ -192,7 +194,7 @@ final class AppModel {
     func open(_ payload: ReminderPayload) {
         if let route = AppRoute(reminder: payload) {
             open(route)
-        } else if payload.isPrayer {
+        } else if payload.isPrayer || payload.isExit {
             routesOpened += 1
             tab = .other
             otherSection = .prayerTimes

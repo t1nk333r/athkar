@@ -146,6 +146,7 @@ private enum Tables {
             location: location.map {
                 .init(latitude: $0.latitude, longitude: $0.longitude, label: $0.label, zoneId: $0.zoneId,
                       updatedAt: $0.updatedAt)
-            })
+            },
+            exits: try stored(.exitReminders, in: db))
     }
 }
