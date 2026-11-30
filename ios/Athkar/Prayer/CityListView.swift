@@ -12,6 +12,7 @@ struct CityListView: View {
     @Environment(\.palette) private var palette
     @State private var showsAdd = false
     @State private var renaming: LocationProfile?
+    @State private var showsRename = false
     @State private var name = ""
     private let directory = CityDirectory.shared
 
@@ -78,15 +79,16 @@ struct CityListView: View {
                 }
                 .environment(\.palette, palette)
             }
-            .alert("تسمية المدينة", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            // `presenting` holds the city for the buttons, whenever SwiftUI resets `showsRename`.
+            .alert("تسمية المدينة", isPresented: $showsRename, presenting: renaming) { city in
                 TextField("الاسم", text: $name)
                     .accessibilityIdentifier("cities.rename.field")
                 Button("حفظ") {
-                    if let renaming { model.rename(renaming, to: name) }
+                    model.rename(city, to: name)
                 }
                 .accessibilityIdentifier("cities.rename.save")
                 Button("إلغاء", role: .cancel) {}
-            } message: {
+            } message: { _ in
                 Text("اترك الاسم فارغًا ليظهر اسم أقرب مدينة.")
             }
         }
@@ -131,6 +133,7 @@ struct CityListView: View {
             Button {
                 name = city.label ?? ""
                 renaming = city
+                showsRename = true
             } label: {
                 Label("تسمية", systemImage: "pencil")
             }

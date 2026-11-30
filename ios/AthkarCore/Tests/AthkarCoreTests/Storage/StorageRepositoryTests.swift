@@ -695,6 +695,20 @@ struct StorageRepositoryTests {
         #expect(try location.profile()?.label == nil)
     }
 
+    /// A name given to «الموقع الحالي» survives a fix at the same place and goes when the device has moved.
+    @Test func aDeviceCityKeepsItsNameWhileItStays() throws {
+        let location = database.location
+        let home = try location.save(LocationProfile(latitude: 21.42, longitude: 39.83, source: .device,
+                                                     updatedAt: t0))
+        try location.rename(try #require(home.id), to: "البيت")
+        let again = try location.save(LocationProfile(latitude: 21.42, longitude: 39.83, source: .device,
+                                                      updatedAt: t1))
+        #expect(again.label == "البيت")
+        let moved = try location.save(LocationProfile(latitude: 26.33, longitude: 43.97, source: .device,
+                                                      updatedAt: t1))
+        #expect(moved.label == nil)
+    }
+
     /// Expected values are what `node -e 'Math.round(x * 100) / 100'` prints: halves go toward +∞, so the sign
     /// matters (Swift's `.rounded()` would give -33.87 and -12.35).
     @Test(arguments: [(-33.865, -33.86), (33.865, 33.87), (-12.345, -12.34), (12.345, 12.35),

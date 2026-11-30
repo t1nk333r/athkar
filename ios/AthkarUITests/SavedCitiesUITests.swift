@@ -76,16 +76,29 @@ final class SavedCitiesUITests: DeckTestCase {
 
         openCities()
         XCTAssertTrue(city(1).exists, "both cities are still saved")
-        // The trailing edge is on the left in Arabic; swipe whichever way reveals «حذف».
-        let row = city(0)
-        let delete = app.buttons["حذف"]
-        row.swipeRight()
-        if !delete.waitForExistence(timeout: 2) { row.swipeLeft() }
-        XCTAssertTrue(delete.waitForExistence(timeout: 2))
-        delete.tap()
+        // Jeddah renamed «البيت».
+        reveal("تسمية", on: city(1)).tap()
+        let field = app.textFields["cities.rename.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("البيت")
+        app.buttons["cities.rename.save"].tap()
+        XCTAssertTrue(wait { self.city(1).label.contains("البيت") }, city(1).label)
+
+        reveal("حذف", on: city(0)).tap()
         XCTAssertTrue(wait { !self.city(1).exists }, "one city left")
         XCTAssertTrue(wait { self.city(0).isSelected }, "deleting the active city activates the other")
         app.buttons["cities.done"].tap()
         XCTAssertTrue(wait { self.fajr().label == jeddahFajr })
+        XCTAssertTrue(app.buttons["location.chip"].label.hasPrefix("البيت"), app.buttons["location.chip"].label)
+    }
+
+    /// A row's swipe action. The trailing edge is on the left in Arabic; swipe whichever way reveals it.
+    private func reveal(_ action: String, on row: XCUIElement) -> XCUIElement {
+        let button = app.buttons[action]
+        row.swipeRight()
+        if !button.waitForExistence(timeout: 2) { row.swipeLeft() }
+        XCTAssertTrue(button.waitForExistence(timeout: 2), action)
+        return button
     }
 }

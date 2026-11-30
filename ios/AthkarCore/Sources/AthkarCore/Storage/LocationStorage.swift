@@ -120,6 +120,10 @@ public struct LocationRepository: Sendable {
             if let current = try LocationProfile.filter(Column("source") == deviceSource).fetchOne(db) {
                 stored.id = current.id
                 stored.active = current.active
+                // A name the user gave stays while the fix is the same place.
+                if stored.label == nil, current.latitude == stored.latitude, current.longitude == stored.longitude {
+                    stored.label = current.label
+                }
             }
         } else if let twin = try LocationProfile
             .filter(Column("source") != deviceSource && Column("latitude") == profile.latitude

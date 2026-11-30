@@ -114,7 +114,9 @@ struct PrayerTimesView: View {
                 } label: {
                     HStack(spacing: 6) {
                         if model.isLocating { ProgressView() } else { Image(systemName: "location.fill") }
-                        Text(model.location == nil ? "تحديد الموقع" : "تحديث الموقع")
+                        // From a city chosen by hand it adds or activates «الموقع الحالي» instead of refreshing it.
+                        Text(model.location == nil ? "تحديد الموقع"
+                             : model.location?.source == .device ? "تحديث الموقع" : "الموقع الحالي")
                     }
                     .pill(palette, prominent: true)
                 }
@@ -504,6 +506,8 @@ struct LocationChip: View {
             }
             .frame(maxWidth: .infinity)
             .task { await cities.load() }
+            // Deleting the last city removes the chip with its sheet: the list must not come back with the next city.
+            .onDisappear { showsCities = false }
             .sheet(isPresented: $showsCities) {
                 CityListView(model: model)
                     .environment(\.palette, palette)
