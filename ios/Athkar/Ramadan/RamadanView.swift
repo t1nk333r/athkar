@@ -38,12 +38,9 @@ struct RamadanView: View {
     }
 
     private func header(_ title: String) -> some View {
-        Text(title)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(palette.textSecondary)
+        SectionTitle(title)
             .padding(.top, 10)
             .padding(.horizontal, 4)
-            .accessibilityAddTraits(.isHeader)
     }
 
     // MARK: Reminders
@@ -60,8 +57,11 @@ struct RamadanView: View {
         .card(palette)
     }
 
+    /// Today's time only on a day the reminder fires; otherwise only when it fires.
     private func reminderRow(_ kind: RamadanReminders.Kind, today: PrayerSchedule?) -> some View {
-        let at = today?[kind.base].map { $0.addingTimeInterval(-TimeInterval(kind.minutesBefore * 60)) }
+        let fires = today.flatMap { HijriDate.of($0.localDate, offset: prayer.settings.hijriOffset) }
+            .map(kind.applies(on:)) ?? false
+        let at = fires ? today?[kind.base].map { $0.addingTimeInterval(-TimeInterval(kind.minutesBefore * 60)) } : nil
         let lead = RamadanText.lead(kind)
         return Toggle(isOn: Binding(get: { ramadan.reminders[kind] },
                                     set: { on in Task { await ramadan.setReminder(kind, enabled: on) } })) {
@@ -74,7 +74,7 @@ struct RamadanView: View {
                     .foregroundStyle(palette.textSecondary)
             }
         }
-        .tint(palette.accent)
+        .tint(palette.accentStrong)
         .padding(.vertical, 10)
         .accessibilityIdentifier("ramadan.reminder.\(kind.rawValue)")
     }

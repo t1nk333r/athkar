@@ -351,6 +351,9 @@
     "lastShown": {
       "adhkar_evening": "2026-10-31",
       "adhkar_morning": "2026-10-31"
+    },
+    "exits": {
+      "midnight": 30
     }
   }
 }

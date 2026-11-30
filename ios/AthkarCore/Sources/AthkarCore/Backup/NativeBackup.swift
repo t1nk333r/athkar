@@ -346,16 +346,26 @@ public struct NativeBackup: Codable, Equatable, Sendable {
     }
 
     /// `reminder_rules`, `reminder_state` (rule ID → the last local date its notification was shown) and, only when
-    /// the user included it, `location_profiles`.
+    /// the user included it, `location_profiles`: the active city as `location`, the other saved cities as
+    /// `otherCities`.
     public struct Reminders: Codable, Equatable, Sendable {
         public var rules: [Rule]
         public var lastShown: [String: String]
+        /// The active city.
         public var location: Location?
+        /// The other saved cities, in the order they were added; `nil` (the key omitted) when there are none, so a
+        /// file with one city stays readable by an app that predates several.
+        public var otherCities: [Location]?
+        /// The `exit_reminders` setting, only when the user set it.
+        public var exits: ExitReminders?
 
-        public init(rules: [Rule] = [], lastShown: [String: String] = [:], location: Location? = nil) {
+        public init(rules: [Rule] = [], lastShown: [String: String] = [:], location: Location? = nil,
+                    otherCities: [Location]? = nil, exits: ExitReminders? = nil) {
             self.rules = rules
             self.lastShown = lastShown
             self.location = location
+            self.otherCities = otherCities
+            self.exits = exits
         }
 
         public struct Rule: Codable, Equatable, Sendable {
@@ -540,6 +550,11 @@ extension NativeBackup {
         }
 
         if let owed = ramadan?.qadaOwed { try checkRange(owed, RamadanReminders.qadaRange, "ramadan.qadaOwed") }
+        for kind in ExitReminders.Kind.allCases {
+            if let minutes = reminders.exits?[kind] {
+                try checkRange(minutes, ExitReminders.leadRange, "reminders.exits.\(kind.rawValue)")
+            }
+        }
 
         if let selected = tasbih.selected { try checkID(selected, "tasbih.selected") }
         if let target = tasbih.target { try checkRange(target, 0...9999, "tasbih.target") }
@@ -604,14 +619,30 @@ extension NativeBackup {
             guard ruleIds.contains(Array(ruleId.utf8)) else { throw invalid("reminders.lastShown.\(ruleId)", "no such rule") }
             try checkDate(date, "reminders.lastShown.\(ruleId)")
         }
-        if let location = reminders.location {
+        func checkLocation(_ location: Reminders.Location, _ path: String) throws {
             guard (-90...90).contains(location.latitude) else {
-                throw invalid("reminders.location.latitude", "\(location.latitude) is out of range")
+                throw invalid("\(path).latitude", "\(location.latitude) is out of range")
             }
             guard (-180...180).contains(location.longitude) else {
-                throw invalid("reminders.location.longitude", "\(location.longitude) is out of range")
+                throw invalid("\(path).longitude", "\(location.longitude) is out of range")
             }
-            if let zone = location.zoneId { try checkID(zone, "reminders.location.zoneId") }
+            if let zone = location.zoneId { try checkID(zone, "\(path).zoneId") }
+        }
+        if let location = reminders.location { try checkLocation(location, "reminders.location") }
+        if let others = reminders.otherCities {
+            guard let location = reminders.location else {
+                throw invalid("reminders.otherCities", "other cities need the active city in reminders.location")
+            }
+            guard !others.isEmpty else { throw invalid("reminders.otherCities", "omitted when there are none") }
+            // A city's key is its coordinates, the active city's included.
+            var seen: Set<[Double]> = [[location.latitude, location.longitude]]
+            for (index, city) in others.enumerated() {
+                let path = "reminders.otherCities[\(index)]"
+                try checkLocation(city, path)
+                guard seen.insert([city.latitude, city.longitude]).inserted else {
+                    throw invalid(path, "repeats the coordinates of an earlier city")
+                }
+            }
         }
     }
 
@@ -632,6 +663,7 @@ extension KeyShape {
             .object(Dictionary(uniqueKeysWithValues: keys.map { ($0, .value) } + nullable.map { ($0, .nullable) }))
         }
         let sura = KeyShape.list(object(["date", "suraId", "completedAt"]))
+        let city = object(["latitude", "longitude"], nullable: ["label", "zoneId", "updatedAt"])
         return .object([
             "meta": object(["format", "app", "exportedAt", "timeZone"]),
             "preferences": object(["theme", "textSize", "lineSpacing", "haptics", "longOrder",
@@ -676,7 +708,9 @@ extension KeyShape {
                 "rules": .list(object(["id", "kind", "weekdays", "enabled"],
                                       nullable: ["prayer", "offsetMinutes", "localTime"])),
                 "lastShown": .map(.value),
-                "location": object(["latitude", "longitude"], nullable: ["label", "zoneId", "updatedAt"]),
+                "location": city,
+                "otherCities": .list(city),
+                "exits": object(["asr", "midnight"]),
             ]),
         ])
     }()

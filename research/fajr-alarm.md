@@ -206,7 +206,7 @@ Guidelines read at [developer.apple.com/app-store/review/guidelines](https://dev
   completion, local notifications, etc." A scheduled alarm or local notification fits. A keep-alive audio session to ring through
   Silent would not, and is not proposed.
 - **2.5.9** "Apps that alter or disable the functions of standard switches, such as the Volume Up/Down and Ring/Silent switches,
-  or other native user interface elements or behaviors will be rejected." AlarmKit is Apple's own route for an alarm that rings
+  or other native user interface elements or behaviors will be rejected. …" AlarmKit is Apple's own route for an alarm that rings
   on Silent and does not alter the switch `[INFERENCE]`; say so in the Notes for Review (2.3.1(a) below) so a reviewer does not
   read "rings through Silent" as 2.5.9.
 - **2.5.16** "Widgets, extensions, and notifications should be related to the content and functionality of your app." A Fajr alarm

@@ -190,10 +190,12 @@ public struct BackupImporter: Sendable {
         ] where written {
             summary.settings += 1
         }
+        // A PWA keeps one location: it becomes the active city, only on a device with none.
         if let location = reminders.location, try LocationProfile.fetchCount(db) == 0 {
-            try LocationProfile(latitude: location.latitude, longitude: location.longitude, source: .imported,
-                                updatedAt: location.updatedAt).insert(db)
-            summary.location = true
+            try LocationRepository.save(LocationProfile(latitude: location.latitude, longitude: location.longitude,
+                                                        source: .imported, updatedAt: location.updatedAt),
+                                        activate: true, in: db)
+            summary.cities += 1
         }
     }
 

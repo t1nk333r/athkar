@@ -103,6 +103,14 @@ final class RuqyahDeckModel: DeckModel {
 
     var cardsLabel: String { "مقاطع \(selectedSura.surah)" }
 
+    /// Every sura's segments in pack order, each with its sura and its number within the sura: what search indexes,
+    /// whichever sura is on screen.
+    var everySegment: [(sura: RuqyahSura, number: Int, content: RuqyahSegmentContent)] {
+        suwar.flatMap { sura in
+            contents[sura.segments].enumerated().map { (sura: sura, number: $0.offset + 1, content: $0.element) }
+        }
+    }
+
     // MARK: Summary
 
     /// `updateSessionProgress`: the summary row follows the shown sura; the today line keeps the whole day.

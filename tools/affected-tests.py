@@ -157,6 +157,9 @@ UI_BLACK_BOX = {
     "PrayerTrackerUITests": [APP + "Tracker/*.swift", APP + "Screens/OtherSectionsView.swift", *PRAYER],
     # The tab bar (RootTabView, in "*"): each tab's screen, المزيد's sections and the tab kept for the next launch.
     "RootTabsUITests": [APP + "Qibla/*.swift", APP + "Tracker/*.swift", APP + "Ramadan/*.swift", *SETTINGS, *PRAYER],
+    # «بحث في الأذكار»: its sheet, a result's card and opening it in its deck.
+    "SearchUITests": [APP + "Screens/SearchView.swift", APP + "Deck/ReadingDeckModel.swift",
+                      APP + "Deck/RuqyahDeckModel.swift"],
     # «الصلاة على النبي ﷺ»: its row (the Friday line follows the prayer times), its reading deck and dialog.
     "SalawatUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Screens/OtherSectionsView.swift",
                        APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", *PRAYER],
@@ -164,6 +167,8 @@ UI_BLACK_BOX = {
     "SleepUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Screens/OtherSectionsView.swift",
                      APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", "fonts/*.ttf"],
     "QiblaUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Qibla/*.swift", *PRAYER],
+    # «المدن» from the location chip: adds two cities from the bundled list, switches and deletes.
+    "SavedCitiesUITests": [APP + "Screens/OtherSectionsView.swift", *PRAYER],
     # «رمضان»: its row, the fasts owed and the Isha choice.
     "RamadanUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Ramadan/*.swift", *PRAYER],
     "ReminderUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Reminders/*.swift", *SETTINGS, *PRAYER],

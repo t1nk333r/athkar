@@ -2,16 +2,21 @@ import AthkarCore
 import Foundation
 import Observation
 
-/// The prayer-times section (NATIVE_APP_PLAN.md §7.3–7.4): the location profile, the calculation settings, and the
-/// schedule of the day on screen. Every choice is written to SQLite at once, the default included, so a later PWA
+/// The prayer-times section (NATIVE_APP_PLAN.md §7.3–7.4): the saved cities and the active one, the calculation
+/// settings, and the schedule of the day on screen. Every choice is written to SQLite at once, the default included, so a later PWA
 /// import cannot override it.
 @MainActor
 @Observable
 final class PrayerTimesModel {
+    /// The active city: the times, the reminders and the lock-screen widget follow it.
     private(set) var location: LocationProfile?
+    /// Every saved city, in the order they were added.
+    private(set) var cities: [LocationProfile] = []
     private(set) var settings: CalculationSettings
     /// Minutes from each adhan to its iqama, which the counters count to after the adhan.
     private(set) var iqama: IqamaDelays
+    /// «قبل اصفرار الشمس» and «قبل منتصف الليل» (`exit_reminders`), which follow these times.
+    private(set) var exitReminders: ExitReminders
     /// Days from today of the schedule on screen.
     private(set) var dayOffset = 0
     private(set) var isLocating = false
@@ -34,8 +39,10 @@ final class PrayerTimesModel {
         self.report = report
         let location = try locations.profile()
         self.location = location
+        cities = try locations.cities()
         settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
         iqama = try settingsRepository.value(for: .iqamaDelays)
+        exitReminders = try settingsRepository.value(for: .exitReminders)
         publishWidget()
     }
 
@@ -108,7 +115,8 @@ final class PrayerTimesModel {
 
     // MARK: Location
 
-    /// «تحديد الموقع»: one fix, rounded to two decimals, saved as the only profile.
+    /// «تحديد الموقع» and «الموقع الحالي»: one fix, rounded to two decimals, saved as the current-location city (moved,
+    /// not added again) and made active.
     func locate() async {
         guard !isLocating else { return }
         isLocating = true
@@ -128,18 +136,45 @@ final class PrayerTimesModel {
         }
     }
 
-    /// Manual coordinates (§7.4), for users who deny location.
-    func setManualLocation(latitude: Double, longitude: Double) {
+    /// Manual coordinates (§7.4), for users who deny location, or a city picked from the bundled list (`label` is its
+    /// name): added to the saved cities and made active.
+    func setManualLocation(latitude: Double, longitude: Double, label: String? = nil) {
         locationProblem = nil
-        save(LocationProfile(latitude: latitude, longitude: longitude, source: .manual, updatedAt: Date()))
+        save(LocationProfile(label: label, latitude: latitude, longitude: longitude,
+                             source: label == nil ? .manual : .list, updatedAt: Date()))
+    }
+
+    /// Makes a saved city the active one.
+    func activate(_ city: LocationProfile) {
+        guard let id = city.id, id != location?.id else { return }
+        change { _ = try locations.activate(id) }
+    }
+
+    /// Deletes a saved city; deleting the active one activates the first remaining city, or leaves none.
+    func delete(_ city: LocationProfile) {
+        guard let id = city.id else { return }
+        change { _ = try locations.delete(id) }
+    }
+
+    func rename(_ city: LocationProfile, to label: String) {
+        guard let id = city.id else { return }
+        change { try locations.rename(id, to: label) }
     }
 
     private func save(_ profile: LocationProfile) {
+        change { _ = try locations.save(profile) }
+    }
+
+    /// Writes the cities, then reads the active one and the list again. The calculation follows the active city's
+    /// latitude while no method is set (Umm al-Qura except beyond 48°); the widget follows the city, and the reminders
+    /// replan when `location` changes (`AthkarApp`).
+    private func change(_ write: () throws -> Void) {
         do {
-            try locations.save(profile)
-            location = profile
-            // An unset method follows the latitude (Umm al-Qura except beyond 48°).
-            settings = try settingsRepository.calculationSettings(latitude: profile.latitude)
+            try write()
+            let location = try locations.profile()
+            self.location = location
+            cities = try locations.cities()
+            settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
         } catch {
             report(error)
         }
@@ -153,20 +188,23 @@ final class PrayerTimesModel {
         do {
             settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
             iqama = try settingsRepository.value(for: .iqamaDelays)
+            exitReminders = try settingsRepository.value(for: .exitReminders)
         } catch {
             report(error)
         }
         publishWidget()
     }
 
-    /// After a backup import or «حذف كل البيانات»: the location, the calculation settings and the iqama delays are
+    /// After a backup import or «حذف كل البيانات»: the cities, the calculation settings and the iqama delays are
     /// read again.
     func reload() {
         do {
             let location = try locations.profile()
             self.location = location
+            cities = try locations.cities()
             settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
             iqama = try settingsRepository.value(for: .iqamaDelays)
+            exitReminders = try settingsRepository.value(for: .exitReminders)
             locationProblem = nil
         } catch {
             report(error)
@@ -196,6 +234,22 @@ final class PrayerTimesModel {
             report(error)
         }
         publishWidget()
+    }
+
+    /// Turns an exit reminder off (`nil`) or sets its minutes before. Returns whether it was stored; a refused write is
+    /// reported and changes nothing.
+    @discardableResult
+    func setExitReminder(_ kind: ExitReminders.Kind, minutes: Int?) -> Bool {
+        var next = exitReminders
+        next[kind] = minutes
+        do {
+            try settingsRepository.set(next, for: .exitReminders)
+            exitReminders = next
+            return true
+        } catch {
+            report(error)
+            return false
+        }
     }
 
     private func write<Value>(_ value: Value, _ key: SettingKey<Value>, apply: (inout CalculationSettings) -> Void) {

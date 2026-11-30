@@ -174,6 +174,18 @@ function nativeErrors(backup, errors) {
   for (const ruleId of Object.keys(isObject(reminders.lastShown) ? reminders.lastShown : {})) {
     if (!ids.has(ruleId)) errors.push(`backup.reminders.lastShown.${ruleId}: no such rule`);
   }
+  if (isObject(reminders.location)) noNul(reminders.location.zoneId, "reminders.location.zoneId");
+  // Optional: the saved cities other than the active one (location), keyed by their coordinates.
+  if ("otherCities" in reminders) {
+    if (!isObject(reminders.location)) errors.push("backup.reminders.otherCities: other cities need the active city in reminders.location");
+    const seen = new Set(isObject(reminders.location) ? [JSON.stringify([reminders.location.latitude, reminders.location.longitude])] : []);
+    list(reminders.otherCities).forEach((row, i) => {
+      noNul(row.zoneId, `reminders.otherCities[${i}].zoneId`);
+      const key = JSON.stringify([row.latitude, row.longitude]);
+      if (seen.has(key)) errors.push(`backup.reminders.otherCities[${i}]: repeats the coordinates of an earlier city`);
+      seen.add(key);
+    });
+  }
   return errors;
 }
 
@@ -200,7 +212,7 @@ for (const file of files) {
     failed = true;
     for (const error of errors) console.error(`✗ ${file}: ${error}`);
   } else {
-    console.log(`✓ ${file}: valid ${envelope.meta.app} backup (format ${envelope.meta.format})${envelope.reminders?.location ? " (includes location)" : ""}`);
+    console.log(`✓ ${file}: valid ${envelope.meta.app} backup (format ${envelope.meta.format})${envelope.reminders?.location ? ` (includes location${envelope.reminders.otherCities ? ` and ${envelope.reminders.otherCities.length} other ${envelope.reminders.otherCities.length === 1 ? "city" : "cities"}` : ""})` : ""}`);
   }
 }
 process.exit(failed ? 1 : 0);

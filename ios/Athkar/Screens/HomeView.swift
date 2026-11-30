@@ -11,6 +11,9 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsSettings = false
+    @State private var showsSearch = false
+    /// The search result whose card opens once the search has closed.
+    @State private var chosenSearchEntry: SearchEntry?
     @State private var showsResetScope = false
     /// A week/everything reset chosen in the picker, confirmed once the picker has closed.
     @State private var chosenScope: ResetScope?
@@ -82,6 +85,15 @@ struct HomeView: View {
         // following every size, accessibility sizes included, through `typeScale`. Sheets below are not capped.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(palette.background.ignoresSafeArea())
+        .sheet(isPresented: $showsSearch, onDismiss: openChosenSearchEntry) {
+            SearchView(app: app) {
+                showsSearch = false
+            } choose: { entry in
+                chosenSearchEntry = entry
+                showsSearch = false
+            }
+            .environment(\.palette, palette)
+        }
         .sheet(isPresented: $showsSettings) {
             SettingsView(app: app)
                 .environment(\.palette, palette)
@@ -188,7 +200,7 @@ struct HomeView: View {
     }
 
     /// «⋯»: on the أخرى list, «قائمة» or «شبكة» for its layout; then إعادة (the scope picker for the deck or «مسبحة»
-    /// on screen) and الإعدادات.
+    /// on screen), «بحث في الأذكار» and الإعدادات.
     private func moreMenu(palette: Palette) -> some View {
         Menu {
             if app.showsOtherList {
@@ -208,6 +220,12 @@ struct HomeView: View {
             .disabled(app.resettable?.canReset != true)
             .accessibilityIdentifier("header.reset")
             Button {
+                showsSearch = true
+            } label: {
+                Label("بحث في الأذكار", systemImage: "magnifyingglass")
+            }
+            .accessibilityIdentifier("header.search")
+            Button {
                 showsSettings = true
             } label: {
                 Label("الإعدادات", systemImage: "slider.horizontal.3")
@@ -220,7 +238,7 @@ struct HomeView: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(app.showsOtherList ? "المزيد: العرض وإعادة والإعدادات" : "المزيد: إعادة والإعدادات")
+        .accessibilityLabel(app.showsOtherList ? "المزيد: العرض وإعادة والبحث والإعدادات" : "المزيد: إعادة والبحث والإعدادات")
         .accessibilityIdentifier("header.more")
     }
 
@@ -384,7 +402,7 @@ struct HomeView: View {
         guard !app.settings.longOrderPromptAnswered else { return }
         try? await Task.sleep(for: .milliseconds(700))
         while !app.settings.longOrderPromptAnswered, !Task.isCancelled {
-            let busy = showsSettings || showsResetScope || completedDeck != nil || scopeConfirmation != nil
+            let busy = showsSettings || showsSearch || showsResetScope || completedDeck != nil || scopeConfirmation != nil
                 || app.failure != nil || Self.isPresenting
             if !busy {
                 showsLongOrderPrompt = true
@@ -408,9 +426,31 @@ struct HomeView: View {
         openedTransfer = model
     }
 
+    /// The chosen search result's card, once the search has closed: its deck, its sura for a ruqyah segment, and the
+    /// card when the deck can move there. A day that rolled over while the search was open leaves the deck where the
+    /// new day starts it.
+    private func openChosenSearchEntry() {
+        guard let entry = chosenSearchEntry else { return }
+        chosenSearchEntry = nil
+        guard !app.ensureCurrentDay() else {
+            // The new day starts the deck over: it opens where it now stands.
+            app.selection = entry.deck
+            let deck = app.deck(entry.deck)
+            AccessibilityNotification.Announcement(deck.spokenPosition(deck.currentIndex)).post()
+            return
+        }
+        app.selection = entry.deck
+        let deck = app.deck(entry.deck)
+        if let section = entry.section { deck.selectSection(section) }
+        guard let index = deck.cards.firstIndex(where: { $0.id == entry.cardID }), deck.canReach(index) else { return }
+        deck.show(index)
+        AccessibilityNotification.Announcement(deck.spokenPosition(index)).post()
+    }
+
     /// Closes this screen's sheets and alerts (the settings with everything opened from them).
     private func closeSheets(keepingTransfer: Bool = false) {
         showsSettings = false
+        showsSearch = false
         showsResetScope = false
         chosenScope = nil
         scopeConfirmation = nil

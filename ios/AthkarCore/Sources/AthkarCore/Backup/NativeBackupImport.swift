@@ -21,14 +21,14 @@ public struct BackupImportSummary: Equatable, Sendable {
     public var reminders = 0
     /// `settings` rows, the «مسبحة» phrases and the selected «سور» sura included.
     public var settings = 0
-    /// The location profile.
-    public var location = false
+    /// Saved cities.
+    public var cities = 0
 
     public init() {}
 
     /// Nothing in the file is missing here.
     public var isEmpty: Bool {
-        adhkar + ruqyah + suwar + tasbih + sleep + salawat + prayers + reminders + settings == 0 && !location
+        adhkar + ruqyah + suwar + tasbih + sleep + salawat + prayers + reminders + settings + cities == 0
     }
 }
 
@@ -41,8 +41,8 @@ public struct BackupImportSummary: Equatable, Sendable {
 /// sura)`; «سور» `(date, sura)` (its pages and completion together); «مسبحة» `(date)` (the day's counts together,
 /// so the first-use order stays whole); a reading deck `(deck, date)` (its counts and completion together, counts
 /// clamped to the item's target and items the installed pack does not count dropped); a prayer record `(date, prayer)`, imported over a device record only when
-/// that is still unrecorded; a reminder rule `(id)` with its last shown date; the location (only into an empty
-/// profile, as `import`). Settings are written with origin `native`, so they replace a PWA's rows but never a
+/// that is still unrecorded; a reminder rule `(id)` with its last shown date; a city `(latitude, longitude)`, as `import` (the
+/// file's active city becomes the active one only on a device with no city). Settings are written with origin `native`, so they replace a PWA's rows but never a
 /// native one.
 extension BackupImporter {
     @discardableResult
@@ -92,6 +92,7 @@ extension BackupImporter {
         try put(prayer.ramadanIsha, .ramadanIsha)
         try put(backup.ramadan?.reminders, .ramadanReminders)
         try put(backup.ramadan?.qadaOwed, .qadaOwed)
+        try put(backup.reminders.exits, .exitReminders)
         try put(backup.suwar.selected, .suwarSelectedSura)
         try put(backup.tasbih.selected, .tasbihSelected)
         try put(backup.tasbih.target, .tasbihTarget)
@@ -266,10 +267,16 @@ extension BackupImporter {
         where try !ReminderState.exists(db, key: ruleId) {
             try ReminderState(ruleId: ruleId, lastShownLocalDate: date).insert(db)
         }
-        if let location = reminders.location, try LocationProfile.fetchCount(db) == 0 {
-            try LocationProfile(label: location.label, latitude: location.latitude, longitude: location.longitude,
-                                zoneId: location.zoneId, source: .imported, updatedAt: location.updatedAt).insert(db)
-            summary.location = true
+        guard let location = reminders.location else { return }
+        let activate = try LocationProfile.fetchCount(db) == 0
+        for (index, city) in ([location] + (reminders.otherCities ?? [])).enumerated() {
+            let profile = LocationProfile(label: city.label, latitude: city.latitude, longitude: city.longitude,
+                                          zoneId: city.zoneId, source: .imported, updatedAt: city.updatedAt)
+            let saved = try LocationProfile.filter(Column("latitude") == profile.latitude
+                                                   && Column("longitude") == profile.longitude).fetchCount(db)
+            if saved > 0 { continue }
+            try LocationRepository.save(profile, activate: activate && index == 0, in: db)
+            summary.cities += 1
         }
     }
 }

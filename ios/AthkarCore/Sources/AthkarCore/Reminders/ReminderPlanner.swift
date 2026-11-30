@@ -6,17 +6,19 @@ public struct PlannedNotification: Equatable, Sendable {
         case adhkar(Period)
         case prayer(ReminderRule.PrayerKey)
         case ramadan(RamadanReminders.Kind)
+        case exit(ExitReminders.Kind)
     }
 
-    /// Stable: `adhkar.morning.<local_date>`, `prayer.fajr.<local_date>`, `ramadan.iftar.<local_date>`. Replanning
+    /// Stable: `adhkar.morning.<local_date>`, `prayer.fajr.<local_date>`, `ramadan.iftar.<local_date>`,
+    /// `exit.asr.<local_date>` (midnight: the date of the night's Maghrib). Replanning
     /// replaces a request with the same ID instead of adding a second one.
     public let id: String
     public let target: Target
     /// The civil date, in the plan's zone, of the prayer the notification belongs to.
     public let localDate: String
     public let fireAt: Date
-    /// Minutes from the prayer: the adhkar rules' 60, a prayer rule's offset (negative is before), or a Ramadan
-    /// reminder's minutes before its time, negated.
+    /// Minutes from the prayer: the adhkar rules' 60, a prayer rule's offset (negative is before), or a Ramadan or
+    /// exit reminder's minutes before its time, negated.
     public let offsetMinutes: Int
     /// Planned late, inside the catch-up window, to fire at once.
     public let isCatchUp: Bool
@@ -57,6 +59,8 @@ public struct ReminderPlan: Equatable, Sendable {
 ///   (never recorded, undone, or cleared) is planned as usual. Adhkar reminders do not depend on the tracker.
 /// - the Ramadan reminders (``RamadanReminders``) are planned on their Hijri days while still ahead, with no catch-up:
 ///   an iftar or suhoor reminder past its time has nothing left to prepare for.
+/// - the exit reminders (``ExitReminders``) are planned before the yellowing and before midnight in the same way, and
+///   not for an Asr or Isha the tracker records as `prayed` or `not_applicable`.
 /// It plans `horizonDays` days ahead and keeps the earliest `budget` (iOS allows 64 pending requests per app).
 public enum ReminderPlanner {
     public static let horizonDays = 7
@@ -72,18 +76,21 @@ public enum ReminderPlanner {
     ///   - firedToday: IDs of rules whose notification already fired today (delivered, or `lastShown` is today).
     ///   - prayerStates: the tracker's state of each recorded occurrence; one with no entry is `unrecorded`.
     ///   - ramadan: the Ramadan reminders turned on, and `hijriOffset` the days the shown Hijri date is moved by.
+    ///   - exits: the exit reminders turned on, and `asrSchool` the school, which decides whether Asr has a yellowing.
     public static func plan(now: Date, zone: TimeZone, rules: [ReminderRule],
                             schedule: (String) -> PrayerSchedule?, completeToday: Set<Period>,
                             firedToday: Set<String>,
                             prayerStates: [PrayerOccurrence: PrayerRecordState] = [:],
                             ramadan: RamadanReminders = RamadanReminders(),
-                            hijriOffset: Int = 0) -> [PlannedNotification] {
+                            hijriOffset: Int = 0, exits: ExitReminders = ExitReminders(),
+                            asrSchool: AsrSchool = .standard) -> [PlannedNotification] {
         makePlan(now: now, zone: zone, rules: rules, schedule: schedule, completeToday: completeToday,
                  firedToday: firedToday, prayerStates: prayerStates, ramadan: ramadan,
-                 hijriOffset: hijriOffset).notifications
+                 hijriOffset: hijriOffset, exits: exits, asrSchool: asrSchool).notifications
     }
 
-    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:prayerStates:ramadan:hijriOffset:)``, with how many
+    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:prayerStates:ramadan:hijriOffset:exits:asrSchool:)``,
+    /// with how many
     /// notifications the budget left out (the diagnostics screen shows it). `budget` is the iOS limit unless a test
     /// lowers it.
     public static func makePlan(now: Date, zone: TimeZone, rules: [ReminderRule],
@@ -91,9 +98,12 @@ public enum ReminderPlanner {
                                 firedToday: Set<String>,
                                 prayerStates: [PrayerOccurrence: PrayerRecordState] = [:],
                                 ramadan: RamadanReminders = RamadanReminders(), hijriOffset: Int = 0,
+                                exits: ExitReminders = ExitReminders(), asrSchool: AsrSchool = .standard,
                                 budget: Int = ReminderPlanner.budget) -> ReminderPlan {
         let active = rules.filter { $0.enabled && $0.kind != .personal }
-        guard !active.isEmpty || ramadan.anyEnabled else { return ReminderPlan(notifications: [], droppedByBudget: 0) }
+        guard !active.isEmpty || ramadan.anyEnabled || exits.anyEnabled else {
+            return ReminderPlan(notifications: [], droppedByBudget: 0)
+        }
 
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
@@ -128,6 +138,21 @@ public enum ReminderPlanner {
                 planned.append(PlannedNotification(id: "ramadan.\(kind.rawValue).\(localDate)", target: .ramadan(kind),
                                                    localDate: localDate, fireAt: fireAt,
                                                    offsetMinutes: -kind.minutesBefore, isCatchUp: false))
+            }
+        }
+        // From yesterday: the midnight of the night that began at yesterday's Maghrib can still be ahead after 00:00.
+        let today = SessionCalendar.localDate(of: now, in: zone)
+        for day in -1..<horizonDays where exits.anyEnabled {
+            guard let localDate = LocalDate.adding(day, to: today) else { continue }
+            for kind in ExitReminders.Kind.allCases {
+                guard let minutes = exits[kind],
+                      let fireAt = exits.fireAt(kind, on: localDate, asrSchool: asrSchool, schedule: schedule),
+                      fireAt > now else { continue }
+                if let state = prayerStates[PrayerOccurrence(date: localDate, prayer: kind.prayer)],
+                   state != .unrecorded { continue }
+                planned.append(PlannedNotification(id: "exit.\(kind.rawValue).\(localDate)", target: .exit(kind),
+                                                   localDate: localDate, fireAt: fireAt, offsetMinutes: -minutes,
+                                                   isCatchUp: false))
             }
         }
         // One request per ID: a second rule for the same prayer (not something the UI creates) is dropped.
