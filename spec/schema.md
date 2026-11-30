@@ -36,12 +36,13 @@ listed below. Update this file in the same commit as any migration.
 
 | Migration | Contents |
 | --- | --- |
-| `v1` | The tables under "Tables (migration v1)". |
+| `v1` | The tables under "Tables (migration v1)", and `location_profiles` with at most one row (`CHECK (id = 1)`), which v7 rebuilds. |
 | `v2` | `ruqyah_sura_days`: the ruqyah PWA's per-sura completions (`ruqyah-suwar-v1`). |
 | `v3` | `suwar_page_reads` and `suwar_sura_days`: the athkar PWA's «سور» (`athkar-suwar-v1`). |
 | `v4` | `tasbih_counts`: the athkar PWA's «مسبحة» (`athkar-tasbih-v1`). |
 | `v5` | `prayer_records`: the native prayer tracker ([`tracker/tracker.md`](tracker/tracker.md)). |
 | `v6` | `reading_item_progress` and `reading_days`: the reading decks «أذكار النوم» and «الصلاة على النبي ﷺ» (`athkar-sleep-v1`, `athkar-salawat-v1`). |
+| `v7` | `location_profiles` rebuilt for several saved cities with an `active` flag; the v1 row becomes the active city. |
 
 ## Tables (migration v1)
 
@@ -175,23 +176,6 @@ The adhkar rules default to `fajr` + 60 and `asr` + 60, which reproduces the PWA
 | `rule_id` | TEXT | no | PK | `REFERENCES reminder_rules(id) ON DELETE CASCADE`. |
 | `last_shown_local_date` | TEXT | no | | Local date. The last day the rule's notification was shown (`athkar-reminders-v2.lastShown`), needed for the 15-minute catch-up. No row means never shown. |
 
-### `location_profiles`
-
-Version 1.0 allows at most one profile.
-
-| Column | Type | Null | Key | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | INTEGER | no | PK | `CHECK (id = 1)`: at most one row. |
-| `label` | TEXT | yes | | User-facing name, if any. |
-| `latitude` | REAL | no | | −90 … 90, rounded to 2 decimals before storage (§7.4). |
-| `longitude` | REAL | no | | −180 … 180, rounded to 2 decimals before storage (§7.4). |
-| `zone_id` | TEXT | yes | | IANA zone. Null means the device's current zone, the only 1.0 behaviour. |
-| `source` | TEXT | no | | `device` (one-shot location), `manual`, `import`. |
-| `updated_at` | TEXT | yes | | Instant the coordinates were obtained. Null if unknown (a PWA location without `updatedAt`). |
-
-Rounding is JavaScript/Kotlin `Math.round(x × 100) / 100`, computed as `floor(x × 100 + 0.5) / 100` in IEEE
-doubles. Exact halves go toward +∞, so `-33.865` becomes `-33.86` and `33.865` becomes `33.87`.
-
 ## Tables (migration v2)
 
 ### `ruqyah_sura_days`
@@ -307,7 +291,36 @@ earlier days).
 | `local_date` | TEXT | no | PK 2 | Local date. |
 | `completed_at` | TEXT | no | | Instant. When every counted card of the deck first reached its target that day. |
 
-## Future tables (not in v6)
+## Tables (migration v7)
+
+### `location_profiles`
+
+This table stores the saved cities. Migration v1 created it with at most one row (`CHECK (id = 1)`); v7 rebuilds it
+for several, keeps the v1 row as the active city, and adds the `list` source. Whenever a city is saved, exactly one is
+active: the prayer times, the reminders and the lock-screen widget follow it. A partial unique index allows at most one
+active row and at most one `device` row; the writers (`LocationRepository`) keep one active.
+
+| Column | Type | Null | Key | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | INTEGER | no | PK | Row ID, in the order the cities were added. The list shows them in this order. |
+| `label` | TEXT | yes | | User-facing name, if any. A city picked from the bundled list carries its name. Null shows the nearest bundled city. |
+| `latitude` | REAL | no | | −90 … 90, rounded to 2 decimals before storage (§7.4). |
+| `longitude` | REAL | no | | −180 … 180, rounded to 2 decimals before storage (§7.4). |
+| `zone_id` | TEXT | yes | | IANA zone. Null means the device's current zone, the only 1.0 behaviour. |
+| `source` | TEXT | no | | `device` («الموقع الحالي», the one-shot location; at most one row), `manual` (typed coordinates), `list` (the bundled city list), `import`. |
+| `active` | INTEGER | no | | Boolean. Exactly one row is 1 while any row exists. |
+| `updated_at` | TEXT | yes | | Instant the coordinates were obtained. Null if unknown (a PWA location without `updatedAt`). |
+
+Rounding is JavaScript/Kotlin `Math.round(x × 100) / 100`, computed as `floor(x × 100 + 0.5) / 100` in IEEE
+doubles. Exact halves go toward +∞, so `-33.865` becomes `-33.86` and `33.865` becomes `33.87`.
+
+- A new device fix replaces the coordinates of the `device` row, or adds it, and activates it, so «الموقع الحالي»
+  never piles up rows.
+- Any other city whose coordinates a saved city other than the `device` row already has activates that city instead
+  of adding a copy.
+- Deleting the active city activates the first remaining one (lowest `id`), if any.
+
+## Future tables (not in v7)
 
 - 1.0, added by later slices' migrations: `notification_audit` (redacted).
 - 1.1: `not_applicable_ranges`, `favorites`, `optional_practices`, and the 1.1 tracker fields (`prayer_records`
@@ -530,7 +543,7 @@ get `updated_at = meta.exportedAt`, which makes import deterministic.
 | `reminders.morning`/`evening.enabled` | `reminder_rules` `adhkar_morning` (`fajr` + 60) / `adhkar_evening` (`asr` + 60). |
 | `reminders.lastShown` | `reminder_state` for those rules (non-null values only). |
 | `reminders.calculationMethod`, `asrSchool` | `settings` `calculation_method`, `asr_school`. |
-| `reminders.location` | `location_profiles`, rounded to 2 decimals, `source = import`, `zone_id` null. |
+| `reminders.location` | `location_profiles`, rounded to 2 decimals, `source = import`, `zone_id` null, active. Only on a device with no saved city. The athkar PWA's export writes the active city. |
 | `preferences.*` | `settings` `theme`, `text_size`, `line_spacing`, `haptics`, `long_order`, `long_order_prompt_answered`. |
 
 ### Merge rules
@@ -547,8 +560,8 @@ get `updated_at = meta.exportedAt`, which makes import deterministic.
   - A segment row is empty when its `count` is 0.
   - A `ruqyah_days` row is never empty.
   - An imported adhkar unit with no rows and no completion contributes nothing.
-- For keyed singletons (the two adhkar `reminder_rules`, their `reminder_state`, the `location_profiles` row),
-  an existing row wins.
+- For keyed singletons (the two adhkar `reminder_rules`, their `reminder_state`), an existing row wins. The location
+  is imported only when the device has no saved city.
 - `settings` rows go by origin precedence: `native` > `athkar-pwa` > `ruqyah-pwa`. An imported value is written
   only if there is no row, or if the existing row's origin ranks lower. On a tie the existing row stays. So
   preferences from the athkar file win over the ruqyah file in either order, and values the user set in the
@@ -609,8 +622,9 @@ only when the user includes it.
 rejects a format above 2 as `unsupportedFormat`.
 
 - A setting is exported only when its row exists. An absent one stays absent on import and reads as its default.
-- `updated_at` and a location's `source` are not exported. Import stamps rows with `meta.exportedAt`, and writes the
-  location as `import`.
+- `updated_at`, a city's `source` and `id` are not exported. The active city is `reminders.location` and the others
+  are `reminders.otherCities`, in `id` order, each coordinate pair once. Import stamps rows with `meta.exportedAt`, and
+  writes cities as `import`.
 - Import merges in one transaction, unit by unit, and the device wins wherever it has something. Import writes:
   - an adhkar `(local_date, period)` unit only when empty (as format 1);
   - a `ruqyah_days` row, a `ruqyah_sura_days` row only when absent;
@@ -621,7 +635,7 @@ rejects a format above 2 as `unsupportedFormat`.
     clamped to the item's target and unknown items dropped;
   - a prayer record when absent, or over an `unrecorded` one when the imported record is not;
   - a reminder rule or its `reminder_state` when absent;
-  - the location into an empty profile.
+  - a city whose coordinates no saved city has, active only when the device had no city (the file's active one).
 - Settings are imported with origin `native`, so they replace a PWA's rows and never a native one.
 - Re-import is a no-op.
 - A fresh database that imported a format 2 file exports it again unchanged, given the same `meta` and location

@@ -74,6 +74,56 @@ struct NativeBackupRoundTripTests {
                                   updatedAt: nil))
     }
 
+    /// The active city is `location`, the others `otherCities` in the order they were added, each coordinate pair once;
+    /// a fresh install restores them with the same city active, and exports the same file again.
+    @Test func savedCitiesRoundTripWithTheActiveOne() throws {
+        let file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        let database = try imported(nativeFile)
+        let stamp = Instant.at("2026-10-31T06:00:00.000Z")
+        try database.location.save(LocationProfile(latitude: 26.08, longitude: 43.99, source: .device, updatedAt: stamp))
+        try database.location.save(LocationProfile(latitude: 26.08, longitude: 43.99, source: .manual, updatedAt: nil))
+        try database.location.save(LocationProfile(label: "جدة، السعودية", latitude: 21.54, longitude: 39.17,
+                                                   zoneId: "Asia/Riyadh", source: .list, updatedAt: stamp))
+        let madinah = try database.location.save(LocationProfile(label: "المدينة المنورة، السعودية", latitude: 24.47,
+                                                                 longitude: 39.61, source: .list, updatedAt: stamp))
+        try database.location.activate(try #require(database.location.cities().first?.id))
+        try database.location.save(LocationProfile(label: "المدينة المنورة، السعودية", latitude: 24.47,
+                                                   longitude: 39.61, source: .list, updatedAt: stamp))
+        #expect(try database.location.profile()?.id == madinah.id)
+
+        let exported = try exportNative(database, like: file, includeLocation: true)
+        #expect(exported.reminders.location == .init(latitude: 24.47, longitude: 39.61,
+                                                     label: "المدينة المنورة، السعودية", zoneId: nil, updatedAt: stamp))
+        #expect(exported.reminders.otherCities == [
+            .init(latitude: 26.08, longitude: 43.99, label: nil, zoneId: nil, updatedAt: stamp),
+            .init(latitude: 21.54, longitude: 39.17, label: "جدة، السعودية", zoneId: "Asia/Riyadh", updatedAt: stamp),
+        ])
+        #expect(try exportNative(database, like: file).reminders.otherCities == nil, "only with «تضمين الموقع»")
+
+        let restored = try AppDatabase.inMemory()
+        let summary = try importer(restored).importFile(try BackupFile.decode(exported.encoded()))
+        #expect(summary.cities == 3)
+        let cities = try restored.location.cities()
+        #expect(cities.map(\.latitude) == [24.47, 26.08, 21.54])
+        #expect(cities.map(\.active) == [true, false, false])
+        #expect(cities.allSatisfy { $0.source == .imported })
+        #expect(try exportNative(restored, like: file, includeLocation: true) == exported)
+    }
+
+    /// A file from before several cities, or with one city, has no `otherCities`: it imports as one active city.
+    @Test func aFileWithOneCityImportsAsTheActiveCity() throws {
+        var file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        file.reminders.location = .init(latitude: 21.42, longitude: 39.83, label: "مكة", zoneId: nil, updatedAt: nil)
+        let text = String(decoding: try file.encoded(), as: UTF8.self)
+        #expect(!text.contains("otherCities"))
+        let database = try AppDatabase.inMemory()
+        #expect(try importer(database).importFile(try BackupFile.decode(Data(text.utf8))).cities == 1)
+        let city = try #require(try database.location.profile())
+        #expect(city.label == "مكة" && city.active && city.source == .imported)
+        #expect(try database.location.cities().count == 1)
+        #expect(try exportNative(database, like: file, includeLocation: true) == file)
+    }
+
     @Test func emptyDatabaseExportsEmptySections() throws {
         let backup = try BackupExporter(database: AppDatabase.inMemory()).exportNative(
             timeZone: "UTC", exportedAt: Instant.at("2026-10-31T00:00:00.000Z"))
@@ -266,6 +316,26 @@ struct NativeBackupImportTests {
         #expect(records.first { $0.prayerKey == .dhuhr }?.noonPrayer == .jumuah)
     }
 
+    /// The device keeps its active city; the file's cities it does not have (by coordinates) join the list inactive,
+    /// and importing again adds nothing.
+    @Test func fileCitiesJoinTheDeviceCitiesInactive() throws {
+        let database = try AppDatabase.inMemory()
+        let home = try database.location.save(LocationProfile(latitude: 24.69, longitude: 46.72, source: .device,
+                                                              updatedAt: nil))
+        var file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        file.reminders.location = .init(latitude: 21.42, longitude: 39.83, label: "مكة", zoneId: nil, updatedAt: nil)
+        file.reminders.otherCities = [
+            .init(latitude: 24.69, longitude: 46.72, label: "الرياض", zoneId: nil, updatedAt: nil),
+            .init(latitude: 26.33, longitude: 43.97, label: "بريدة", zoneId: nil, updatedAt: nil),
+        ]
+        let data = try file.encoded()
+        #expect(try importer(database).importFile(try BackupFile.decode(data), dryRun: true).cities == 2)
+        #expect(try importer(database).importFile(try BackupFile.decode(data)).cities == 2)
+        #expect(try database.location.profile() == home)
+        #expect(try database.location.cities().map(\.label) == [nil, "مكة", "بريدة"])
+        #expect(try importer(database).importFile(try BackupFile.decode(data)).isEmpty)
+    }
+
     /// A recorded prayer in the file fills a record the device holds as unrecorded.
     @Test func recordedPrayerReplacesAnUnrecordedOne() throws {
         let database = try AppDatabase.inMemory()
@@ -320,7 +390,20 @@ struct NativeBackupImportTests {
         ("unknown Ramadan reminder", [(#""eid": true"#, #""eid": true, "tarawih": true"#)],
          "ramadan.reminders.tarawih"),
         ("unknown Ramadan Isha", [(#""ramadanIsha": "maghrib-120""#, #""ramadanIsha": "maghrib-150""#)], nil),
+        ("other cities without the active one", [(#""lastShown": {"#, #""otherCities": [\#(city(24.69))], "lastShown": {"#)],
+         "reminders.otherCities"),
+        ("no other cities written as an empty list",
+         [(#""lastShown": {"#, #""location": \#(city(21.42)), "otherCities": [], "lastShown": {"#)],
+         "reminders.otherCities"),
+        ("a city saved twice", [(#""lastShown": {"#, #""location": \#(city(21.42)), "otherCities": [\#(city(24.69)), "#
+                                 + #"\#(city(21.42))], "lastShown": {"#)], "reminders.otherCities[1]"),
+        ("other city out of range", [(#""lastShown": {"#, #""location": \#(city(21.42)), "otherCities": [\#(city(91))], "#
+                                      + #""lastShown": {"#)], "reminders.otherCities[0].latitude"),
     ]
+
+    private static func city(_ latitude: Double) -> String {
+        #"{"latitude": \#(latitude), "longitude": 39.83, "label": null, "zoneId": null, "updatedAt": null}"#
+    }
 
     @Test(arguments: rejections.indices)
     func rejectedFileChangesNothing(index: Int) throws {

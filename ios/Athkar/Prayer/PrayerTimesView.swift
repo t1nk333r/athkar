@@ -79,8 +79,10 @@ struct PrayerTimesView: View {
                 .environment(\.palette, palette)
         }
         .sheet(isPresented: $showsManualLocation) {
-            ManualLocationView(location: model.location) { latitude, longitude in
-                model.setManualLocation(latitude: latitude, longitude: longitude)
+            // With a location, «إضافة مدينة» adds a city beside it; the first one is entered by hand.
+            ManualLocationView(title: model.location == nil ? "إدخال الموقع يدويًا" : "إضافة مدينة") {
+                latitude, longitude, label in
+                model.setManualLocation(latitude: latitude, longitude: longitude, label: label)
             }
             .environment(\.palette, palette)
         }
@@ -122,7 +124,7 @@ struct PrayerTimesView: View {
                 Button {
                     showsManualLocation = true
                 } label: {
-                    Text("إدخال يدوي").pill(palette, prominent: false)
+                    Text(model.location == nil ? "إدخال يدوي" : "إضافة مدينة").pill(palette, prominent: false)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("prayer.manual")
@@ -419,7 +421,7 @@ struct PrayerTimesView: View {
     private var locationCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let location = model.location {
-                if let city = cities.nearestName(location) {
+                if let city = location.label ?? cities.nearestName(location) {
                     Text(city)
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(palette.textPrimary)
@@ -448,31 +450,46 @@ struct PrayerTimesView: View {
     }
 }
 
-/// The place the times are for, at the top of «أوقات الصلاة» and «القبلة»: the nearest bundled city («عنيزة،
-/// السعودية»), found on the device with no lookup sent anywhere, or the coordinates until the list has loaded. For a
-/// location from the device, the round button beside it asks for it again, as «تحديث الموقع» does, and a refusal shows
-/// under it; a location entered by hand has no button, so a tap cannot replace it.
+/// The place the times are for, at the top of «أوقات الصلاة» and «القبلة»: the active city's name, or the nearest
+/// bundled city («عنيزة، السعودية»), found on the device with no lookup sent anywhere, or the coordinates until the list
+/// has loaded. A tap opens the saved cities (``CityListView``). For a location from the device, the round button beside
+/// it asks for it again, as «تحديث الموقع» does, and a refusal shows under it; a location entered by hand has no button,
+/// so a tap cannot replace it.
 struct LocationChip: View {
     let model: PrayerTimesModel
 
     @Environment(\.palette) private var palette
+    @State private var showsCities = false
     private let cities = CityDirectory.shared
 
     var body: some View {
         if let location = model.location {
             VStack(spacing: 6) {
                 HStack(spacing: 10) {
-                    if location.source != .manual { refresh }
-                    Text(cities.nearestName(location)
-                         ?? PrayerDates.coordinates(location.latitude, location.longitude))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(palette.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .accessibilityIdentifier("location.chip")
-                        .padding(.vertical, location.source == .manual ? 12 : 0)
-                        .padding(.leading, location.source == .manual ? 12 : 0)
+                    if location.source == .device { refresh }
+                    Button {
+                        showsCities = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(cities.name(location))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(palette.textPrimary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                            Image(systemName: "chevron.down")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(palette.accentStrong)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.vertical, location.source == .device ? 0 : 12)
+                        .padding(.leading, location.source == .device ? 0 : 12)
                         .padding(.trailing, 6)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("يفتح قائمة المدن")
+                    .accessibilityIdentifier("location.chip")
                 }
                 .padding(.leading, 2)
                 .padding(.trailing, 12)
@@ -487,6 +504,10 @@ struct LocationChip: View {
             }
             .frame(maxWidth: .infinity)
             .task { await cities.load() }
+            .sheet(isPresented: $showsCities) {
+                CityListView(model: model)
+                    .environment(\.palette, palette)
+            }
         }
     }
 
@@ -719,10 +740,11 @@ extension PrayerAdjustments {
 
 // MARK: - Manual location
 
-/// Latitude and longitude typed in, for users who deny location; Arabic-Indic or Western digits, «٫», «,» or «.».
+/// A city from the bundled list, or latitude and longitude typed in, for users who deny location; Arabic-Indic or
+/// Western digits, «٫», «,» or «.». `save` takes the coordinates and, for a city from the list, its name.
 struct ManualLocationView: View {
-    let location: LocationProfile?
-    let save: (Double, Double) -> Void
+    var title = "إدخال الموقع يدويًا"
+    let save: (_ latitude: Double, _ longitude: Double, _ label: String?) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -752,7 +774,7 @@ struct ManualLocationView: View {
                     }
                     ForEach(results) { city in
                         Button {
-                            save(city.coordinates.latitude, city.coordinates.longitude)
+                            save(city.coordinates.latitude, city.coordinates.longitude, CityDirectory.label(city))
                             dismiss()
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
@@ -787,23 +809,17 @@ struct ManualLocationView: View {
                     Text("خط العرض بين −٩٠ و٩٠، وخط الطول بين −١٨٠ و١٨٠. يُحفظ بمنزلتين عشريتين.")
                 }
             }
-            .navigationTitle("إدخال الموقع يدويًا")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("حفظ") {
-                        if let coordinates { save(coordinates.0, coordinates.1) }
+                        if let coordinates { save(coordinates.0, coordinates.1, nil) }
                         dismiss()
                     }
                     .disabled(coordinates == nil)
                     .accessibilityIdentifier("prayer.manual.save")
-                }
-            }
-            .onAppear {
-                if let location, latitude.isEmpty, longitude.isEmpty {
-                    latitude = String(location.latitude)
-                    longitude = String(location.longitude)
                 }
             }
             .task { await cities.load() }

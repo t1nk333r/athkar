@@ -606,18 +606,92 @@ struct StorageRepositoryTests {
         #expect(stored == #"{"asr":20,"dhuhr":20,"fajr":30,"isha":20,"maghrib":5}"#)
     }
 
-    @Test func locationIsASingleProfileRoundedToTwoDecimals() throws {
+    @Test func savedCitiesAreRoundedToTwoDecimalsAndTheLastSavedIsActive() throws {
         let location = database.location
         try location.save(LocationProfile(latitude: 21.4225, longitude: -39.8262, source: .device, updatedAt: t0))
-        try location.save(LocationProfile(latitude: -33.86785, longitude: 151.20732, source: .manual, updatedAt: nil))
+        let sydney = try location.save(LocationProfile(latitude: -33.86785, longitude: 151.20732, source: .manual,
+                                                       updatedAt: nil))
 
         let profile = try #require(try location.profile())
+        #expect(profile == sydney)
         #expect(profile.latitude == -33.87)
         #expect(profile.longitude == 151.21)
-        #expect(profile.source == .manual)
-        #expect(try database.reader.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM location_profiles") } == 1)
-        try location.delete()
+        #expect(profile.source == .manual && profile.active)
+        #expect(try location.cities().map(\.latitude) == [21.42, -33.87])
+        #expect(try location.cities().map(\.active) == [false, true])
+    }
+
+    /// «الموقع الحالي» is one city: a new fix moves it and makes it active again, rather than adding a row.
+    @Test func aDeviceFixReplacesTheCurrentLocationCity() throws {
+        let location = database.location
+        let first = try location.save(LocationProfile(latitude: 21.42, longitude: 39.83, source: .device,
+                                                      updatedAt: t0))
+        try location.save(LocationProfile(label: "الرياض، السعودية", latitude: 24.69, longitude: 46.72,
+                                          source: .list, updatedAt: t0))
+        let moved = try location.save(LocationProfile(latitude: 26.33, longitude: 43.97, source: .device,
+                                                      updatedAt: t1))
+        #expect(moved.id == first.id)
+        #expect(try location.cities().map(\.source) == [.device, .list])
+        #expect(try location.profile() == moved)
+        #expect(moved.latitude == 26.33 && moved.updatedAt == t1)
+    }
+
+    /// A city already saved is activated rather than copied; the device city does not count, since it moves.
+    @Test func savingASavedCityActivatesIt() throws {
+        let location = database.location
+        let riyadh = try location.save(LocationProfile(label: "الرياض، السعودية", latitude: 24.69, longitude: 46.72,
+                                                       source: .list, updatedAt: t0))
+        try location.save(LocationProfile(latitude: 21.42, longitude: 39.83, source: .manual, updatedAt: t0))
+        let again = try location.save(LocationProfile(latitude: 24.69, longitude: 46.72, source: .manual,
+                                                      updatedAt: t1))
+        #expect(again.id == riyadh.id && again.label == "الرياض، السعودية" && again.source == .list)
+        #expect(try location.profile()?.id == riyadh.id)
+        try location.save(LocationProfile(latitude: 21.42, longitude: 39.83, source: .device, updatedAt: t1))
+        #expect(try location.cities().count == 3, "the device city may share a saved city's coordinates")
+    }
+
+    @Test func activatingACityLeavesTheOthersSaved() throws {
+        let location = database.location
+        let makkah = try location.save(LocationProfile(latitude: 21.42, longitude: 39.83, source: .manual,
+                                                       updatedAt: t0))
+        let riyadh = try location.save(LocationProfile(latitude: 24.69, longitude: 46.72, source: .list,
+                                                       updatedAt: t0))
+        #expect(try location.profile()?.id == riyadh.id)
+        let active = try #require(try location.activate(try #require(makkah.id)))
+        #expect(active.id == makkah.id && active.active)
+        #expect(try location.profile()?.id == makkah.id)
+        #expect(try location.cities().map(\.active) == [true, false])
+        #expect(try location.activate(999) == nil)
+        #expect(try location.profile()?.id == makkah.id)
+    }
+
+    /// Deleting the active city activates the first remaining one; deleting the last leaves none.
+    @Test func deletingTheActiveCityActivatesTheFirstRemaining() throws {
+        let location = database.location
+        let makkah = try location.save(LocationProfile(latitude: 21.42, longitude: 39.83, source: .manual,
+                                                       updatedAt: t0))
+        let riyadh = try location.save(LocationProfile(latitude: 24.69, longitude: 46.72, source: .list,
+                                                       updatedAt: t0))
+        let unaizah = try location.save(LocationProfile(latitude: 26.08, longitude: 43.99, source: .device,
+                                                        updatedAt: t0))
+        // An inactive city goes alone.
+        #expect(try location.delete(try #require(riyadh.id))?.id == unaizah.id)
+        #expect(try location.delete(try #require(unaizah.id))?.id == makkah.id)
+        #expect(try location.profile()?.active == true)
+        #expect(try location.delete(try #require(makkah.id)) == nil)
         #expect(try location.profile() == nil)
+        #expect(try location.cities().isEmpty)
+    }
+
+    @Test func renamingACityTrimsAndBlankClearsTheLabel() throws {
+        let location = database.location
+        let city = try location.save(LocationProfile(latitude: 21.42, longitude: 39.83, source: .manual,
+                                                     updatedAt: t0))
+        let id = try #require(city.id)
+        try location.rename(id, to: "  البيت  ")
+        #expect(try location.profile()?.label == "البيت")
+        try location.rename(id, to: " ")
+        #expect(try location.profile()?.label == nil)
     }
 
     /// Expected values are what `node -e 'Math.round(x * 100) / 100'` prints: halves go toward +∞, so the sign

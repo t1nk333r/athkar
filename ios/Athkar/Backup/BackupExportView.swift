@@ -7,12 +7,15 @@ struct BackupExportView: View {
     @State private var model: BackupExportModel
     /// A location is saved on this device, so «تضمين الموقع» has something to include.
     let hasLocation: Bool
+    /// More than one city is saved, so the file gets them all.
+    let hasCities: Bool
 
     @Environment(\.palette) private var palette
 
     init(app: AppModel) {
         _model = State(initialValue: app.makeBackupExport())
         hasLocation = app.prayer.location != nil
+        hasCities = app.prayer.cities.count > 1
     }
 
     var body: some View {
@@ -29,9 +32,10 @@ struct BackupExportView: View {
                 Toggle(isOn: $model.includesLocation) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("تضمين الموقع").font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
-                        Text(hasLocation
-                             ? "يُضاف موقعك المحفوظ لحساب مواقيت الصلاة، مقرّبًا إلى منزلتين عشريتين. لا يُضاف ما لم تفعّل هذا."
-                             : "لا يوجد موقع محفوظ على هذا الجهاز.")
+                        Text(!hasLocation ? "لا يوجد موقع محفوظ على هذا الجهاز."
+                             : hasCities
+                             ? "تُضاف مدنك المحفوظة لحساب مواقيت الصلاة، مقرّبةً إلى منزلتين عشريتين. لا تُضاف ما لم تفعّل هذا."
+                             : "يُضاف موقعك المحفوظ لحساب مواقيت الصلاة، مقرّبًا إلى منزلتين عشريتين. لا يُضاف ما لم تفعّل هذا.")
                             .font(.footnote)
                             .foregroundStyle(palette.textSecondary)
                     }

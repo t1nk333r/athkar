@@ -285,7 +285,7 @@ This table set extends `MOBILE_APP_PLAN.md` §11 (authoritative) with the ruqyah
 | `ruqyah_segment_progress` | `local_date, segment_id, count, updated_at` | Bounded by `repeat` from the pack. |
 | `prayer_records` | per `MOBILE_APP_PLAN.md` §11 `prayer_logs` | Unique on `(calculation_date, prayer_key)`. |
 | `not_applicable_ranges` | per §11 | 1.1 (section 3.3). |
-| `location_profiles` | per §11 | 1.0 has at most one profile. |
+| `location_profiles` | per §11 | Several saved cities, exactly one active (migration v7, spec/schema.md). |
 | `reminder_rules` | `id, kind, prayer_key, offset_minutes, local_time, weekday_mask, enabled` | `kind` is one of `adhkar_morning`, `adhkar_evening`, `prayer`, `personal`. Adhkar rules carry `prayer_key = fajr`/`asr`, `offset_minutes = 60` by default. This reproduces today's fixed `+60` in `prayerTimesForDate`. |
 | `reminder_state` | `rule_id, last_shown_local_date` | From `athkar-reminders-v2.lastShown`; needed for the 15-minute catch-up rule. |
 | `notification_audit` | per §11 | Redacted. |

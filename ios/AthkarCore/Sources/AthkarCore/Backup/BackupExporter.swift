@@ -79,7 +79,8 @@ public struct BackupExporter: Sendable {
         func lastShown(_ period: Period) throws -> String? {
             try ReminderState.fetchOne(db, key: ReminderRule.adhkarId(period))?.lastShownLocalDate
         }
-        let location = includeLocation ? try LocationProfile.fetchOne(db) : nil
+        // A PWA keeps one location: the active city.
+        let location = includeLocation ? try LocationRepository.activeCity(in: db) : nil
         // A method the PWA does not offer exports as `mwl`, which is what the PWA's loader reads it as.
         let method = try setting(.calculationMethod, in: db)
         return BackupEnvelope.Reminders(

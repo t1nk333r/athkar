@@ -28,6 +28,11 @@ final class CityDirectory {
         return index?.nearest(to: place).map(Self.label)
     }
 
+    /// What a saved city is called: its own name, else the nearest bundled city, else its coordinates.
+    func name(_ location: LocationProfile) -> String {
+        location.label ?? nearestName(location) ?? PrayerDates.coordinates(location.latitude, location.longitude)
+    }
+
     /// «الرياض، السعودية».
     static func label(_ city: City) -> String {
         let country = Locale(identifier: "ar").localizedString(forRegionCode: city.country) ?? city.country
