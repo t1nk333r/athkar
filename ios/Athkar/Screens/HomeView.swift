@@ -1,9 +1,9 @@
 import AthkarCore
 import SwiftUI
 
-/// The أذكار screen: header (the prayer row or the title), the الصباح / المساء / أخرى switch, the session summary with
-/// the «⋯» menu (the أخرى layout, إعادة, الإعدادات) and the
-/// deck; the أخرى tab lists its sections first (``OtherSectionsView``). Laid out like the PWAs' phone layout (`max-width: 45rem` portrait), which fits one screen without
+/// The أذكار screen: header (the prayer row or the title), the الصباح / المساء / أخرى segmented switch, the progress
+/// row with the «⋯» menu (the أخرى layout, إعادة, الإعدادات) and the deck; the أخرى tab lists its sections first
+/// (``OtherSectionsView``), under the same row with only the «⋯» menu. Laid out like the PWAs' phone layout (`max-width: 45rem` portrait), which fits one screen without
 /// scrolling.
 struct HomeView: View {
     let app: AppModel
@@ -50,6 +50,16 @@ struct HomeView: View {
                 tabs(palette: palette)
             }
             if app.showsOtherList {
+                // «⋯» keeps the place it has on الصباح and المساء: the end of the row under the switch.
+                HStack {
+                    Spacer(minLength: 0)
+                    moreMenu(palette: palette)
+                        .padding(.vertical, -8)
+                        .padding(.trailing, -10)
+                }
+                .padding(.horizontal, 4)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
                 OtherSectionsView(app: app)
                     .frame(maxHeight: .infinity, alignment: .top)
             } else if app.tab == .other, app.otherSection == .prayerTimes {
@@ -73,8 +83,8 @@ struct HomeView: View {
                     .frame(maxHeight: .infinity)
             } else {
                 summary(deck, palette: palette)
-                    .padding(.top, 5.6)
-                    .padding(.bottom, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
                 deckView
             }
         }
@@ -187,9 +197,9 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("title")
             }
-            // With a deck on screen the «⋯» menu sits in the summary bar; elsewhere (أخرى's list, «مسبحة», أوقات
-            // الصلاة) here.
-            if !app.showsDeck {
+            // On the switch's three tabs the «⋯» menu sits at the end of the row under the switch (a deck's progress
+            // row); in a section without a deck («مسبحة», أوقات الصلاة) here.
+            if !app.showsDeck, !app.showsOtherList {
                 Spacer(minLength: 0)
                 moreMenu(palette: palette)
             }
@@ -244,9 +254,13 @@ struct HomeView: View {
 
     // MARK: Tabs (`.period-tabs`)
 
-    /// The tab titles on a rule, the selected one in ink and underlined in the accent.
+    /// A segmented control: a `surfaceRaised` track with the selected tab on `surface`, its title in ink. Each segment
+    /// is 44 pt tall. `surface` and `surfaceRaised` are close in both themes, so the selected segment takes an edge: in
+    /// light `textSecondary` at 70% (3:1 on the track) with a shadow, in dark `border`; the light track takes a `border`
+    /// edge. Under Increase Contrast both take a 2 pt edge.
     private func tabs(palette: Palette) -> some View {
-        HStack(spacing: 24) {
+        let light = palette.colorScheme == .light
+        return HStack(spacing: 0) {
             ForEach(HomeTab.allCases) { id in
                 let selected = app.tab == id
                 let complete = Self.deck(id).map { app.deck($0).isComplete } ?? false
@@ -267,13 +281,19 @@ struct HomeView: View {
                             Text("✓").foregroundStyle(palette.completed)
                         }
                     }
-                    .font(.body.weight(selected ? .bold : .regular))
+                    .font(.subheadline.weight(selected ? .bold : .semibold))
                     .foregroundStyle(selected ? palette.textPrimary : palette.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                    .frame(minHeight: 44)
-                    .overlay(alignment: .bottom) {
-                        if selected { Rectangle().fill(palette.accent).frame(height: 2) }
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background {
+                        if selected {
+                            Corner.inner(gap: 3).fill(palette.surface)
+                                .overlay(Corner.inner(gap: 3).strokeBorder(light ? palette.textSecondary.opacity(0.7) : palette.border))
+                                .shadow(color: .black.opacity(light ? 0.1 : 0), radius: 2, y: 1)
+                                .contrastEdge(Corner.inner(gap: 3), lineWidth: 2)
+                        }
                     }
                     .contentShape(Rectangle())
                 }
@@ -283,9 +303,10 @@ struct HomeView: View {
                 .accessibilityIdentifier("tab.\(id.rawValue)")
             }
         }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { Rule() }
+        .padding(3)
+        .background(palette.surfaceRaised, in: Corner.box)
+        .overlay(Corner.box.strokeBorder(light ? palette.border : .clear))
+        .contrastEdge(Corner.box, lineWidth: 2)
     }
 
     private static func tabTitle(_ id: HomeTab) -> String {
@@ -315,13 +336,14 @@ struct HomeView: View {
 
     // MARK: Summary (`.session-summary`)
 
-    /// The deck's section chips, if it has sections, above its summary line and today line: plain text on the page.
+    /// The deck's section chips, if it has sections, above its progress row («٠ من ٢٦», a thin bar in `accentStrong`,
+    /// the «⋯» menu) and today line: plain text on the page.
     private func summary(_ deck: any DeckModel, palette: Palette) -> some View {
         let summary = deck.summary
         return VStack(alignment: .leading, spacing: 2) {
             if !deck.sections.isEmpty {
                 SectionChips(model: deck)
-                    .padding(.bottom, 2)
+                    .padding(.bottom, 4)
             }
             HStack(spacing: 10) {
                 Text(summary.copy)
@@ -330,8 +352,8 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("summary.copy")
-                ProgressLine(value: Double(summary.value), total: Double(summary.total),
-                             tint: summary.isComplete ? palette.completed : palette.accent)
+                ProgressBar(value: Double(summary.value), total: Double(summary.total),
+                            tint: summary.isComplete ? palette.completed : palette.accentStrong)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(summary.accessibilityLabel)
                 moreMenu(palette: palette)

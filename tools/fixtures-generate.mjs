@@ -72,7 +72,9 @@ const constants = [
   "transferApp", "transferMaxTextLength", "transferMaxInflatedBytes", "transferMaxFrames", "transferFrameChunk",
   "transferBase45", "transferFramePattern", "transferItemIdPattern", "transferSlugPattern", "transferTimeZonePattern",
   "transferForbiddenKeys", "transferStoreKeys", "transferSettingKeys", "transferClockSkewMs", "transferEarliestExport",
-  "transferMaxTasbihKeysPerDay", "transferMaxTasbihKeys", "transferMaxResets", "transferPendingKey", "transferInflateSlice"
+  "transferMaxTasbihKeysPerDay", "transferMaxTasbihKeys", "transferMaxResets", "transferPendingKey", "transferInflateSlice",
+  // an adhkar card's source chip (cardSource)
+  "cardNarrationLimit"
 ];
 
 const transferFunctions = [
@@ -128,7 +130,9 @@ const functions = [
   "nextReminderTime", "scheduleReminders",
   // the Friday window and the last third of the night (spec/night/night.md)
   "nightTimesForDate", "localNoon", "fridayPhase", "lastThirdOfNight", "tonightNight", "tonightLastThird",
-  "midnightOfNight", "tonightMidnight"
+  "midnightOfNight", "tonightMidnight",
+  // an adhkar card's source chip and well
+  "cardSource", "cardDetails"
 ];
 
 // UI-only collaborators of the functions above. None of them affects the state under test.
@@ -1325,6 +1329,31 @@ function tasbihLoadCases() {
   ];
 }
 
+// An adhkar card's source chip and well (cardDetails, cardSource) for every shipped item, by id, and for synthetic items
+// (`s-*`) on the rule's edges, given whole.
+function cardSourceCases() {
+  const run = (name, item) => {
+    const result = JSON.parse(JSON.stringify(fn.cardDetails(intoContext(item))));
+    return { name, input: item.id.startsWith("s-") ? item : { id: item.id }, expected: result };
+  };
+  const shipped = [...api.realCollections.morning, ...api.realCollections.evening]
+    .filter(item => !item.review)
+    .map(item => run(item.id, item));
+  const narration = length => `(رواه ${"م".repeat(length - "رواه ".length)})`;
+  return [
+    ...shipped,
+    run("a sura without ayah markers: its name alone", { id: "s-1", text: "نص بلا أرقام", details: ["«البقرة»", "فضل"] }),
+    run("only the first source becomes the chip", { id: "s-2", text: "ذكر", details: ["(رواه مسلم)", "(رواه أحمد)"] }),
+    run("a narration without parentheses, with a full stop", { id: "s-3", text: "ذكر", details: ["فضل", "رواه البخاري."] }),
+    run("a narration of 40 characters is a chip", { id: "s-4", text: "ذكر", details: [narration(40)] }),
+    run("a narration of 41 characters stays in the well", { id: "s-5", text: "ذكر", details: [narration(41)] }),
+    run("a detail after noteIndex is the sheet's, never the chip", { id: "s-6", text: "ذكر", details: ["فضل", "(رواه مسلم)"], noteIndex: 1 }),
+    run("a narration inside a sentence is not a source", { id: "s-7", text: "ذكر", details: ["(يقولها مرة. رواه مسلم)"] }),
+    run("a sura's name with other text is not a source", { id: "s-8", text: "آية ﴿١﴾", details: ["«البقرة» آية الكرسي"] }),
+    run("a sura over several ayat: the first and last markers", { id: "s-9", text: "آية ﴿٢﴾ آية ﴿٣﴾ آية ﴿٤﴾", details: ["«الفلق»"] })
+  ];
+}
+
 // The text rules of «مسبحة» the native app ports: one pure function per case. `findTasbihPhrase` and
 // `tasbihIdentity` read only their arguments (`custom` is passed explicitly).
 function tasbihTextCases() {
@@ -2376,6 +2405,10 @@ writeCases("spec/sessions/fixtures/tasbih-text.json",
   sessionMeta("«مسبحة» text rules: tasbihMatchKey (phrase comparison), cleanTasbihPhrase (the saved spelling; \"\" when nothing is left), findTasbihPhrase (the preset ID or \"c:\" + saved phrase a typed phrase stands for, or null), tasbihIdentity (the unit a stored key counts for), parseTasbihTarget (a typed target, or null) and tasbihStatusText (the status line and whether it shows ✓). `input.function` names the function; strings are compared in UTF-16 code units, and whitespace is JavaScript's \\s.",
     "tasbihMatchKey, cleanTasbihPhrase, stripTasbihInvisibles, stripTashkeel, findTasbihPhrase, tasbihIdentity, parseTasbihTarget, tasbihStatusText"),
   {}, tasbihTextCases());
+writeCases("spec/sessions/fixtures/card-source.json",
+  sessionMeta("An adhkar card's source chip and well. `source`: the first visible detail (before `noteIndex`) that is only a sura's name «…» (the text's first and last ﴿n﴾ markers follow it) or only a narration «(رواه …)» of at most 40 characters, with its position among the visible details, its text and its spoken label; or null. `wellDetails`: the other visible details. `hasExtendedDetails`: the sheet («المصدر والتفاصيل») has details after `noteIndex`. A shipped item's input is its id (content/adhkar.v1.json); a synthetic one (`s-*`) is given whole. Strings compare as UTF-16 code units.",
+    "cardDetails, cardSource"),
+  {}, cardSourceCases());
 writeCases("spec/reminders/fixtures/next-reminder-time.json",
   {
     about: "Adhkar reminder timing. nextReminderTime: today's time if in the future and not shown today; now+300 ms if ≤15 min past and not shown; else tomorrow's. scheduled: scheduleReminders outcome (skipped when disabled, permission not granted, period complete, or no time).",
