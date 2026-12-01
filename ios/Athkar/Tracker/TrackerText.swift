@@ -150,11 +150,12 @@ enum TrackerText {
         return parts.joined(separator: "، ")
     }
 
-    /// The month's plain totals, a number and what it counts for each of «هذا الشهر»'s tiles.
+    /// The month's plain totals for «هذا الشهر»'s tiles: the prayers recorded as a number under «الصلوات المسجّلة», and
+    /// each completion as days counted in words («يوم واحد», «٣ أيام», «١١ يومًا», «٠ أيام») over what was completed.
     static func totals(_ totals: PrayerMonthTotals) -> [(value: String, label: String)] {
-        [(ArabicFormat.number(totals.prayed), "صلوات مسجّلة"),
-         (ArabicFormat.number(totals.morning), "أيام أذكار الصباح"),
-         (ArabicFormat.number(totals.evening), "أيام أذكار المساء"),
-         (ArabicFormat.number(totals.ruqyah), "أيام الرقية")]
+        [(ArabicFormat.number(totals.prayed), "الصلوات المسجّلة"),
+         (ArabicFormat.dayCount(totals.morning), "أذكار الصباح"),
+         (ArabicFormat.dayCount(totals.evening), "أذكار المساء"),
+         (ArabicFormat.dayCount(totals.ruqyah), "الرقية")]
     }
 }

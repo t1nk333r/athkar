@@ -190,8 +190,11 @@ final class PrayerTrackerModelTests: XCTestCase {
         XCTAssertEqual(TrackerText.dayDescription(quiet), "لا تسجيل للصلوات")
         XCTAssertEqual(TrackerText.dayDescription(month.days.last!), "لم يأتِ بعد")
         XCTAssertEqual(TrackerText.month("2026-10"), "أكتوبر ٢٠٢٦")
-        XCTAssertEqual(TrackerText.totals(month.totals).map { "\($0.value) \($0.label)" },
-                       ["١ صلوات مسجّلة", "١ أيام أذكار الصباح", "٠ أيام أذكار المساء", "١ أيام الرقية"])
+        XCTAssertEqual(TrackerText.totals(month.totals).map { "\($0.label): \($0.value)" },
+                       ["الصلوات المسجّلة: ١", "أذكار الصباح: يوم واحد", "أذكار المساء: ٠ أيام",
+                        "الرقية: يوم واحد"])
+        XCTAssertEqual(TrackerText.totals(PrayerMonthTotals(prayed: 12, morning: 2, evening: 3, ruqyah: 11)).map(\.value),
+                       ["١٢", "يومين", "٣ أيام", "١١ يومًا"])
         XCTAssertTrue(try XCTUnwrap(model.month("2026-11")).days.allSatisfy(\.isFuture))
     }
 

@@ -204,7 +204,14 @@ struct OtherSectionsView: View {
                         title(section, shown, lines: 1)
                         Spacer(minLength: 8)
                         if section == .tasbih {
-                            total
+                            // «اليوم: N», as spec/sessions/tasbih.md has it, with N in large figures.
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                Text("اليوم:")
+                                    .font(.footnote)
+                                    .foregroundStyle(palette.textSecondary)
+                                    .lineLimit(1)
+                                total
+                            }
                         } else {
                             subtitle(shown, lines: 1)
                         }

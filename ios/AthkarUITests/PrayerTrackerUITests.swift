@@ -47,6 +47,17 @@ final class PrayerTrackerUITests: DeckTestCase {
         XCTAssertTrue(row("fajr").waitForExistence(timeout: 3), "the day opens with its prayers")
     }
 
+    /// `athkar://prayers`, which the «سجّل الصلاة» quick action and the widget open, lands on «اليوم» in المزيد.
+    func testThePrayersLinkOpensToday() {
+        launch()
+        app.open(URL(string: "athkar://prayers")!)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let confirm = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Open", "فتح"])).firstMatch
+        if confirm.waitForExistence(timeout: 3) { confirm.tap() }
+        XCTAssertTrue(app.descendants(matching: .any)["today.date"].waitForExistence(timeout: 6), "«اليوم» opens")
+        XCTAssertTrue(app.tabBars.buttons["المزيد"].isSelected, "in المزيد")
+    }
+
     func testQuickLogRecordsAtOnceAndUndoTakesItBack() {
         launch()
         open("today")

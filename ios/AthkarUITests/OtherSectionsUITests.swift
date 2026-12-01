@@ -28,6 +28,7 @@ final class OtherSectionsUITests: DeckTestCase {
         for id in ["ruqyah", "suwar", "salawat", "sleep", "tasbih"] {
             XCTAssertTrue(section(id).exists, id)
         }
+        XCTAssertEqual(section("tasbih").value as? String, "اليوم: ٠", "the «مسبحة» row shows today's total")
         for id in ["afterPrayer", "waking", "prayerTimes", "qibla", "today", "calendar", "ramadan"] {
             XCTAssertFalse(section(id).exists, "\(id) is not in أخرى")
         }

@@ -119,6 +119,14 @@ final class ScreenshotUITests: DeckTestCase {
             openMoreSection("calendar")
             XCTAssertTrue(app.buttons["calendar.previous"].waitForExistence(timeout: 3))
             shot("calendar-\(themeName)")
+            // The months before, whose Hijri months start with two-word names («جمادى الآخرة», «جمادى الأولى»,
+            // «ربيع الآخر»).
+            for back in 1...2 {
+                app.buttons["calendar.previous"].tap()
+                shot("calendar-\(themeName)-previous\(back)")
+            }
+            app.buttons["calendar.next"].tap()
+            app.buttons["calendar.next"].tap()
         }
 
         launch(reset: false, answer: nil,
@@ -126,6 +134,9 @@ final class ScreenshotUITests: DeckTestCase {
         openMoreSection("calendar")
         XCTAssertTrue(app.buttons["calendar.previous"].waitForExistence(timeout: 3))
         shot("calendar-dark-ax5")
+        app.buttons["calendar.previous"].tap()
+        shot("calendar-dark-ax5-previous1")
+        app.buttons["calendar.next"].tap()
         app.swipeUp()
         shot("calendar-dark-ax5-totals")
     }
