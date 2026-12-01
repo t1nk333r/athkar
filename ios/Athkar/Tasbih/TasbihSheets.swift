@@ -62,6 +62,7 @@ struct TasbihPhraseSheet: View {
                 }
             }
         }
+        .tint(palette.accentStrong)
     }
 
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {

@@ -136,6 +136,10 @@ struct NativeBackupRoundTripTests {
         try importer(restored).importFile(try BackupFile.decode(exported.encoded()))
         #expect(try restored.settings.value(for: .advanceUnfinished))
         #expect(try exportNative(restored, like: file) == exported)
+
+        // Turned off again, it is left out, so the file stays readable by an app that predates the setting.
+        try database.settings.set(false, for: .advanceUnfinished)
+        #expect(try exportNative(database, like: file).preferences.advanceUnfinished == nil)
     }
 
     @Test func emptyDatabaseExportsEmptySections() throws {

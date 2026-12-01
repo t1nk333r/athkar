@@ -147,6 +147,7 @@ struct SearchView: View {
                     .environment(\.palette, palette)
             }
         }
+        .tint(palette.accentStrong)
         .task { entries = SearchEntry.index(app) }
     }
 

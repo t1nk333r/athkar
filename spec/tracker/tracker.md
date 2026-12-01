@@ -1,5 +1,9 @@
 # Prayer tracker (1.0)
 
+> Retired from the iOS app on 2026-12-01: it no longer shows or records prayers, and reminders no longer read
+> records. The `prayer_records` table, its storage and the backup formats are kept, so existing records survive and
+> round-trip.
+
 The tracker records, per day, which of the five obligatory prayers the user says they prayed
 (MOBILE_APP_PLAN.md §6, NATIVE_APP_PLAN.md §3.3 1.0 column). The PWAs have no tracker, so these rules and their
 fixtures are written by hand, not generated. The native implementations (Swift first, Kotlin later) must pass

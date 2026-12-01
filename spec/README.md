@@ -62,9 +62,8 @@ The output is byte-identical on every run, whatever the host time zone. Regenera
 - `scheduled` is the result of `scheduleReminders`. A period is skipped when it is disabled, when
   permission is not `granted`, when `periodIsComplete` is true, or when no time can be computed.
 - The catch-up time is `now + 300 ms`, exactly as the PWA does it.
-- A prayer occurrence recorded `prayed` or `not_applicable` is not planned, on any day of the horizon, catch-up
-  included. An `unrecorded` occurrence keeps its notification, whether it was never recorded, undone, unrecorded,
-  unmarked or cleared. Adhkar reminders do not depend on the tracker.
+- Prayer reminders are planned as scheduled, whatever the prayer tracker holds: the app retired its prayer log on
+  2026-12-01. Adhkar reminders do not depend on the tracker.
 - The native notification IDs (`adhkar.<period>.<local_date>`, §7.5) are new. The PWA has no
   equivalent at scheduling time, so the fixtures do not record them.
 
@@ -129,7 +128,8 @@ trips use the host's `CompressionStream` and record only the container.
 
 ## Prayer tracker
 
-`tracker/tracker.md` specifies the 1.0 prayer tracker: occurrences, the neutral states, commands and their
+The iOS app retired the tracker's screens on 2026-12-01; the `prayer_records` table, its storage and the backup
+formats are kept, so existing records survive and round-trip. `tracker/tracker.md` specifies the 1.0 prayer tracker: occurrences, the neutral states, commands and their
 transitions, metadata captured once, the calendar month summary and the next prayer across a DST change. The PWAs
 have no tracker, so its fixtures are written by hand, not generated. Their next-prayer times are copied from
 `prayer-times/vectors.json`. The tracker's fixtures are:
