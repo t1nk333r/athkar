@@ -34,6 +34,9 @@ struct TrackerCalendarView: View {
                     .padding(.vertical, 8)
                     .padding(.horizontal, 4)
                     .background(Corner.box.fill(palette.surface))
+                    // Seven columns keep two digits apart up to the first accessibility size; past it the month stops
+                    // growing, and the occasions and totals below keep following the text size.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     occasions(month)
                     totals(summary.totals)
                 } else {
@@ -189,11 +192,11 @@ struct TrackerCalendarView: View {
         Circle().fill(color).frame(width: 5, height: 5).opacity(shown ? 1 : 0)
     }
 
+    /// The dots' key on one line, or one under another where the line does not fit.
     private var legend: some View {
-        HStack(spacing: 14) {
-            legendItem("الصباح", color: palette.markMorning)
-            legendItem("المساء", color: palette.markEvening)
-            legendItem("الرقية", color: palette.markRuqyah)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { legendItems }
+            VStack(alignment: .leading, spacing: 4) { legendItems }
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(palette.textSecondary)
@@ -201,6 +204,13 @@ struct TrackerCalendarView: View {
         .padding(.top, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("النقاط تحت كل يوم: أذكار الصباح، أذكار المساء، الرقية")
+    }
+
+    @ViewBuilder
+    private var legendItems: some View {
+        legendItem("الصباح", color: palette.markMorning)
+        legendItem("المساء", color: palette.markEvening)
+        legendItem("الرقية", color: palette.markRuqyah)
     }
 
     private func legendItem(_ title: String, color: Color) -> some View {
@@ -244,7 +254,7 @@ struct TrackerCalendarView: View {
                 ForEach(Array(TrackerText.totals(totals).enumerated()), id: \.offset) { _, total in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(total.value)
-                            .font(.title2.weight(.bold).monospacedDigit())
+                            .font(.title.weight(.bold).monospacedDigit())
                             .foregroundStyle(palette.textPrimary)
                         Text(total.label)
                             .font(.caption.weight(.semibold))
