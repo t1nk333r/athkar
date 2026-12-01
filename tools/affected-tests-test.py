@@ -11,6 +11,7 @@ identifiers and support helpers, untracked files, the merge base, the base varia
 
 import importlib.util
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -214,6 +215,73 @@ class RepositoryTests(unittest.TestCase):
                 sel = self.select(path)
                 self.assertEqual(set(sel.full), set(at.LANES))
                 self.assertEqual(picked(sel)["core"], self.all_units("core"))
+
+    def select_from(self, before, *changes):
+        """Selects changes (status, path) with each project file's base version `before[path]`."""
+        return at.Selection(self.index, list(changes), lambda p: before.get(p, at.read_worktree(p)))
+
+    def test_version_bump_runs_no_mac_test(self):
+        def earlier(path):
+            text = at.read_worktree(path)
+            text = re.sub(r'(CFBundleShortVersionString: )"[\d.]+"', r'\1"1.0"', text)
+            text = re.sub(r'(CFBundleVersion: )"\d+"', r'\1"1"', text)
+            return re.sub(r"(<key>CFBundle(?:ShortVersionString|Version)</key>\s*<string>)[\d.]+", r"\g<1>1", text)
+        files = ["ios/project.yml", "ios/Athkar/Info.plist", "ios/AthkarWidget/Info.plist"]
+        before = {p: earlier(p) for p in files}
+        self.assertTrue(all(before[p] != at.read_worktree(p) for p in files))
+        sel = self.select_from(before, *(("M", p) for p in files))
+        # The app compiles, and the portable test that reads ios/project.yml runs; no Mac test does.
+        self.assertEqual(picked(sel), {"ios-build": {"app", "tests"}, "models": {"MigrationPrivacyTests"}})
+        self.assertEqual(sel.project, [f"{p}: version only" for p in files])
+
+    def test_registering_a_resource_runs_what_the_resource_does(self):
+        resource = "audio/adhan-takbeer.caf"
+        project = at.read_worktree("ios/project.yml")
+        item = re.search(r"\n *- path: \.\./audio/adhan-takbeer\.caf\n.*\n.*", project).group(0)
+        before = {
+            "ios/project.yml": project.replace(item, ""),
+            "ios/Athkar.xcodeproj/project.pbxproj": "".join(
+                line for line in at.read_worktree("ios/Athkar.xcodeproj/project.pbxproj").splitlines(True)
+                if "adhan-takbeer.caf" not in line),
+            # One staged path more, on the line already there.
+            "tools/test-native-core.sh": at.read_worktree("tools/test-native-core.sh").replace(f"{resource} ", ""),
+        }
+        sel = self.select_from(before, ("A", resource), *(("M", p) for p in before))
+        alone = picked(self.select(resource, status="A"))
+        self.assertIn("app-unit", alone)
+        # ios/project.yml's reader runs too.
+        self.assertEqual(picked(sel), {**alone, "models": alone.get("models", set()) | {"MigrationPrivacyTests"}})
+        self.assertEqual(sorted(sel.project), [f"{p}: registers {resource}" for p in sorted(before)])
+
+    def test_new_info_key_runs_everything(self):
+        project = at.read_worktree("ios/project.yml")
+        sel = self.select_from({"ios/project.yml": re.sub(r"\n *UIBackgroundModes: .*", "", project)},
+                               ("M", "ios/project.yml"))
+        self.assertEqual(set(sel.full), set(at.LANES))
+        self.assertIn("ios/project.yml is a shared build input: it changes `UIBackgroundModes", sel.full["ui"])
+
+    def test_build_setting_runs_everything(self):
+        pbxproj = "ios/Athkar.xcodeproj/project.pbxproj"
+        text = at.read_worktree(pbxproj)
+        self.assertIn("SWIFT_VERSION = 6.0;", text)
+        sel = self.select_from({pbxproj: text.replace("SWIFT_VERSION = 6.0;", "SWIFT_VERSION = 5.0;")}, ("M", pbxproj))
+        self.assertEqual(set(sel.full), set(at.LANES))
+        self.assertIn("SWIFT_VERSION = 6.0;", sel.full["app-unit"])
+
+    def test_project_file_with_no_base_version_runs_everything(self):
+        for path in ("ios/project.yml", "ios/Athkar/Info.plist", "tools/test-native-core.sh"):
+            with self.subTest(path=path):
+                sel = at.Selection(self.index, [("M", path)])
+                self.assertEqual(set(sel.full), set(at.LANES))
+                self.assertIn("no version at the base", sel.full["ui"])
+
+    def test_yaml_item_slides_to_its_head(self):
+        # difflib matches the old item's tail with the new one's; the change still starts at `- path:`.
+        old = "targets:\n  - path: ../a.caf\n    phase: r\n    group: R\nsettings:\n  base: 1\n"
+        new = old.replace("settings:", "  - path: ../b.caf\n    phase: r\n    group: R\nsettings:")
+        self.assertEqual(at.project_change("ios/project.yml", old, new, {"b.caf"}),
+                         (True, "ios/project.yml: registers b.caf"))
+        self.assertFalse(at.project_change("ios/project.yml", old, new, {"c.caf"})[0])
 
     def test_unknown_file_runs_everything(self):
         sel = self.select("tools/new-check.rb", status="A")

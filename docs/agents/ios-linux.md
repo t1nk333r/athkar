@@ -92,8 +92,15 @@ A removal also reaches the files still using the removed name. A UI test checks 
 its `UI_BLACK_BOX` entry and every app file that spells an accessibility identifier it uses,
 directly or through a `UITestSupport.swift` helper; an identifier a change renames or removes
 reaches the UI tests that use it. Documentation runs nothing.
-`ios/Package.swift`, `ios/project.yml`, the lockfiles, these runners, any file no rule maps and
-any selector error run everything.
+`ios/Package.swift`, the lockfiles, these runners, any file no rule maps and any selector error
+run everything. `ios/project.yml`, `ios/Athkar.xcodeproj/project.pbxproj`, both `Info.plist` files
+and `tools/test-native-core.sh` are compared with the base line by line. A version bump only
+compiles the app. A line that names another changed file, such as a resource's `- path:` entry,
+its `PBXBuildFile` line or its staging line, registers that file, and the file's own rules decide.
+Any other changed line, such as a new `Info.plist` key, a build setting or the group a new folder
+adds to the Xcode project, or a file with no version at the base, runs everything; in the widget's
+`Info.plist` it only compiles the app, as before. The plan names each of these files and what its
+change does.
 `python3 tools/affected-tests.py check` fails when a rule no longer matches the repository.
 `python3 tools/affected-tests-test.py` tests the rules against fixture changes.
 
@@ -307,8 +314,9 @@ simulator, chosen by `tools/affected-tests.py select` as `tools/ios-mac-run.sh t
 A tag or manual run compares with the latest `ios-*` tag before its commit, so a run on a
 tagged commit compares with the previous release; a pull request compares with its base
 branch. With no earlier tag every class runs. The manual `base` input can name another ref,
-`all` or `none`. A version bump changes `ios/project.yml`, a shared build
-input, so a release runs both targets in full. The job boots the simulator in its own step, with
+`all` or `none`. A release's version bump selects no test of its own: a release
+runs the classes its other changes reach, and both targets in full only when it changes a
+shared build input, as a new `Info.plist` key does. The job boots the simulator in its own step, with
 a ten-minute limit, so its startup does not count against the first test's launch timeout. On the
 hosted runner a UI test fails on timing now and then. The 1.4 (5) release run failed in all three
 attempts, on three different tests, and each of those tests passed in another attempt. So a
