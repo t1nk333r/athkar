@@ -88,3 +88,31 @@ extension Color {
 extension EnvironmentValues {
     @Entry var palette = Palette.resolve(.light)
 }
+
+extension Palette {
+    /// A control's edge under Increase Contrast: the PWA's `--border` under `prefers-contrast: more`.
+    var contrastBorder: Color { colorScheme == .dark ? Color(hex: 0x8e9cb6) : Color(hex: 0x69758a) }
+}
+
+extension View {
+    /// Under Increase Contrast, a 1 pt ``Palette/contrastBorder`` edge inside `shape`, for a control whose fill is
+    /// barely different from what it sits on (the PWA's `prefers-contrast: more` rules).
+    func contrastEdge(_ shape: some InsettableShape, lineWidth: CGFloat = 1) -> some View {
+        modifier(ContrastEdge(shape: shape, lineWidth: lineWidth))
+    }
+}
+
+private struct ContrastEdge<Edge: InsettableShape>: ViewModifier {
+    let shape: Edge
+    let lineWidth: CGFloat
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.palette) private var palette
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if contrast == .increased {
+                shape.strokeBorder(palette.contrastBorder, lineWidth: lineWidth).allowsHitTesting(false)
+            }
+        }
+    }
+}

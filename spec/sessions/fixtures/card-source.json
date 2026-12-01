@@ -1,0 +1,904 @@
+{
+  "about": "An adhkar card's source chip and well. `source`: the first visible detail (before `noteIndex`) that is only a sura's name «…» (the text's first and last ﴿n﴾ markers follow it) or only a narration «(رواه …)» of at most 40 characters, with its position among the visible details, its text and its spoken label; or null. `wellDetails`: the other visible details. `hasExtendedDetails`: the sheet («المصدر والتفاصيل») has details after `noteIndex`. A shipped item's input is its id (content/adhkar.v1.json); a synthetic one (`s-*`) is given whole. Strings compare as UTF-16 code units.",
+  "source": "index.html: cardDetails, cardSource",
+  "generator": "tools/fixtures-generate.mjs",
+  "defaultInput": {},
+  "cases": [
+    {
+      "name": "morning-01",
+      "input": {
+        "id": "morning-01"
+      },
+      "expected": {
+        "source": {
+          "index": 1,
+          "text": "البقرة · ٢٥٥",
+          "label": "سورة البقرة، الآية ٢٥٥"
+        },
+        "wellDetails": [
+          "من قالها حين يصبح أجير من الجن حتى يمسي ومن قالها حين يمسي أجير منهم حتى يصبح. (رواه الحاكم)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-02",
+      "input": {
+        "id": "morning-02"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "الإخلاص · ١ – ٤",
+          "label": "سورة الإخلاص، الآيات من ١ إلى ٤"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-03",
+      "input": {
+        "id": "morning-03"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "الفلق · ١ – ٥",
+          "label": "سورة الفلق، الآيات من ١ إلى ٥"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-04",
+      "input": {
+        "id": "morning-04"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "الناس · ١ – ٦",
+          "label": "سورة الناس، الآيات من ١ إلى ٦"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-05",
+      "input": {
+        "id": "morning-05"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه مسلم",
+          "label": "رواه مسلم"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-06",
+      "input": {
+        "id": "morning-06"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه الترمذي",
+          "label": "رواه الترمذي"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-07",
+      "input": {
+        "id": "morning-07"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها موقنًا بها حين يصبح فمات من يومه دخل الجنة، ومن قالها موقنًا بها حين يمسي فمات من ليلته دخل الجنة. (رواه البخاري)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-08",
+      "input": {
+        "id": "morning-08"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها حين يصبح أو يمسي أربع مرات أعتقه الله من النار. (رواه أبو داود)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-09",
+      "input": {
+        "id": "morning-09"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها حين يصبح فقد أدى شكر يومه ومن قالها حين يمسي فقد أدى شكر ليلته (رواه أبوداود)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-10",
+      "input": {
+        "id": "morning-10"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أحمد",
+          "label": "رواه أحمد"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-11",
+      "input": {
+        "id": "morning-11"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أبوداود",
+          "label": "رواه أبوداود"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-12",
+      "input": {
+        "id": "morning-12"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها حين يصبح وحين يمسي سبع مرات كفاه الله ما أهمه من أمر الدنيا والآخرة. (رواه ابن السني)"
+        ],
+        "hasExtendedDetails": true
+      }
+    },
+    {
+      "name": "morning-13",
+      "input": {
+        "id": "morning-13"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أبوداود",
+          "label": "رواه أبوداود"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": true
+      }
+    },
+    {
+      "name": "morning-14",
+      "input": {
+        "id": "morning-14"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه الترمذي",
+          "label": "رواه الترمذي"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-15",
+      "input": {
+        "id": "morning-15"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها ثلاثًا إذا أصبح و ثلاثًا إذا أمسى لم يضره شيء. (رواه ابن ماجة)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-16",
+      "input": {
+        "id": "morning-16"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها ثلاثًا حين يصبح و ثلاثًا حين يمسي كان حقًا على الله أن يرضيه يوم القيامة. (رواه أحمد)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-17",
+      "input": {
+        "id": "morning-17"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه الترمذي",
+          "label": "رواه الترمذي"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-18",
+      "input": {
+        "id": "morning-18"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أبوداود",
+          "label": "رواه أبوداود"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-19",
+      "input": {
+        "id": "morning-19"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أحمد",
+          "label": "رواه أحمد"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-20",
+      "input": {
+        "id": "morning-20"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "يقولها عشر مرات أو مرة واحدة عند الكسل. (رواه أبو داود).",
+          "من قالها مائة مرة في يوم كانت له عدل عشر رقاب وكتبت له مائة حسنة ومحيت عنه مائة سيئة وكانت له حرزًا من الشيطان يومه ذلك حتى يمسي ولم يأت أحد بأفضل مما جاء به إلا أحد عمل أكثر من ذلك. (رواه الترمذي)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-21",
+      "input": {
+        "id": "morning-21"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها مائة مرة حين يصبح وحين يمسي لم يأت احد يوم القيامة بأفضل مما جاء به إلا احد قال مثلما قال أو زاد عليه. (رواه مسلم)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-22",
+      "input": {
+        "id": "morning-22"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "(يقولها ثلاث مرات إذا أصبح. رواه مسلم)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-23",
+      "input": {
+        "id": "morning-23"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه ابن ماجة",
+          "label": "رواه ابن ماجة"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-24",
+      "input": {
+        "id": "morning-24"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه البخاري",
+          "label": "رواه البخاري"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "morning-26",
+      "input": {
+        "id": "morning-26"
+      },
+      "expected": {
+        "source": {
+          "index": 1,
+          "text": "البقرة · ٢٠١",
+          "label": "سورة البقرة، الآية ٢٠١"
+        },
+        "wellDetails": [
+          "دعاء جامع من القرآن، كان النبي ﷺ يُكثر منه. (رواه البخاري ومسلم)"
+        ],
+        "hasExtendedDetails": true
+      }
+    },
+    {
+      "name": "morning-25",
+      "input": {
+        "id": "morning-25"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "الله سبحانه وتعالى يقول في كتابه العزيز: إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا (سورة الأحزاب/٥٦)",
+          "وقال عليه الصلاة والسلام في الحديث الصحيح: من صلى علي صلاة واحدة صلى الله عليه بها عشرًا."
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-01",
+      "input": {
+        "id": "evening-01"
+      },
+      "expected": {
+        "source": {
+          "index": 1,
+          "text": "البقرة · ٢٥٥",
+          "label": "سورة البقرة، الآية ٢٥٥"
+        },
+        "wellDetails": [
+          "من قالها حين يصبح أجير من الجن حتى يمسي ومن قالها حين يمسي أجير منهم حتى يصبح. (رواه الحاكم)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-02",
+      "input": {
+        "id": "evening-02"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "الإخلاص · ١ – ٤",
+          "label": "سورة الإخلاص، الآيات من ١ إلى ٤"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-03",
+      "input": {
+        "id": "evening-03"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "الفلق · ١ – ٥",
+          "label": "سورة الفلق، الآيات من ١ إلى ٥"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-04",
+      "input": {
+        "id": "evening-04"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "الناس · ١ – ٦",
+          "label": "سورة الناس، الآيات من ١ إلى ٦"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-05",
+      "input": {
+        "id": "evening-05"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه مسلم",
+          "label": "رواه مسلم"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-06",
+      "input": {
+        "id": "evening-06"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه الترمذي",
+          "label": "رواه الترمذي"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-07",
+      "input": {
+        "id": "evening-07"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها موقنًا بها حين يصبح فمات من يومه دخل الجنة، ومن قالها موقنًا بها حين يمسي فمات من ليلته دخل الجنة. (رواه البخاري)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-08",
+      "input": {
+        "id": "evening-08"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها حين يصبح أو يمسي أربع مرات أعتقه الله من النار. (رواه أبو داود)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-09",
+      "input": {
+        "id": "evening-09"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها حين يصبح فقد أدى شكر يومه ومن قالها حين يمسي فقد أدى شكر ليلته (رواه أبوداود)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-10",
+      "input": {
+        "id": "evening-10"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أحمد",
+          "label": "رواه أحمد"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-11",
+      "input": {
+        "id": "evening-11"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أبوداود",
+          "label": "رواه أبوداود"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-12",
+      "input": {
+        "id": "evening-12"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها حين يصبح وحين يمسي سبع مرات كفاه الله ما أهمه من أمر الدنيا والآخرة. (رواه ابن السني)"
+        ],
+        "hasExtendedDetails": true
+      }
+    },
+    {
+      "name": "evening-13",
+      "input": {
+        "id": "evening-13"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أبوداود",
+          "label": "رواه أبوداود"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": true
+      }
+    },
+    {
+      "name": "evening-14",
+      "input": {
+        "id": "evening-14"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه الترمذي",
+          "label": "رواه الترمذي"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-15",
+      "input": {
+        "id": "evening-15"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها ثلاثًا إذا أصبح و ثلاثًا إذا أمسى لم يضره شيء. (رواه ابن ماجة)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-16",
+      "input": {
+        "id": "evening-16"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها ثلاثًا حين يصبح و ثلاثًا حين يمسي كان حقًا على الله أن يرضيه يوم القيامة. (رواه أحمد)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-17",
+      "input": {
+        "id": "evening-17"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه الترمذي",
+          "label": "رواه الترمذي"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-18",
+      "input": {
+        "id": "evening-18"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أبوداود",
+          "label": "رواه أبوداود"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-19",
+      "input": {
+        "id": "evening-19"
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه أحمد",
+          "label": "رواه أحمد"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-20",
+      "input": {
+        "id": "evening-20"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "يقولها عشر مرات أو مرة واحدة عند الكسل. (رواه أبو داود).",
+          "من قالها مائة مرة في يوم كانت له عدل عشر رقاب وكتبت له مائة حسنة ومحيت عنه مائة سيئة وكانت له حرزًا من الشيطان يومه ذلك حتى يمسي ولم يأت أحد بأفضل مما جاء به إلا أحد عمل أكثر من ذلك. (رواه الترمذي)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-21",
+      "input": {
+        "id": "evening-21"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "من قالها مائة مرة حين يصبح وحين يمسي لم يأت احد يوم القيامة بأفضل مما جاء به إلا احد قال مثلما قال أو زاد عليه. (رواه مسلم)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-22",
+      "input": {
+        "id": "evening-22"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "(من قالها حين يمسي ثلاث مرات لا تضره حُمَّةٌ هذه الليلة)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "evening-24",
+      "input": {
+        "id": "evening-24"
+      },
+      "expected": {
+        "source": {
+          "index": 1,
+          "text": "البقرة · ٢٠١",
+          "label": "سورة البقرة، الآية ٢٠١"
+        },
+        "wellDetails": [
+          "دعاء جامع من القرآن، كان النبي ﷺ يُكثر منه. (رواه البخاري ومسلم)"
+        ],
+        "hasExtendedDetails": true
+      }
+    },
+    {
+      "name": "evening-23",
+      "input": {
+        "id": "evening-23"
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "الله سبحانه وتعالى يقول في كتابه العزيز: إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا (سورة الأحزاب/٥٦)",
+          "وقال عليه الصلاة والسلام في الحديث الصحيح: من صلى علي صلاة واحدة صلى الله عليه بها عشرًا."
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "a sura without ayah markers: its name alone",
+      "input": {
+        "id": "s-1",
+        "text": "نص بلا أرقام",
+        "details": [
+          "«البقرة»",
+          "فضل"
+        ]
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "البقرة",
+          "label": "سورة البقرة"
+        },
+        "wellDetails": [
+          "فضل"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "only the first source becomes the chip",
+      "input": {
+        "id": "s-2",
+        "text": "ذكر",
+        "details": [
+          "(رواه مسلم)",
+          "(رواه أحمد)"
+        ]
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه مسلم",
+          "label": "رواه مسلم"
+        },
+        "wellDetails": [
+          "(رواه أحمد)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "a narration without parentheses, with a full stop",
+      "input": {
+        "id": "s-3",
+        "text": "ذكر",
+        "details": [
+          "فضل",
+          "رواه البخاري."
+        ]
+      },
+      "expected": {
+        "source": {
+          "index": 1,
+          "text": "رواه البخاري",
+          "label": "رواه البخاري"
+        },
+        "wellDetails": [
+          "فضل"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "a narration of 40 characters is a chip",
+      "input": {
+        "id": "s-4",
+        "text": "ذكر",
+        "details": [
+          "(رواه ممممممممممممممممممممممممممممممممممم)"
+        ]
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "رواه ممممممممممممممممممممممممممممممممممم",
+          "label": "رواه ممممممممممممممممممممممممممممممممممم"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "a narration of 41 characters stays in the well",
+      "input": {
+        "id": "s-5",
+        "text": "ذكر",
+        "details": [
+          "(رواه مممممممممممممممممممممممممممممممممممم)"
+        ]
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "(رواه مممممممممممممممممممممممممممممممممممم)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "a detail after noteIndex is the sheet's, never the chip",
+      "input": {
+        "id": "s-6",
+        "text": "ذكر",
+        "details": [
+          "فضل",
+          "(رواه مسلم)"
+        ],
+        "noteIndex": 1
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "فضل"
+        ],
+        "hasExtendedDetails": true
+      }
+    },
+    {
+      "name": "a narration inside a sentence is not a source",
+      "input": {
+        "id": "s-7",
+        "text": "ذكر",
+        "details": [
+          "(يقولها مرة. رواه مسلم)"
+        ]
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "(يقولها مرة. رواه مسلم)"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "a sura's name with other text is not a source",
+      "input": {
+        "id": "s-8",
+        "text": "آية ﴿١﴾",
+        "details": [
+          "«البقرة» آية الكرسي"
+        ]
+      },
+      "expected": {
+        "source": null,
+        "wellDetails": [
+          "«البقرة» آية الكرسي"
+        ],
+        "hasExtendedDetails": false
+      }
+    },
+    {
+      "name": "a sura over several ayat: the first and last markers",
+      "input": {
+        "id": "s-9",
+        "text": "آية ﴿٢﴾ آية ﴿٣﴾ آية ﴿٤﴾",
+        "details": [
+          "«الفلق»"
+        ]
+      },
+      "expected": {
+        "source": {
+          "index": 0,
+          "text": "الفلق · ٢ – ٤",
+          "label": "سورة الفلق، الآيات من ٢ إلى ٤"
+        },
+        "wellDetails": [],
+        "hasExtendedDetails": false
+      }
+    }
+  ]
+}

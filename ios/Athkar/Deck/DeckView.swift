@@ -3,7 +3,8 @@ import SwiftUI
 /// The one card-deck component (NATIVE_APP_PLAN.md §3.2): shows the current card of any ``DeckModel`` and
 /// reproduces the PWAs' deck behaviour — tap to count, the 45 ms haptic when the deck asks for it, auto-advance
 /// 320 ms later (20 ms and unanimated with Reduce Motion), swipe with axis lock (a rightward swipe moves forward,
-/// as in the RTL PWAs), «السابق» / «التالي» with the position, which opens the quick index, and the counter reset.
+/// as in the RTL PWAs), the round «السابق» / «التالي» buttons with the position between them, which opens the quick
+/// index, and the counter reset.
 struct DeckView<Model: DeckModel>: View {
     let model: Model
     let haptics: Bool
@@ -64,7 +65,7 @@ struct DeckView<Model: DeckModel>: View {
     var body: some View {
         let cards = model.cards
         let index = model.currentIndex
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             GeometryReader { proxy in
                 ZStack {
                     if let card = cards[safe: index] {
@@ -78,7 +79,6 @@ struct DeckView<Model: DeckModel>: View {
                                     sheet = .source(SourceItem(number: card.number, item: item))
                                 }
                             })
-                        .padding(.bottom, 4)
                         .id(card.id)
                         .transition(cardTransition)
                         .offset(x: visualOffset)
@@ -133,44 +133,44 @@ struct DeckView<Model: DeckModel>: View {
     private func navigation(index: Int, count: Int) -> some View {
         let canGoBack = index > 0
         let canGoForward = index < count - 1 && model.canMoveForward(from: index)
-        return VStack(spacing: 2) {
-            Rule()
-            HStack(spacing: 12) {
-                navigationButton("السابق", arrow: "→", arrowFirst: true, enabled: canGoBack,
-                                 identifier: "deck.previous") {
-                    show(index - 1, .back, announce: true)
-                }
-                Spacer(minLength: 0)
-                positionButton(index: index, count: count)
-                Spacer(minLength: 0)
-                navigationButton("التالي", arrow: "←", arrowFirst: false, enabled: canGoForward,
-                                 identifier: "deck.next") {
-                    show(index + 1, .forward, announce: true)
-                }
+        return HStack(spacing: 12) {
+            navigationButton("السابق", arrow: "arrow.right", enabled: canGoBack, identifier: "deck.previous") {
+                show(index - 1, .back, announce: true)
+            }
+            Spacer(minLength: 0)
+            positionButton(index: index, count: count)
+            Spacer(minLength: 0)
+            navigationButton("التالي", arrow: "arrow.left", enabled: canGoForward, identifier: "deck.next") {
+                show(index + 1, .forward, announce: true)
             }
         }
+        .padding(.horizontal, 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.definition.navigationLabel)
         .accessibilityHint(model.definition.hint)
     }
 
-    /// «٢ من ٢٦», which opens the quick index: quieter than «السابق» and «التالي». Its glyph shows only up to the
-    /// default text size; above it the position keeps the room it had as plain text.
+    /// «٢ من ٢٦ ☰» in a `surface` pill between the round buttons, which opens the quick index. Its glyph shows only up
+    /// to the default text size; above it the position keeps the room it had as plain text.
     private func positionButton(index: Int, count: Int) -> some View {
         let showsGlyph = dynamicTypeSize <= .large
         return Button(action: openIndex) {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
+                Text(model.positionLabel(index))
                 if showsGlyph {
                     Image(systemName: "list.bullet").imageScale(.small).accessibilityHidden(true)
                 }
-                Text(model.positionLabel(index))
             }
             .font(.subheadline)
-            .foregroundStyle(palette.textSecondary)
+            .foregroundStyle(palette.textPrimary)
             .monospacedDigit()
-            .fixedSize(horizontal: showsGlyph, vertical: false)
-            .padding(.horizontal, showsGlyph ? 8 : 0)
-            .frame(minWidth: 72, minHeight: 44)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 14)
+            .frame(minWidth: 72, minHeight: 36)
+            .background(palette.surface, in: Capsule())
+            .contrastEdge(Capsule())
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(DeckButtonStyle())
@@ -180,23 +180,22 @@ struct DeckView<Model: DeckModel>: View {
         .accessibilityIdentifier("deck.position")
     }
 
-    private func navigationButton(_ title: String, arrow: String, arrowFirst: Bool, enabled: Bool,
-                                  identifier: String, action: @escaping () -> Void) -> some View {
+    /// A round `surface` button with its arrow; VoiceOver hears «السابق» or «التالي».
+    private func navigationButton(_ title: String, arrow: String, enabled: Bool, identifier: String,
+                                  action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 7) {
-                if arrowFirst { Text(arrow).accessibilityHidden(true) }
-                Text(title)
-                if !arrowFirst { Text(arrow).accessibilityHidden(true) }
-            }
-            .font(.body.weight(.medium))
-            .foregroundStyle(palette.textPrimary)
-            .padding(.horizontal, 4)
-            .frame(minWidth: 80, minHeight: 44, alignment: arrowFirst ? .leading : .trailing)
-            .contentShape(Rectangle())
+            Image(systemName: arrow)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(palette.textPrimary)
+                .frame(width: 44, height: 44)
+                .background(palette.surface, in: Circle())
+                .contrastEdge(Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(DeckButtonStyle())
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.34)
+        .accessibilityLabel(title)
         .accessibilityIdentifier(identifier)
     }
 

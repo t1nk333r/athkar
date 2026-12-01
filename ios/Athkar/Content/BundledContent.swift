@@ -40,6 +40,47 @@ struct AdhkarItemContent: Decodable, Equatable, Sendable {
 
     /// Whether the card has «المصدر والتفاصيل» (`hasExtendedDetails`).
     var hasExtendedDetails: Bool { noteIndex.map { $0 < details.count } ?? false }
+
+    /// The card's source chip (`cardSource` in the PWA): the first visible detail that is only a sura's name
+    /// («البقرة») or only a narration («(رواه مسلم)») of at most ``narrationLimit`` characters; a longer one stays in
+    /// the well. A sura's name is followed by the ayah numbers the text's ﴿n﴾ markers carry, «البقرة · ٢٥٥» or
+    /// «الإخلاص · ١ – ٤»; nothing else supplies them. spec/sessions/fixtures/card-source.json records the PWA's results.
+    var cardSource: CardSource? {
+        for (index, detail) in visibleDetails.enumerated() {
+            if let sura = detail.wholeMatch(of: /«([^«»]+)»/)?.output.1 {
+                let ayahs = text.matches(of: /﴿([٠-٩]+)﴾/).map { String($0.output.1) }
+                guard let first = ayahs.first, let last = ayahs.last else {
+                    return CardSource(index: index, text: String(sura), accessibilityLabel: "سورة \(sura)")
+                }
+                return first == last
+                    ? CardSource(index: index, text: "\(sura) · \(first)", accessibilityLabel: "سورة \(sura)، الآية \(first)")
+                    : CardSource(index: index, text: "\(sura) · \(first) – \(last)",
+                                 accessibilityLabel: "سورة \(sura)، الآيات من \(first) إلى \(last)")
+            }
+            if let narration = detail.wholeMatch(of: /\(?\s*(رواه [^()]+?)\s*\)?\.?/)?.output.1,
+               narration.unicodeScalars.count <= Self.narrationLimit {
+                return CardSource(index: index, text: String(narration), accessibilityLabel: String(narration))
+            }
+        }
+        return nil
+    }
+
+    /// The longest narration the chip takes, in Unicode scalars (the PWA's `String.length`, the same for Arabic).
+    static let narrationLimit = 40
+
+    /// The visible details without the one the source chip shows: the card's well.
+    var wellDetails: [String] {
+        var shown = Array(visibleDetails)
+        if let source = cardSource { shown.remove(at: source.index) }
+        return shown
+    }
+
+    struct CardSource: Equatable, Sendable {
+        /// Its position in ``visibleDetails``.
+        var index: Int
+        var text: String
+        var accessibilityLabel: String
+    }
 }
 
 /// A ruqyah segment as its page shows it (`content/ruqyah.v1.json`).
