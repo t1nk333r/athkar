@@ -17,6 +17,8 @@ final class PrayerTimesModel {
     private(set) var iqama: IqamaDelays
     /// «قبل اصفرار الشمس» and «قبل منتصف الليل» (`exit_reminders`), which follow these times.
     private(set) var exitReminders: ExitReminders
+    /// «صوت الأذان» (`adhan_sound`), which the reminders at each adhan sound.
+    private(set) var adhanSound: AdhanSound
     /// Days from today of the schedule on screen.
     private(set) var dayOffset = 0
     private(set) var isLocating = false
@@ -43,6 +45,7 @@ final class PrayerTimesModel {
         settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
         iqama = try settingsRepository.value(for: .iqamaDelays)
         exitReminders = try settingsRepository.value(for: .exitReminders)
+        adhanSound = try settingsRepository.value(for: .adhanSound)
         publishWidget()
     }
 
@@ -189,6 +192,7 @@ final class PrayerTimesModel {
             settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
             iqama = try settingsRepository.value(for: .iqamaDelays)
             exitReminders = try settingsRepository.value(for: .exitReminders)
+            adhanSound = try settingsRepository.value(for: .adhanSound)
         } catch {
             report(error)
         }
@@ -205,6 +209,7 @@ final class PrayerTimesModel {
             settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
             iqama = try settingsRepository.value(for: .iqamaDelays)
             exitReminders = try settingsRepository.value(for: .exitReminders)
+            adhanSound = try settingsRepository.value(for: .adhanSound)
             locationProblem = nil
         } catch {
             report(error)
@@ -245,6 +250,19 @@ final class PrayerTimesModel {
         do {
             try settingsRepository.set(next, for: .exitReminders)
             exitReminders = next
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+
+    /// Sets «صوت الأذان». Returns whether it was stored; a refused write is reported and changes nothing.
+    @discardableResult
+    func setAdhanSound(_ sound: AdhanSound) -> Bool {
+        do {
+            try settingsRepository.set(sound, for: .adhanSound)
+            adhanSound = sound
             return true
         } catch {
             report(error)

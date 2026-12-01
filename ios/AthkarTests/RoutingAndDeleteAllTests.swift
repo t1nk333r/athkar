@@ -28,10 +28,11 @@ final class RoutingAndDeleteAllTests: XCTestCase {
     private func makeApp(_ support: NativeTestSupport, center: RecordingReminderCenter = RecordingReminderCenter(),
                          diagnostics: MemoryDiagnosticsStore = MemoryDiagnosticsStore(),
                          widget: RecordingPrayerWidget = RecordingPrayerWidget(),
-                         clock: @escaping () -> Date = { Date() }, flags: UserDefaults? = nil) throws -> AppModel {
+                         clock: @escaping () -> Date = { Date() }, adhan: RecordingAdhanAudio = RecordingAdhanAudio(),
+                         flags: UserDefaults? = nil) throws -> AppModel {
         try AppModel(database: support.database, content: support.content, today: support.today,
                      notifications: center, reminderClock: clock, diagnosticsStore: diagnostics, widget: widget,
-                     flags: flags ?? self.flags())
+                     adhanAudio: adhan, flags: flags ?? self.flags())
     }
 
     // MARK: The أخرى layout
@@ -117,6 +118,47 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertEqual(app.rootTab, .adhkar)
         XCTAssertEqual(app.selection, .morning)
         XCTAssertEqual(app.routesOpened, 3)
+    }
+
+    /// A reminder planned with «الأذان كاملًا» plays the whole adhan when tapped or shown on screen, while that is still
+    /// the choice; once it plays, another tap does not start it again, and «إيقاف» stops it. Any other reminder, or
+    /// another choice, plays nothing.
+    @MainActor
+    func testAnAdhanReminderPlaysTheWholeAdhanWhileThatIsTheChoice() throws {
+        let audio = RecordingAdhanAudio()
+        let app = try makeApp(NativeTestSupport(), adhan: audio)
+        let adhan = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2026-10-14", playsAdhan: true)
+        XCTAssertFalse(app.playAdhan(for: adhan), "«الافتراضي» since it was planned")
+        XCTAssertTrue(app.prayer.setAdhanSound(.takbeer))
+        XCTAssertFalse(app.playAdhan(for: adhan))
+        XCTAssertEqual(audio.starts, 0)
+
+        XCTAssertTrue(app.prayer.setAdhanSound(.full))
+        XCTAssertFalse(app.playAdhan(for: ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2026-10-14")))
+        app.open(adhan)
+        XCTAssertEqual(app.rootTab, .prayer)
+        XCTAssertTrue(app.adhan.isPlaying)
+        XCTAssertTrue(app.playAdhan(for: adhan))
+        XCTAssertEqual(audio.starts, 1)
+        app.adhan.stop()
+        XCTAssertFalse(app.adhan.isPlaying)
+        XCTAssertEqual(audio.stops, 1)
+
+        // Ending by itself takes «إيقاف» away too.
+        XCTAssertTrue(app.playAdhan(for: adhan))
+        audio.end()
+        XCTAssertFalse(app.adhan.isPlaying)
+        XCTAssertEqual(audio.stops, 1)
+    }
+
+    /// The setting is stored, so the next launch plans with it.
+    @MainActor
+    func testTheAdhanSoundIsKeptForTheNextLaunch() throws {
+        let support = try NativeTestSupport()
+        XCTAssertEqual(try makeApp(support).prayer.adhanSound, .system)
+        XCTAssertTrue(try makeApp(support).prayer.setAdhanSound(.full))
+        XCTAssertEqual(try makeApp(support).prayer.adhanSound, .full)
+        XCTAssertEqual(try support.database.settings.value(for: .adhanSound), .full)
     }
 
     /// «رمضان» has its tab from 1 Sha'ban to the end of Shawwal (Umm al-Qura: Sha'ban 1448 from 2027-01-09, Shawwal
@@ -281,5 +323,31 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         // A replan afterwards still plans nothing.
         await app.reminders.replanAndWait()
         XCTAssertTrue(center.pendingIDs.isEmpty)
+    }
+}
+
+/// Plays nothing: counts the starts and stops, and ends the adhan when a test says.
+@MainActor
+final class RecordingAdhanAudio: AdhanAudio {
+    private(set) var starts = 0
+    private(set) var stops = 0
+    private var onEnd: (@MainActor () -> Void)?
+
+    func start(onEnd: @escaping @MainActor () -> Void) -> Bool {
+        starts += 1
+        self.onEnd = onEnd
+        return true
+    }
+
+    func stop() {
+        stops += 1
+        onEnd = nil
+    }
+
+    /// The adhan reaches its end.
+    func end() {
+        let onEnd = onEnd
+        self.onEnd = nil
+        onEnd?()
     }
 }

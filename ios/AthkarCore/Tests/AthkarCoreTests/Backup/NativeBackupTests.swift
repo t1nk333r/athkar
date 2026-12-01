@@ -142,6 +142,32 @@ struct NativeBackupRoundTripTests {
         #expect(try exportNative(database, like: file).preferences.advanceUnfinished == nil)
     }
 
+    /// «صوت الأذان» is left out for «الافتراضي», goes out once set to the takbeer or the whole adhan and comes back on
+    /// restore; the example, from before the setting, restores the default.
+    @Test func adhanSoundRoundTripsAndAnOlderFileRestoresTheDefault() throws {
+        let file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        #expect(file.preferences.adhanSound == nil)
+        let database = try imported(nativeFile)
+        #expect(try database.settings.value(for: .adhanSound) == .system)
+        #expect(try exportNative(database, like: file).preferences.adhanSound == nil)
+
+        for sound in [AdhanSound.takbeer, .full] {
+            try database.settings.set(sound, for: .adhanSound)
+            let exported = try exportNative(database, like: file)
+            #expect(exported.preferences.adhanSound == sound)
+            #expect(try JSONValue(data: exported.encoded())["preferences"]?["adhanSound"] == .string(sound.rawValue))
+            let restored = try AppDatabase.inMemory()
+            try importer(restored).importFile(try BackupFile.decode(exported.encoded()))
+            #expect(try restored.settings.value(for: .adhanSound) == sound)
+            #expect(try exportNative(restored, like: file) == exported)
+        }
+
+        // Set back to the default, it is left out, so the file stays readable by an app that predates the setting.
+        try database.settings.set(.system, for: .adhanSound)
+        let text = String(decoding: try exportNative(database, like: file).encoded(), as: UTF8.self)
+        #expect(!text.contains(#""adhanSound""#))
+    }
+
     @Test func emptyDatabaseExportsEmptySections() throws {
         let backup = try BackupExporter(database: AppDatabase.inMemory()).exportNative(
             timeZone: "UTC", exportedAt: Instant.at("2026-10-31T00:00:00.000Z"))
@@ -452,6 +478,7 @@ struct NativeBackupImportTests {
          "ramadan.reminders.tarawih"),
         ("exit reminder out of range", [(#""midnight": 30"#, #""midnight": 121"#)], "reminders.exits.midnight"),
         ("unknown exit reminder", [(#""midnight": 30"#, #""midnight": 30, "fajr": 10"#)], "reminders.exits.fajr"),
+        ("unknown adhan sound", [(#""colourTheme": "navy""#, #""colourTheme": "navy", "adhanSound": "iqama""#)], nil),
         ("unknown Ramadan Isha", [(#""ramadanIsha": "maghrib-120""#, #""ramadanIsha": "maghrib-150""#)], nil),
         ("other cities without the active one", [(#""lastShown": {"#, #""otherCities": [\#(city(24.69))], "lastShown": {"#)],
          "reminders.otherCities"),

@@ -19,6 +19,8 @@ final class AppModel {
     let tasbih: TasbihModel
     let prayer: PrayerTimesModel
     let reminders: ReminderModel
+    /// «الأذان كاملًا»: the whole adhan, played for its reminder (``playAdhan(for:)``).
+    let adhan: AdhanPlayer
     /// «التقويم».
     let calendar: CalendarModel
     let ramadan: RamadanModel
@@ -107,6 +109,7 @@ final class AppModel {
     ///   - reminderClock: the reminders' clock, which a test may fix.
     ///   - diagnosticsStore: where the reminder diagnostics' times are kept; `UserDefaults` unless a test supplies one.
     ///   - widget: where the lock-screen widget's times go; the keychain unless a test supplies a recorder.
+    ///   - adhanAudio: what plays the whole adhan; AVFoundation unless a test supplies a recorder.
     ///   - flags: where the app's own flags are kept (the import offer, the أخرى layout); `UserDefaults.standard`
     ///     unless a test supplies one.
     init(database: AppDatabase, content: BundledContent, today: String,
@@ -114,6 +117,7 @@ final class AppModel {
          reminderClock: @escaping () -> Date = { Date() },
          diagnosticsStore: (any ReminderDiagnosticsStore)? = nil,
          widget: (any PrayerWidgetPublisher)? = nil,
+         adhanAudio: (any AdhanAudio)? = nil,
          flags: UserDefaults = .standard) throws {
         self.database = database
         self.flags = flags
@@ -138,6 +142,7 @@ final class AppModel {
         reminders = try ReminderModel(repository: database.reminders, report: report,
                                       center: notifications ?? UserNotificationCenterAdapter(), clock: reminderClock,
                                       diagnosticsStore: diagnosticsStore ?? UserDefaultsDiagnosticsStore())
+        adhan = AdhanPlayer(audio: adhanAudio ?? SystemAdhanAudio())
         contentVersions = content.manifest.packs.map { (pack: $0.key, version: $0.value.version) }
             .sorted { $0.pack < $1.pack }
         transferImporter = TransferImporter(
@@ -169,7 +174,8 @@ final class AppModel {
                 ramadan: ramadan.reminders,
                 hijriOffset: prayer.settings.hijriOffset,
                 exits: prayer.exitReminders,
-                asrSchool: prayer.settings.asrSchool)
+                asrSchool: prayer.settings.asrSchool,
+                adhanSound: prayer.adhanSound)
         }
         // A Ramadan reminder turned on asks for permission, as a rule does; any change replans.
         ramadan.didChangeReminders = { [weak self] enabled in
@@ -180,8 +186,9 @@ final class AppModel {
     }
 
     /// A tapped reminder: an adhkar reminder opens its deck (its route), a prayer reminder the المواقيت tab, a Ramadan
-    /// reminder رمضان.
+    /// reminder رمضان. A reminder at the adhan with «الأذان كاملًا» plays the whole adhan too.
     func open(_ payload: ReminderPayload) {
+        playAdhan(for: payload)
         if let route = AppRoute(reminder: payload) {
             open(route)
         } else if payload.isPrayer || payload.isExit {
@@ -191,6 +198,15 @@ final class AppModel {
             routesOpened += 1
             showRamadan()
         }
+    }
+
+    /// Plays the whole adhan for a reminder planned with «الأذان كاملًا» (``ReminderPayload/playsAdhan``), unless the
+    /// choice has changed since. Returns whether it plays.
+    @discardableResult
+    func playAdhan(for payload: ReminderPayload) -> Bool {
+        guard payload.playsAdhan, prayer.adhanSound == .full else { return false }
+        adhan.play()
+        return adhan.isPlaying
     }
 
     /// The one router (spec/routes.md): a URL, a quick action or an adhkar reminder opens its place, a deck in the

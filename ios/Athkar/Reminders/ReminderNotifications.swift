@@ -49,7 +49,8 @@ final class UserNotificationCenterAdapter: ReminderNotificationCenter {
 
     static func request(_ request: ReminderRequest) -> UNNotificationRequest {
         UNNotificationRequest(identifier: request.item.id,
-                              content: ReminderModel.content(request.item, ruleId: request.ruleId),
+                              content: ReminderModel.content(request.item, ruleId: request.ruleId,
+                                                             adhanSound: request.adhanSound),
                               trigger: ReminderModel.trigger(request.item, now: request.now, zone: request.zone))
     }
 
@@ -76,10 +77,17 @@ extension ReminderModel {
         return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
     }
 
-    static func content(_ item: PlannedNotification, ruleId: String) -> UNNotificationContent {
+    /// The takbeer, the clip `audio/adhan-takbeer.caf` bundled at the app's root, where iOS looks for a notification's
+    /// sound. Under 30 s: iOS plays the system sound instead of a longer one.
+    static let takbeerSound = UNNotificationSoundName("adhan-takbeer.caf")
+
+    static func content(_ item: PlannedNotification, ruleId: String,
+                        adhanSound: AdhanSound = .system) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
-        content.sound = .default
+        content.sound = adhanSound.notificationSound(for: item) == .takbeer
+            ? UNNotificationSound(named: takbeerSound) : .default
         content.userInfo = [ruleIdKey: ruleId, targetKey: item.id]
+        if adhanSound.playsFullAdhan(for: item) { content.userInfo[adhanKey] = true }
         switch item.target {
         case .adhkar(let period):
             // The PWA's `showReminder` wording.
@@ -114,18 +122,23 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
     @MainActor private final class Handlers {
         var onShown: ((ReminderPayload, Date) -> Void)?
         var onOpen: ((ReminderPayload) -> Void)?
+        /// Plays the whole adhan for a reminder that asks for it, and returns whether it plays.
+        var onAdhan: ((ReminderPayload) -> Bool)?
         /// A tap that arrived before the app model existed.
         var pendingOpen: ReminderPayload?
     }
 
     @MainActor private static let handlers = Handlers()
 
-    /// Called by the running app: a reminder was shown (with its delivery date), or tapped.
+    /// Called by the running app: a reminder was shown (with its delivery date), or tapped; `onAdhan` plays the whole
+    /// adhan for a reminder shown while the app is on screen.
     @MainActor func attach(onShown: @escaping (ReminderPayload, Date) -> Void,
-                           onOpen: @escaping (ReminderPayload) -> Void) {
+                           onOpen: @escaping (ReminderPayload) -> Void,
+                           onAdhan: @escaping (ReminderPayload) -> Bool) {
         let handlers = Self.handlers
         handlers.onShown = onShown
         handlers.onOpen = onOpen
+        handlers.onAdhan = onAdhan
         if let pending = handlers.pendingOpen {
             handlers.pendingOpen = nil
             onOpen(pending)
@@ -136,8 +149,12 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
         async -> UNNotificationPresentationOptions {
         let payload = ReminderPayload(notification.request.content.userInfo)
         let date = notification.date
-        await MainActor.run { Self.handlers.onShown?(payload, date) }
-        return [.banner, .list, .sound]
+        let playsAdhan = await MainActor.run {
+            Self.handlers.onShown?(payload, date)
+            return payload.playsAdhan && Self.handlers.onAdhan?(payload) == true
+        }
+        // The whole adhan plays instead of the notification's takbeer.
+        return playsAdhan ? [.banner, .list] : [.banner, .list, .sound]
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {

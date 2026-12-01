@@ -284,7 +284,7 @@ final class MigrationPrivacyTests: XCTestCase {
         XCTAssertEqual(report.versions.first?.value, "1.3 (4)")
         XCTAssertEqual(report.versions.dropFirst().map(\.value),
                        support.content.manifest.packs.keys.sorted().map { support.content.manifest.packs[$0]!.version })
-        XCTAssertEqual(report.sources.map(\.id), ["adhkar", "quran", "fonts", "prayerTimes", "prohibitedTimes"])
+        XCTAssertEqual(report.sources.map(\.id), ["adhkar", "quran", "fonts", "prayerTimes", "adhan", "prohibitedTimes"])
         XCTAssertTrue(report.sources.first { $0.id == "prohibitedTimes" }?.value.contains("١٠٦٩٣") == true)
         // The edition named is the packs' own.
         for pack in ["content/ruqyah.v1.json", "content/suwar.v1.json"] {

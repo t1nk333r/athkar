@@ -38,6 +38,7 @@ let package = Package(
                       "Deck/DeckView.swift", "Design/Corner.swift", "Design/Palette.swift", "Design/ReadingMetrics.swift",
                       "DeviceLocation.swift", "Info.plist", "Athkar.entitlements", "PrivacyInfo.xcprivacy", "Platform", "Prayer", "Qibla/DeviceHeading.swift",
                       "Qibla/QiblaView.swift", "Reminders/ReminderNotifications.swift", "Reminders/ReminderViews.swift",
+                      "Reminders/AdhanPlayer.swift",
                       "Reminders/BackgroundRefresh.swift", "Reminders/DiagnosticsView.swift",
                       "Screens", "Tracker/TrackerCalendarView.swift", "Transfer/TransferImportView.swift", "Transfer/QRScanner.swift",
                       "Backup/BackupExportView.swift", "About/AboutView.swift", "About/PrivacyView.swift"],

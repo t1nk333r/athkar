@@ -91,6 +91,13 @@
         },
         "advanceUnfinished": {
           "type": "boolean"
+        },
+        "adhanSound": {
+          "enum": [
+            "system",
+            "takbeer",
+            "full"
+          ]
         }
       }
     },

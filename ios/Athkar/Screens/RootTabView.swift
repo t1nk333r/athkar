@@ -75,10 +75,12 @@ struct RootTabView: View {
                     PrayerTimesView(model: app.prayer, reminders: app.reminders)
                         .id(app.routesOpened)
                 }
+                .adhanBar(app.adhan)
                 .tabItem { Label(RootTab.prayer.title, systemImage: RootTab.prayer.systemImage) }
                 .tag(RootTab.prayer)
 
                 HomeView(app: app)
+                    .adhanBar(app.adhan)
                     .tabItem { Label(RootTab.adhkar.title, systemImage: RootTab.adhkar.systemImage) }
                     .tag(RootTab.adhkar)
 
@@ -86,6 +88,7 @@ struct RootTabView: View {
                     QiblaView(prayer: app.prayer, haptics: app.settings.haptics) { app.showPrayerTimes() }
                         .id(app.routesOpened)
                 }
+                .adhanBar(app.adhan)
                 .tabItem { Label(RootTab.qibla.title, systemImage: RootTab.qibla.systemImage) }
                 .tag(RootTab.qibla)
 
@@ -94,17 +97,19 @@ struct RootTabView: View {
                         RamadanView(ramadan: app.ramadan, prayer: app.prayer, reminders: app.reminders)
                             .id(app.routesOpened)
                     }
+                    .adhanBar(app.adhan)
                     .tabItem { Label(RootTab.ramadan.title, systemImage: RootTab.ramadan.systemImage) }
                     .tag(RootTab.ramadan)
                 }
 
                 MoreView(app: app, showsRamadan: !ramadanTab)
+                    .adhanBar(app.adhan)
                     .tabItem { Label(RootTab.more.title, systemImage: RootTab.more.systemImage) }
                     .tag(RootTab.more)
             }
             .tint(palette.accent)
             // A route (spec/routes.md) opens over whatever was on screen: the other tabs' sheets close with it (the
-            // `.id`s above, MoreView), HomeView's in HomeView.
+            // `.id`s above, MoreView), HomeView's in HomeView. «إيقاف» for the whole adhan shows over every tab.
         }
         .environment(\.palette, palette)
         .onChange(of: scenePhase) { if scenePhase == .active { now = Date() } }
