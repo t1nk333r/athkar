@@ -5,7 +5,7 @@ const CACHE_NAME = "athkar-static-v83";
 // Navigations are answered from the network and fall back to ./index.html, so "./" is never read from the cache.
 const APP_SHELL = [
   "./index.html",
-  "./manifest.webmanifest?v=16",
+  "./manifest.webmanifest?v=17",
   "./icons/icon.svg?v=15",
   "./icons/icon-192.png?v=15",
   "./icons/icon-512.png?v=15",

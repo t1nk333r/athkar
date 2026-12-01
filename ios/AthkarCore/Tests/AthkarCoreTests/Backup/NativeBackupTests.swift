@@ -173,7 +173,7 @@ struct NativeBackupRoundTripTests {
     }
 
     /// The colours come back from the example; a file from before them leaves `colourTheme` out and restores as
-    /// «الكلاسيكي», and the export leaves it out until it is set.
+    /// «الكلاسيكي», and the export leaves it out unless it is navy or AMOLED.
     @Test func colourThemeRoundTripsAndAnOlderFileRestoresClassic() throws {
         var file = try NativeBackup.decode(RepoFile.data(nativeFile))
         #expect(file.preferences.colourTheme == .navy)
@@ -191,6 +191,9 @@ struct NativeBackupRoundTripTests {
 
         try fresh.settings.set(.amoled, for: .colourTheme)
         #expect(try exportNative(fresh, like: file).preferences.colourTheme == .amoled)
+
+        try fresh.settings.set(.classic, for: .colourTheme)
+        #expect(try exportNative(fresh, like: file).preferences.colourTheme == nil)
     }
 
     /// The exit reminders come back from the example, and `reminders.exits` is left out until they are set.
