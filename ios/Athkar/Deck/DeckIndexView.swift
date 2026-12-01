@@ -51,6 +51,7 @@ struct DeckIndexView<Model: DeckModel>: View {
                 }
             }
         }
+        .tint(palette.accentStrong)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

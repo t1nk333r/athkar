@@ -68,7 +68,7 @@ const constants = [
   "readingSituationalIds", "readingDecks", "readingIndices",
   // reset epochs and the transfer (spec/transfer/transfer-v1.md)
   "suwarById", "hapticsStorageKey", "textSizeStorageKey", "lineSpacingStorageKey", "longOrderStorageKey",
-  "longOrderPromptStorageKey", "resetEpochDays", "backupDatePattern", "backupInstantPattern", "transferVersion",
+  "longOrderPromptStorageKey", "advanceUnfinishedStorageKey", "resetEpochDays", "backupDatePattern", "backupInstantPattern", "transferVersion",
   "transferApp", "transferMaxTextLength", "transferMaxInflatedBytes", "transferMaxFrames", "transferFrameChunk",
   "transferBase45", "transferFramePattern", "transferItemIdPattern", "transferSlugPattern", "transferTimeZonePattern",
   "transferForbiddenKeys", "transferStoreKeys", "transferSettingKeys", "transferClockSkewMs", "transferEarliestExport",
@@ -153,6 +153,7 @@ const stubs = `
     const sessionReset = { disabled: false };
     const hapticsToggle = { checked: true };
     const longOrderToggle = { checked: false };
+    const advanceUnfinishedToggle = { checked: false };
     function refreshTasbihPhraseSheet() {}
     function renderTasbih() {}
     function syncHapticArm() {}
@@ -172,6 +173,7 @@ ${constants.map(extractConst).join("\n")}
 let state = null;
 let reminderPreferences = null;
 let longAdhkarLast = false;
+let advanceUnfinished = false;
 let suwarState = emptySuwarState("2000-01-01");
 let tasbihState = emptyTasbihState("2000-01-01");
 let ruqyahState = emptyRuqyahState("2000-01-01");

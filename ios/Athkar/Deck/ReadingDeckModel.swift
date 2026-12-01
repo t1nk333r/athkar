@@ -47,6 +47,8 @@ final class ReadingDeckModel: DeckModel {
     let deck: ReadingDeck
     private(set) var cards: [DeckCard] = []
     private(set) var currentIndex = 0
+    /// «التنقل دون إكمال العدد» (``DeckModel/advancesUnfinished``).
+    var advancesUnfinished = false
     /// The local date the deck shows.
     private(set) var date: String
     /// Today's stored counts (`counts`), raw: read through ``count(of:)``.
@@ -159,7 +161,7 @@ final class ReadingDeckModel: DeckModel {
     /// The adhkar lock: «التالي» and a forward swipe wait until the card is complete; an uncounted card always is.
     func canMoveForward(from index: Int) -> Bool {
         guard index < cards.count - 1, let card = cards[safe: index] else { return false }
-        return card.isComplete
+        return advancesUnfinished || card.isComplete
     }
 
     /// One reading: the haptic when the card reaches its target, whatever the target (the ruqyah rule). The reading

@@ -30,13 +30,12 @@ enum RootTab: String, CaseIterable, Identifiable, Sendable {
 
 /// The sections of المزيد, in list order. «رمضان» is listed only while its tab is out of season.
 enum MoreSection: String, CaseIterable, Identifiable, Sendable {
-    case today, calendar, occasions, ramadan
+    case calendar, occasions, ramadan
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .today: "اليوم"
         case .calendar: "التقويم"
         case .occasions: "المناسبات"
         case .ramadan: "رمضان"
@@ -45,7 +44,6 @@ enum MoreSection: String, CaseIterable, Identifiable, Sendable {
 
     var systemImage: String {
         switch self {
-        case .today: "checklist"
         case .calendar: "calendar"
         case .occasions: "calendar.badge.clock"
         case .ramadan: "moon.stars"
@@ -74,11 +72,8 @@ struct RootTabView: View {
             // reads it, and TabView writes its selection back as it updates.
             TabView(selection: Binding(get: { app.shownRootTab }, set: { if app.rootTab != $0 { app.rootTab = $0 } })) {
                 TabPage(title: RootTab.prayer.title) {
-                    PrayerTimesView(model: app.prayer, reminders: app.reminders) {
-                        app.rootTab = .more
-                        app.moreSection = .today
-                    }
-                    .id(app.routesOpened)
+                    PrayerTimesView(model: app.prayer, reminders: app.reminders)
+                        .id(app.routesOpened)
                 }
                 .tabItem { Label(RootTab.prayer.title, systemImage: RootTab.prayer.systemImage) }
                 .tag(RootTab.prayer)
@@ -177,7 +172,7 @@ private struct TabPage<Content: View>: View {
     }
 }
 
-/// المزيد: «اليوم», «التقويم», «المناسبات», «رمضان» out of season, and الإعدادات.
+/// المزيد: «التقويم», «المناسبات», «رمضان» out of season, and الإعدادات.
 private struct MoreView: View {
     let app: AppModel
     let showsRamadan: Bool
@@ -188,8 +183,6 @@ private struct MoreView: View {
     var body: some View {
         Group {
             switch app.moreSection {
-            case .today?:
-                TabPage(title: MoreSection.today.title, back: back) { TodayView(app: app) }
             case .calendar?:
                 TabPage(title: MoreSection.calendar.title, back: back) { TrackerCalendarView(app: app) }
             case .occasions?:
@@ -202,7 +195,7 @@ private struct MoreView: View {
                 TabPage(title: RootTab.more.title) { list }
             }
         }
-        // A route closes the sheets of «اليوم» and «التقويم» by rebuilding them, and الإعدادات below.
+        // A route closes the sheets of المزيد's sections by rebuilding them, and الإعدادات below.
         .id(app.routesOpened)
         .sheet(isPresented: $showsSettings) {
             SettingsView(app: app)
@@ -274,7 +267,7 @@ struct OccasionsView: View {
 
     var body: some View {
         TimelineView(.everyMinute) { _ in
-            let today = app.tracker.today
+            let today = app.calendar.today
             let list = UpcomingOccasion.upcoming(from: today, offset: app.prayer.settings.hijriOffset)
             ScrollView {
                 VStack(spacing: 0) {

@@ -14,6 +14,8 @@ final class RuqyahDeckModel: DeckModel {
     private(set) var cards: [DeckCard] = []
     /// The shown segment's position in the selected sura.
     private(set) var currentIndex = 0
+    /// «التنقل دون إكمال العدد» (``DeckModel/advancesUnfinished``).
+    var advancesUnfinished = false
     private(set) var progress: RuqyahProgress
     /// Today's `ruqyah_days` row (`state.history[today]`). The row alone records the day complete.
     private(set) var completedDay: RuqyahDay?
@@ -181,7 +183,7 @@ final class RuqyahDeckModel: DeckModel {
     /// `updateDeckNavigation`: «التالي» and a forward swipe wait until the shown segment's repeats are complete.
     func canMoveForward(from index: Int) -> Bool {
         guard index < cards.count - 1, let segment = segment(at: index) else { return false }
-        return progress.isComplete(segment)
+        return advancesUnfinished || progress.isComplete(segment)
     }
 
     /// `countReading` and `showReading`: completing a segment plays the haptic; completing the sura records it (once)

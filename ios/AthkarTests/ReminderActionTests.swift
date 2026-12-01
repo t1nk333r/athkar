@@ -4,8 +4,8 @@ import UserNotifications
 import XCTest
 @testable import Athkar
 
-/// The prayer reminders' «سجّل الصلاة» and the background refresh on the actual `AppModel`: the tracker write goes to
-/// the reminder's own occurrence, and every write or refresh replans against what the centre holds.
+/// The prayer reminders and the background refresh on the actual `AppModel`: a prayer reminder fires as scheduled
+/// whatever the database's prayer records say, and a refresh replans against what the centre holds.
 final class ReminderActionTests: XCTestCase {
     private let riyadh = TimeZone(identifier: "Asia/Riyadh")!
 
@@ -24,61 +24,23 @@ final class ReminderActionTests: XCTestCase {
         let app = try support.makeAppModel(notifications: center,
                                            reminderClock: { midnight.addingTimeInterval(30 * 60) })
         XCTAssertEqual(app.prayer.zone, riyadh)
-        return (app, app.tracker.today, support.database)
+        return (app, app.calendar.today, support.database)
     }
 
-    /// The action records the occurrence its reminder names, yesterday's Isha here, not today's; it marks the reminder
-    /// shown and returns only once the replan it started has finished.
+    /// A prayer recorded by an earlier version stays in the database and its reminder stays planned: nothing takes
+    /// today's Isha off the plan or its banner down.
     @MainActor
-    func testRecordPrayerWritesThePayloadsOwnOccurrenceAndReplans() async throws {
+    func testARecordedPrayerKeepsItsReminder() async throws {
         let center = RecordingReminderCenter()
         let (app, today, database) = try makeApp(center: center)
-        let yesterday = try XCTUnwrap(LocalDate.adding(-1, to: today))
+        let context = PrayerCommandContext(now: AppModel.now(), zone: riyadh, scheduledAt: nil, profileVersion: "-")
+        _ = try database.prayerRecords.apply(.record(noon: nil), to: PrayerOccurrence(date: today, prayer: .isha),
+                                             context: context)
         await app.reminders.replanAndWait()
-        let reads = center.pendingReads
-
-        let payload = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.\(yesterday)")
-        let recorded = await app.recordPrayer(payload, shownAt: Date())
-        XCTAssertTrue(recorded)
-        XCTAssertNil(app.reminders.replanTask, "the replan finished before the action returned")
-        XCTAssertGreaterThan(center.pendingReads, reads, "the action replanned")
-        XCTAssertEqual(app.tracker.entry(PrayerOccurrence(date: yesterday, prayer: .isha)).state, .prayed)
-        XCTAssertNil(app.tracker.record(PrayerOccurrence(date: today, prayer: .isha)), "today is untouched")
-        XCTAssertNil(app.tracker.lastChange, "nothing to undo on «اليوم»")
-        XCTAssertEqual(try database.reminders.lastShown(ruleId: "prayer_isha"),
-                       SessionCalendar.localDate(of: Date(), in: riyadh), "the acted-on reminder was shown")
-
-        // Sent twice, as iOS may redeliver it: one record.
-        let again = await app.recordPrayer(payload, shownAt: Date())
-        XCTAssertFalse(again)
-        XCTAssertEqual(try app.tracker.records(on: yesterday).count, 1)
-        // A payload that names no prayer occurrence writes nothing.
-        let adhkar = await app.recordPrayer(ReminderPayload(ruleId: "adhkar_morning",
-                                                            requestId: "adhkar.morning.\(today)"), shownAt: Date())
-        XCTAssertFalse(adhkar)
-        XCTAssertNil(app.failure)
-    }
-
-    /// Recording today's Isha from «اليوم» replans at once: its pending request and banner go, the next days keep theirs.
-    @MainActor
-    func testRecordingFromTodayDropsThePendingReminder() async throws {
-        let center = RecordingReminderCenter()
-        let (app, today, _) = try makeApp(center: center)
-        await app.reminders.replanAndWait()
-        let tomorrow = try XCTUnwrap(LocalDate.adding(1, to: today))
         XCTAssertTrue(center.pendingIDs.contains("prayer.isha.\(today)"))
         XCTAssertEqual(app.reminders.diagnostics.planned, ReminderPlanner.horizonDays)
-
-        XCTAssertTrue(app.tracker.quickLog(PrayerOccurrence(date: today, prayer: .isha)))
-        await app.reminders.replanTask?.value
-        XCTAssertFalse(center.pendingIDs.contains("prayer.isha.\(today)"))
-        XCTAssertTrue(center.pendingIDs.contains("prayer.isha.\(tomorrow)"))
-        XCTAssertTrue(center.removedDelivered.contains("prayer.isha.\(today)"))
-        XCTAssertEqual(app.reminders.diagnostics.planned, ReminderPlanner.horizonDays - 1)
-
-        app.tracker.undo()
-        await app.reminders.replanTask?.value
-        XCTAssertTrue(center.pendingIDs.contains("prayer.isha.\(today)"), "undone, it is planned again")
+        XCTAssertFalse(center.removedDelivered.contains("prayer.isha.\(today)"))
+        XCTAssertNil(app.failure)
     }
 
     /// A background refresh asks for the next one after Riyadh's next midnight, then replans and records its run.
@@ -103,22 +65,14 @@ final class ReminderActionTests: XCTestCase {
         XCTAssertNotNil(app.reminders.diagnostics.lastBackgroundRefreshAt)
     }
 
-    /// Prayer reminders carry «سجّل الصلاة», which runs in the background after the user unlocks; adhkar reminders
-    /// keep their plain tap.
+    /// A prayer reminder carries no action: «سجّل الصلاة» is gone with the prayer log, so its category is empty, as
+    /// an adhkar reminder's is.
     @MainActor
-    func testPrayerRemindersCarryTheRecordAction() throws {
-        let categories = ReminderModel.categories
-        XCTAssertEqual(categories.map(\.identifier), ["prayer"])
-        let action = try XCTUnwrap(categories.first?.actions.first)
-        XCTAssertEqual(action.identifier, "record-prayer")
-        XCTAssertEqual(action.title, "سجّل الصلاة")
-        XCTAssertTrue(action.options.contains(.authenticationRequired))
-        XCTAssertFalse(action.options.contains(.foreground))
-
+    func testPrayerRemindersCarryNoAction() throws {
         let prayer = PlannedNotification(id: "prayer.isha.2100-01-01", target: .prayer(.isha),
                                          localDate: "2100-01-01", fireAt: Date(timeIntervalSince1970: 4_102_500_000),
                                          offsetMinutes: 0, isCatchUp: false)
-        XCTAssertEqual(ReminderModel.content(prayer, ruleId: "prayer_isha").categoryIdentifier, "prayer")
+        XCTAssertEqual(ReminderModel.content(prayer, ruleId: "prayer_isha").categoryIdentifier, "")
         let adhkar = PlannedNotification(id: "adhkar.morning.2100-01-01", target: .adhkar(.morning),
                                          localDate: "2100-01-01", fireAt: Date(timeIntervalSince1970: 4_102_500_000),
                                          offsetMinutes: 60, isCatchUp: false)

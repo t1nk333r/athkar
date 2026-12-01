@@ -2,28 +2,27 @@ import AthkarCore
 import SwiftUI
 
 /// «التقويم» in المزيد: a month of days, each with its Hijri day and a dot for each of the morning and evening adhkar
-/// and the ruqyah completed that day; a day's prayers are in its VoiceOver value and its sheet. Nothing scores a day,
-/// and a day without records looks like any other. Ramadan, the two Eids, the days of Hajj and 1 Muharram are tinted
-/// and listed under the month (``HijriOccasion``), and nothing else. A past day opens with the same controls as
-/// «اليوم»; days after today are read-only, up to twelve months ahead, and drawn in full in secondary ink.
+/// and the ruqyah completed that day, which its VoiceOver value reads. Nothing scores a day, and a day without
+/// records looks like any other. Ramadan, the two Eids, the days of Hajj and 1 Muharram are tinted and listed under the
+/// month (``HijriOccasion``), and nothing else. Days after today, up to twelve months ahead, are drawn in full in
+/// secondary ink.
 struct TrackerCalendarView: View {
     let app: AppModel
 
     @Environment(\.palette) private var palette
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The month on screen (`YYYY-MM`), or `nil` for the current one.
     @State private var shownMonth: String?
-    @State private var openDay: CalendarDay?
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+    /// Two points between the days: the month reads as one grid, each day still its own tinted box.
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
 
     var body: some View {
-        let today = app.tracker.today
+        let today = app.calendar.today
         let current = String(today.prefix(7))
         let month = shownMonth ?? current
         ScrollView {
             VStack(spacing: 10) {
-                if let summary = app.tracker.month(month) {
+                if let summary = app.calendar.month(month) {
                     VStack(spacing: 4) {
                         header(month, current: current)
                         grid(summary, today: today)
@@ -46,10 +45,6 @@ struct TrackerCalendarView: View {
             .padding(.top, 8)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .sheet(item: $openDay) { day in
-            TrackerDaySheet(app: app, date: day.date)
-                .environment(\.palette, palette)
-        }
     }
 
     // MARK: Month
@@ -107,12 +102,12 @@ struct TrackerCalendarView: View {
     private func grid(_ summary: PrayerCalendarMonth, today: String) -> some View {
         // Saturday first: Saturday (7) is column 0, Sunday (1) column 1, … Friday (6) column 6.
         let leading = (summary.days.first?.weekday ?? 7) % 7
-        return LazyVGrid(columns: columns, spacing: 4) {
+        return LazyVGrid(columns: columns, spacing: 2) {
             ForEach(TrackerText.weekdays, id: \.letter) { weekday in
                 Text(weekday.letter)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(palette.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 24)
+                    .frame(maxWidth: .infinity, minHeight: 20)
                     .accessibilityLabel(weekday.name)
             }
             ForEach(0..<leading, id: \.self) { index in
@@ -122,23 +117,17 @@ struct TrackerCalendarView: View {
                 cell(day, isToday: day.date == today)
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 2)
+        .padding(.vertical, 2)
     }
 
     private func cell(_ day: PrayerDaySummary, isToday: Bool) -> some View {
-        Button {
-            openDay = CalendarDay(date: day.date)
-        } label: {
-            CalendarDayCell(day: day, isToday: isToday, hijri: HijriDate.of(day.date, offset: hijriOffset))
-        }
-        // A day ahead is read-only, drawn in full so the month does not look disabled.
-        .buttonStyle(UndimmedButtonStyle())
-        .disabled(day.isFuture)
-        .accessibilityLabel(PrayerDates.gregorian(day.date) + "، " + TrackerText.hijri(day.date, offset: hijriOffset)
-                            + (isToday ? "، اليوم" : ""))
-        .accessibilityValue(TrackerText.dayDescription(day))
-        .accessibilityIdentifier("calendar.day.\(day.date)")
+        CalendarDayCell(day: day, isToday: isToday, hijri: HijriDate.of(day.date, offset: hijriOffset))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(PrayerDates.gregorian(day.date) + "، " + TrackerText.hijri(day.date, offset: hijriOffset)
+                                + (isToday ? "، اليوم" : ""))
+            .accessibilityValue(TrackerText.dayDescription(day))
+            .accessibilityIdentifier("calendar.day.\(day.date)")
     }
 
     /// The dots' key on one line, or one under another where the line does not fit.
@@ -189,37 +178,35 @@ struct TrackerCalendarView: View {
         }
     }
 
-    /// «هذا الشهر»: a tile for each total, two to a row, one to a row at the accessibility sizes.
+    /// «هذا الشهر»: a row for each completion with its days, in one card.
     private func totals(_ totals: PrayerMonthTotals) -> some View {
-        let tiles = Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
-                          count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("هذا الشهر")
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(palette.textSecondary)
                 .padding(.horizontal, 4)
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: tiles, spacing: 8) {
-                ForEach(Array(TrackerText.totals(totals).enumerated()), id: \.offset) { _, total in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(total.value)
-                            .font(.title.weight(.bold).monospacedDigit())
-                            .foregroundStyle(palette.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                ForEach(Array(TrackerText.totals(totals).enumerated()), id: \.offset) { index, total in
+                    if index > 0 { Rule() }
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(total.label)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(total.value)
+                            .font(.body.weight(.bold).monospacedDigit())
+                            .foregroundStyle(palette.textPrimary)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(.vertical, 10).padding(.horizontal, 12)
-                    .background(Corner.box.fill(palette.surface))
+                    .padding(.horizontal, 4)
+                    .frame(minHeight: 44)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(total.label): \(total.value)")
                 }
             }
+            .card(palette)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("calendar.totals")
     }
 }
@@ -232,8 +219,8 @@ private struct CalendarDayCell: View {
     let hijri: HijriDate?
 
     @Environment(\.palette) private var palette
-    /// A day's height: near square at the standard sizes, taller with larger text, never under 44 pt.
-    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 46
+    /// A day's height: 44 pt at the standard sizes, taller with larger text, never under 44 pt.
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 44
     /// The size of `caption2` here, so a month's name shrinks to about 9 pt at most.
     @ScaledMetric(relativeTo: .caption2) private var captionSize: CGFloat = 11
 
@@ -242,7 +229,7 @@ private struct CalendarDayCell: View {
         // The first day of a Hijri month shows the month's name in place of its number.
         let monthStart = hijri?.day == 1
         let hijriText = hijri.map { monthStart ? TrackerText.hijriMonths[$0.month - 1] : ArabicFormat.number($0.day) }
-        VStack(spacing: 1) {
+        VStack(spacing: 0) {
             Text(TrackerText.dayNumber(day.date))
                 .font(.body.weight(isToday ? .bold : .semibold))
                 .foregroundStyle(isToday ? palette.onAccent : day.isFuture ? palette.textSecondary
@@ -261,7 +248,7 @@ private struct CalendarDayCell: View {
             marks
         }
         .padding(.horizontal, 1)
-        .padding(.vertical, 2)
+        .padding(.vertical, 1)
         .frame(maxWidth: .infinity, minHeight: max(height, 44))
         .background { fill(occasion: occasion != nil) }
         .contentShape(Corner.inner(gap: 4))
@@ -295,94 +282,10 @@ private struct CalendarDayCell: View {
     }
 }
 
-/// A button drawn as its label, without the plain style's dimming when disabled: a day ahead keeps its secondary ink
-/// at full strength. A press still shows.
+/// A button drawn as its label, without the plain style's dimming when disabled: a month button's well keeps its
+/// fill at the end of the range. A press still shows.
 private struct UndimmedButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
-    }
-}
-
-private struct CalendarDay: Identifiable {
-    let date: String
-    var id: String { date }
-}
-
-/// A day of the calendar: its five prayers with the controls of «اليوم», what was completed that day, and «مسح اليوم»
-/// with its confirmation.
-struct TrackerDaySheet: View {
-    let app: AppModel
-    let date: String
-
-    @Environment(\.palette) private var palette
-    @Environment(\.dismiss) private var dismiss
-    @State private var confirmsClear = false
-
-    var body: some View {
-        let tracker = app.tracker
-        let summary = tracker.month(String(date.prefix(7)))?.days.first { $0.date == date }
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 10) {
-                    Text(TrackerText.hijri(date, offset: app.prayer.settings.hijriOffset))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(palette.textSecondary)
-                        .frame(maxWidth: .infinity)
-                    TrackerPrayerList(tracker: tracker, date: date, schedule: app.prayer.schedule(on: date))
-                    if let summary {
-                        completions(summary)
-                    }
-                    if summary?.hasPrayerRecords == true, tracker.isEditable(date) {
-                        Button(role: .destructive) {
-                            confirmsClear = true
-                        } label: {
-                            Label("مسح اليوم", systemImage: "arrow.counterclockwise")
-                                .font(.subheadline.weight(.bold))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(palette.textSecondary)
-                        .accessibilityIdentifier("calendar.clearDay")
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 8)
-                .padding(.bottom, 64)
-            }
-            .background(palette.background)
-            .overlay(alignment: .bottom) {
-                TrackerUndoBar(tracker: tracker)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 4)
-            }
-            .navigationTitle(PrayerDates.gregorian(date))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("تم") { dismiss() }
-                        .accessibilityIdentifier("calendar.dayDone")
-                }
-            }
-            .alert("مسح تسجيلات هذا اليوم؟", isPresented: $confirmsClear) {
-                Button("مسح", role: .destructive) { tracker.clearDay(date) }
-                Button("إلغاء", role: .cancel) {}
-            } message: {
-                Text("تعود صلوات هذا اليوم إلى «لم تُسجَّل». لا يتأثر ما أكملته من الأذكار.")
-            }
-        }
-        .onDisappear { tracker.dismissUndo() }
-    }
-
-    private func completions(_ day: PrayerDaySummary) -> some View {
-        let done = [(day.morning, "أذكار الصباح"), (day.evening, "أذكار المساء"), (day.ruqyah, "الرقية")]
-            .filter { $0.0 }.map { $0.1 }
-        return Text(done.isEmpty ? "لا تسجيل للأذكار في هذا اليوم"
-                                 : "أُكملت في هذا اليوم: " + done.joined(separator: "، "))
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(palette.textSecondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 12).padding(.horizontal, 4)
-            .card(palette)
-            .accessibilityIdentifier("calendar.completions")
     }
 }

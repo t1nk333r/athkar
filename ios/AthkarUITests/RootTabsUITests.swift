@@ -19,14 +19,15 @@ final class RootTabsUITests: DeckTestCase {
         XCTAssertTrue(app.buttons["qibla.setLocation"].waitForExistence(timeout: 3), "القبلة without a location")
 
         tab("المزيد").tap()
-        for section in ["today", "calendar", "occasions", "settings"] {
+        for section in ["calendar", "occasions", "settings"] {
             XCTAssertTrue(app.buttons["more.\(section)"].waitForExistence(timeout: 3), section)
         }
         app.buttons["more.occasions"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["occasion.ramadan"].waitForExistence(timeout: 3))
         app.buttons["header.back"].tap()
-        XCTAssertTrue(app.buttons["more.today"].waitForExistence(timeout: 3))
-        app.buttons["more.today"].tap()
+        XCTAssertTrue(app.buttons["more.calendar"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["more.today"].exists, "«اليوم» is gone with the prayer log")
+        app.buttons["more.calendar"].tap()
         XCTAssertTrue(app.buttons["header.back"].waitForExistence(timeout: 3))
         app.buttons["header.back"].tap()
         app.buttons["more.settings"].tap()

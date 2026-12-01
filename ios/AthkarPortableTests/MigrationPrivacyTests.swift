@@ -61,7 +61,7 @@ final class MigrationPrivacyTests: XCTestCase {
         XCTAssertEqual(rows.map { $0[1] }, AppRoute.allCases.map { "`\($0.url.absoluteString)`" })
         XCTAssertEqual(rows.map { $0[2] }, AppRoute.allCases.map { "`\($0.shortcutType)`" })
         let titles = rows.map { $0[3] }
-        XCTAssertEqual(titles, ["أذكار الصباح", "أذكار المساء", "رقية القرين", "سجّل الصلاة"])
+        XCTAssertEqual(titles, ["أذكار الصباح", "أذكار المساء", "رقية القرين", "أوقات الصلاة"])
 
         let project = try String(decoding: Self.data("ios/project.yml"), as: UTF8.self)
         let lines = project.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }

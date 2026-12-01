@@ -39,8 +39,7 @@ let package = Package(
                       "DeviceLocation.swift", "Info.plist", "Athkar.entitlements", "PrivacyInfo.xcprivacy", "Platform", "Prayer", "Qibla/DeviceHeading.swift",
                       "Qibla/QiblaView.swift", "Reminders/ReminderNotifications.swift", "Reminders/ReminderViews.swift",
                       "Reminders/BackgroundRefresh.swift", "Reminders/DiagnosticsView.swift",
-                      "Screens", "Tracker/TodayView.swift", "Tracker/TrackerCalendarView.swift",
-                      "Tracker/TrackerViews.swift", "Transfer/TransferImportView.swift", "Transfer/QRScanner.swift",
+                      "Screens", "Tracker/TrackerCalendarView.swift", "Transfer/TransferImportView.swift", "Transfer/QRScanner.swift",
                       "Backup/BackupExportView.swift", "About/AboutView.swift", "About/PrivacyView.swift"],
             sources: ["Deck/DeckModel.swift", "Deck/AdhkarDeckModel.swift", "Deck/RuqyahDeckModel.swift",
                       "Deck/SuwarDeckModel.swift", "Deck/ReadingDeckModel.swift", "Tasbih/TasbihText.swift",
@@ -48,7 +47,7 @@ let package = Package(
                       "Design/ArabicFormat.swift", "Content/BundledContent.swift", "App/TestHooks.swift",
                       "OneShotLocationRequest.swift", "App/SettingsModel.swift", "Qibla/HeadingReading.swift",
                       "Reminders/ReminderModel.swift", "Reminders/DiagnosticsReport.swift", "App/DayRollover.swift",
-                      "Transfer/TransferImportModel.swift", "Tracker/PrayerTrackerModel.swift",
+                      "Transfer/TransferImportModel.swift", "Tracker/CalendarModel.swift",
                       "Tracker/TrackerText.swift", "App/AppRoute.swift", "Backup/BackupExportModel.swift",
                       "About/AboutReport.swift"]
         ),

@@ -39,6 +39,19 @@ private func ruqyahHistory(adding count: Int) -> (String, String) {
 }
 
 struct BackupRoundTripTests {
+    /// «التنقل دون إكمال العدد»: the athkar PWA writes `advanceUnfinished` only when it is on; the app stores it, and a
+    /// file without it leaves the default.
+    @Test func athkarFileCarriesAdvanceUnfinishedWhenOn() throws {
+        let original = String(decoding: try RepoFile.data(athkarFile), as: UTF8.self)
+        let file = original.replacingOccurrences(of: #""haptics": false,"#,
+                                                 with: #""haptics": false, "advanceUnfinished": true,"#)
+        #expect(file != original)
+        let database = try AppDatabase.inMemory()
+        try BackupImporter(database: database, content: try RepoFile.content).importBackup(Data(file.utf8))
+        #expect(try database.settings.value(for: .advanceUnfinished))
+        #expect(try !imported(athkarFile).settings.value(for: .advanceUnfinished))
+    }
+
     @Test(arguments: [athkarFile, ruqyahFile])
     func exportAfterImportReproducesThePWAFile(path: String) throws {
         let data = try RepoFile.data(path)
@@ -285,6 +298,9 @@ struct BackupImportTests {
          .invalid("adhkar")),
         ("longOrder in ruqyah file", ruqyahFile, [(#""haptics": true"#, #""haptics": true, "longOrder": "last""#)],
          .invalid("preferences.longOrder")),
+        ("advanceUnfinished in ruqyah file", ruqyahFile,
+         [(#""haptics": true"#, #""haptics": true, "advanceUnfinished": true"#)],
+         .invalid("preferences.advanceUnfinished")),
         ("athkar file without longOrderPromptAnswered", athkarFile,
          [("\"longOrder\": \"last\",\n    \"longOrderPromptAnswered\": true", #""longOrder": "last""#)],
          .invalid("preferences.longOrderPromptAnswered")),

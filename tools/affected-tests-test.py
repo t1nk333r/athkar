@@ -68,8 +68,10 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(picked(sel)["content"],
                          {"content-validate", "content-review-test", "content-export-pwa", "fixtures"})
         self.assertEqual(picked(sel)["models"], {
-            "AdhkarCardSourceTests", "AdhkarPersistenceTests", "BundledIntegrityTests", "DayRolloverTests", "DeckIndexReachabilityTests",
-            "DiagnosticsReportTests", "MigrationPrivacyTests", "PortableModelTests", "PrayerTrackerModelTests",
+            "AdhkarCardSourceTests", "AdhkarPersistenceTests", "AdvanceUnfinishedTests", "BundledIntegrityTests",
+            "CalendarModelTests", "DayRolloverTests",
+            "DeckIndexReachabilityTests",
+            "DiagnosticsReportTests", "MigrationPrivacyTests", "PortableModelTests",
             "ReadingDeckModelTests", "ReadingPersistenceTests", "ReminderReplanTests", "RuqyahPersistenceTests",
             "SettingsPersistenceTests", "SuwarDeckModelTests", "SuwarPersistenceTests", "TasbihModelTests", "TasbihPersistenceTests",
             "TasbihTextTests", "TransferImportModelTests",
@@ -84,11 +86,6 @@ class RepositoryTests(unittest.TestCase):
             "content": {"fixtures"},
             "core": {"ReminderFixtureTests", "ReminderPlannerTests"},
         })
-
-    def test_hand_written_reminder_fixture_runs_only_its_suite(self):
-        # Written by hand, not by the generator, so its change runs no fixture check.
-        self.assertEqual(picked(self.select("spec/reminders/fixtures/tracker-aware.json")),
-                         {"core": {"TrackerAwareReminderTests"}})
 
     def test_backup_format_2_runs_the_validator_and_its_suites(self):
         # The schema is read only by the validator; the example also by the fixture generator and the core suites.
@@ -123,7 +120,6 @@ class RepositoryTests(unittest.TestCase):
         lanes = picked(self.select("ios/Athkar/Reminders/DiagnosticsView.swift"))
         # The view is excluded from the portable target; it reaches the UI tests through the settings screen too.
         self.assertTrue({"DiagnosticsUITests", "ReminderUITests", "TransferImportUITests"} <= lanes["ui"], lanes["ui"])
-        self.assertNotIn("PrayerTrackerUITests", lanes["ui"])
         self.assertNotIn("models", lanes)
         report = picked(self.select("ios/Athkar/Reminders/DiagnosticsReport.swift"))
         self.assertIn("DiagnosticsReportTests", report["models"])
@@ -153,19 +149,16 @@ class RepositoryTests(unittest.TestCase):
 
     def test_tracker_fixture_and_views_run_their_tests(self):
         # The tracker's fixtures are read through their directory literal; they are hand-written, not generated.
-        # TrackerAwareReminderTests reuses the transition step types of TrackerFixtureTests.swift, which reads them.
         self.assertEqual(picked(self.select("spec/tracker/fixtures/calendar.json")),
-                         {"core": {"TrackerFixtureTests", "TrackerAwareReminderTests"}})
-        # The tracker's views are excluded from the portable target and named for the UI tests that drive them: the
-        # tracker's own, both screenshot sets, which show the calendar, and the tab bar's, which opens it from المزيد.
+                         {"core": {"TrackerFixtureTests"}})
+        # The calendar view is excluded from the portable target and named for the UI tests that drive it: both
+        # screenshot sets, which show the calendar, and the tab bar's, which opens it from المزيد.
         lanes = picked(self.select("ios/Athkar/Tracker/TrackerCalendarView.swift"))
-        self.assertEqual(lanes["ui"], {"PrayerTrackerUITests", "ScreenshotUITests", "StoreScreenshotUITests",
-                                       "RootTabsUITests"})
+        self.assertEqual(lanes["ui"], {"ScreenshotUITests", "StoreScreenshotUITests", "RootTabsUITests"})
         self.assertNotIn("models", lanes)
-        model = picked(self.select("ios/Athkar/Tracker/PrayerTrackerModel.swift"))
-        self.assertIn("PrayerTrackerModelTests", model["models"])
-        self.assertIn("PrayerTrackerWiringTests", model["app-unit"])
-        self.assertIn("PrayerTrackerUITests", model["ui"])
+        model = picked(self.select("ios/Athkar/Tracker/CalendarModel.swift"))
+        self.assertIn("CalendarModelTests", model["models"])
+        self.assertIn("RootTabsUITests", model["ui"])
 
     def test_test_support_runs_the_suites_that_use_it(self):
         core = picked(self.select(CORE_TESTS + "Storage/StorageTestSupport.swift"))["core"]

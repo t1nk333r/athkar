@@ -88,6 +88,9 @@
             "navy",
             "amoled"
           ]
+        },
+        "advanceUnfinished": {
+          "type": "boolean"
         }
       }
     },

@@ -76,6 +76,35 @@ final class SettingsAppModelTests: XCTestCase {
         }
     }
 
+    /// «التنقل دون إكمال العدد» reaches every deck once saved, a refused save leaves every deck locked, a relaunch
+    /// starts with the saved choice, and «حذف كل البيانات» locks them again.
+    @MainActor
+    func testAdvanceUnfinishedReachesEveryDeck() async throws {
+        let support = try NativeTestSupport()
+        let app = try support.makeAppModel()
+        func lifted() -> [Bool] { DeckID.allCases.map { app.deck($0).advancesUnfinished } }
+        XCTAssertEqual(lifted(), Array(repeating: false, count: DeckID.allCases.count))
+
+        try rejectWrites(of: "advance_unfinished", in: support.database)
+        app.setAdvanceUnfinished(true)
+        XCTAssertFalse(app.settings.advanceUnfinished)
+        XCTAssertEqual(lifted(), Array(repeating: false, count: DeckID.allCases.count))
+        XCTAssertEqual(app.failure?.contains(rejection), true)
+        app.failure = nil
+
+        try acceptWrites(of: "advance_unfinished", in: support.database)
+        app.setAdvanceUnfinished(true)
+        XCTAssertNil(app.failure)
+        XCTAssertEqual(lifted(), Array(repeating: true, count: DeckID.allCases.count))
+        XCTAssertTrue(app.morning.canMoveForward(from: 0), "the first card, not yet read, can be left")
+        let relaunched = try support.makeAppModel()
+        XCTAssertTrue(DeckID.allCases.allSatisfy { relaunched.deck($0).advancesUnfinished })
+
+        let deleted = await app.deleteAllData()
+        XCTAssertTrue(deleted)
+        XCTAssertEqual(lifted(), Array(repeating: false, count: DeckID.allCases.count))
+    }
+
     @MainActor
     func testSettingsBindingsRollbackAndReloadCommittedValues() throws {
         let support = try NativeTestSupport()

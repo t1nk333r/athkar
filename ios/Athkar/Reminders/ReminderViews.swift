@@ -36,38 +36,41 @@ struct AdhkarReminderSection: View {
     }
 }
 
-/// «تنبيهات الصلاة»: a reminder per prayer, at the adhan or a few minutes before it.
+/// «تنبيهات الصلاة»: a reminder per prayer, at the adhan or a few minutes before it, and the reminders before the
+/// yellowing and midnight, as cards on the page (``PageSection``), like الإعدادات.
 struct PrayerRemindersView: View {
     let reminders: ReminderModel
     let prayer: PrayerTimesModel
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
 
     private static let keys: [ReminderRule.PrayerKey] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
     private static let offsets = [0, -5, -10, -15, -30]
 
     var body: some View {
         NavigationStack {
-            Form {
-                ForEach(Self.keys, id: \.self) { key in
-                    Section {
+            List {
+                PageSection("الصلوات") {
+                    ForEach(Self.keys, id: \.self) { key in
                         row(key)
                     }
                 }
-                Section {
+                PageSection("خروج الوقت") {
                     ForEach(ExitReminders.Kind.allCases, id: \.self) { kind in exitRow(kind) }
-                } header: {
-                    Text("خروج الوقت")
                 } footer: {
-                    Text("اصفرار الشمس تقدير، وبه يخرج وقت العصر المختار، ولا يُحسب على المذهب الحنفي. منتصف الليل بين المغرب والفجر، وبه يخرج وقت العشاء المختار. لا يصل التنبيه إذا سجّلت الصلاة.")
+                    Text("اصفرار الشمس تقدير، وبه يخرج وقت العصر المختار، ولا يُحسب على المذهب الحنفي. منتصف الليل بين المغرب والفجر، وبه يخرج وقت العشاء المختار.")
                 }
                 Section {
                 } footer: {
                     ReminderStatusNote(reminders: reminders, hasLocation: prayer.location != nil,
                                        enabled: Self.keys.contains { reminders.prayerRule($0)?.enabled == true }
                                            || prayer.exitReminders.anyEnabled)
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
                 }
             }
+            .pageList()
             .navigationTitle("تنبيهات الصلاة")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -78,6 +81,7 @@ struct PrayerRemindersView: View {
             }
             .task { await reminders.refreshAuthorization() }
         }
+        .tint(palette.accentStrong)
     }
 
     @ViewBuilder
@@ -89,15 +93,18 @@ struct PrayerRemindersView: View {
             Task { await reminders.setPrayer(key, enabled: value, offsetMinutes: offset) }
         })) {
             Text("صلاة \(PrayerNames.name(key.prayerTime))").font(.body.weight(.semibold))
+                .foregroundStyle(palette.textPrimary)
         }
         .accessibilityIdentifier("prayer.reminder.\(key.rawValue)")
         if enabled {
-            Picker("موعد التنبيه", selection: Binding(get: { offset }, set: { value in
+            Picker(selection: Binding(get: { offset }, set: { value in
                 Task { await reminders.setPrayer(key, enabled: true, offsetMinutes: value) }
             })) {
                 ForEach(Self.offsets, id: \.self) { minutes in
                     Text(Self.offsetLabel(minutes)).tag(minutes)
                 }
+            } label: {
+                Text("موعد التنبيه").foregroundStyle(palette.textSecondary)
             }
             .accessibilityIdentifier("prayer.reminder.\(key.rawValue).offset")
         }
@@ -110,13 +117,16 @@ struct PrayerRemindersView: View {
             setExit(kind, minutes: value ? Self.defaultLead(kind) : nil)
         })) {
             Text(Self.exitLabel(kind)).font(.body.weight(.semibold))
+                .foregroundStyle(palette.textPrimary)
         }
         .accessibilityIdentifier("prayer.reminder.exit.\(kind.rawValue)")
         if let minutes {
-            Picker("موعد التنبيه", selection: Binding(get: { minutes }, set: { setExit(kind, minutes: $0) })) {
+            Picker(selection: Binding(get: { minutes }, set: { setExit(kind, minutes: $0) })) {
                 ForEach(ExitReminders.leads, id: \.self) { lead in
                     Text("قبله بـ\(ReminderModel.minutesLabel(lead))").tag(lead)
                 }
+            } label: {
+                Text("موعد التنبيه").foregroundStyle(palette.textSecondary)
             }
             .accessibilityIdentifier("prayer.reminder.exit.\(kind.rawValue).offset")
         }

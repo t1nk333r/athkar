@@ -106,9 +106,9 @@
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>checkmark.circle</string>
+			<string>clock</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>سجّل الصلاة</string>
+			<string>أوقات الصلاة</string>
 			<key>UIApplicationShortcutItemType</key>
 			<string>athkar.route.prayers</string>
 		</dict>

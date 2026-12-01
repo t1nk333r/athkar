@@ -260,8 +260,11 @@ protocol DeckModel: ResettableSection {
 
     func show(_ index: Int)
     /// Whether «التالي» and a forward swipe may leave the card at `index` (the adhkar deck waits for it to be
-    /// read unless the session was marked complete manually).
+    /// read unless the session was marked complete manually). With «التنقل دون إكمال العدد» on
+    /// (``advancesUnfinished``), any card but the last may be left, and leaving it counts nothing.
     func canMoveForward(from index: Int) -> Bool
+    /// «التنقل دون إكمال العدد»: the forward lock is lifted. ``AppModel`` sets it on every deck from the setting.
+    var advancesUnfinished: Bool { get set }
     /// One tap on the card: `nil` when nothing was counted.
     func tap(cardAt index: Int) -> DeckChange?
     func setTarget(_ target: Int, forCardAt index: Int) -> DeckChange?

@@ -127,7 +127,8 @@ All three pillars share a theme, text size, line spacing, haptics (45 ms in both
 ### 3.2 Information architecture (iOS)
 
 **Superseded (2026-11-30):** the app has a five-tab bar, in RTL order المواقيت, الأذكار, القبلة, رمضان (from Sha'ban
-to Shawwal) and المزيد («اليوم», «التقويم», «المناسبات», «رمضان» out of season, الإعدادات). See
+to Shawwal) and المزيد («التقويم», «المناسبات», «رمضان» out of season, الإعدادات; «اليوم» and the prayer log were
+removed on 2026-12-01, and the `prayers` route opens المواقيت). See
 `plans/reference-app-adoption.md`, decision 1 and slice C. The four-tab plan below is kept as the record.
 
 Use a four-tab bar in RTL order:
@@ -374,7 +375,7 @@ Record P1 findings in `spec/prayer-times/README.md`. Include the method paramete
 - If a rule's instant was up to 15 minutes ago and it has not been shown today, plan it for "now" (from `nextReminderTime`).
 - iOS caps pending local notifications at 64. Seven rules per day (five prayers and two adhkar) over a **7-day horizon** use 49 requests, which leaves 15 requests for personal rules. Give the planner a budget and have it drop the furthest requests first. The diagnostics screen shows planned and pending counts.
 - Replan on foreground, `significantTimeChangeNotification`, `NSSystemTimeZoneDidChange`, any settings/rule/location change, any completion or log write, import, day change, and an opportunistic `BGAppRefreshTask`. To replan, compute the desired set, compare it with `UNUserNotificationCenter.pendingNotificationRequests`, and add or remove requests by ID. The operation is idempotent by construction.
-- Prayer notifications carry a "سجّل الصلاة" action that writes the same idempotent command as the tracker screen. Adhkar notifications open the deck (deep link `#morning`/`#evening`).
+- Prayer notifications carry a "سجّل الصلاة" action that writes the same idempotent command as the tracker screen. Adhkar notifications open the deck (deep link `#morning`/`#evening`). **Superseded (2026-12-01):** the prayer log is gone from the app; prayer notifications carry no action and fire as scheduled whatever `prayer_records` holds, and the table stays for existing records and backups.
 - The Settings copy states that reminders beyond the horizon require the app to have been opened. This copy replaces the PWA's current disclosure.
 
 Capture all of these requirements in fixtures under `spec/reminders/fixtures/` before implementation (section 4.3).

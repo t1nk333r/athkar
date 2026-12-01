@@ -15,6 +15,8 @@ final class AdhkarSessionModel {
     private(set) var cards = SessionPeriods<[DeckCard]>(morning: [], evening: [])
     private(set) var indices = SessionPeriods(morning: 0, evening: 0)
     private(set) var longAdhkarLast: Bool
+    /// «التنقل دون إكمال العدد» (``DeckModel/advancesUnfinished``), for both periods.
+    var advancesUnfinished = false
 
     /// The date ``roll(to:)`` could not load. Until it loads, ``state`` is still the earlier day's.
     @ObservationIgnored private var pendingDay: String?
@@ -160,6 +162,7 @@ final class AdhkarSessionModel {
 
     func canMoveForward(_ period: Period, from index: Int) -> Bool {
         guard let item = decks[period][safe: index] else { return false }
+        if advancesUnfinished { return index < decks[period].count - 1 }
         return item.review || state.count(for: item, in: period) >= state.target(for: item, in: period)
             || state.isManuallyComplete(period)
     }
@@ -391,6 +394,11 @@ final class AdhkarDeckModel: DeckModel {
 
     func show(_ index: Int) { session.show(period, at: index) }
     func canMoveForward(from index: Int) -> Bool { session.canMoveForward(period, from: index) }
+    /// The session's: both periods share it.
+    var advancesUnfinished: Bool {
+        get { session.advancesUnfinished }
+        set { session.advancesUnfinished = newValue }
+    }
     func tap(cardAt index: Int) -> DeckChange? { session.tap(period, at: index) }
     func setTarget(_ target: Int, forCardAt index: Int) -> DeckChange? { session.setTarget(target, period, at: index) }
     func resetConfirmation(forCardAt index: Int) -> DeckConfirmation? { session.resetConfirmation(period, at: index) }

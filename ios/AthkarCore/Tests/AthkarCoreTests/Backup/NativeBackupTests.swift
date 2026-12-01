@@ -124,6 +124,24 @@ struct NativeBackupRoundTripTests {
         #expect(try exportNative(database, like: file, includeLocation: true) == file)
     }
 
+    /// «التنقل دون إكمال العدد» goes out with the preferences once set, and comes back on restore.
+    @Test func advanceUnfinishedRoundTrips() throws {
+        let file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        let database = try imported(nativeFile)
+        try database.settings.set(true, for: .advanceUnfinished)
+        let exported = try exportNative(database, like: file)
+        #expect(exported.preferences.advanceUnfinished == true)
+        #expect(try JSONValue(data: exported.encoded())["preferences"]?["advanceUnfinished"] == .bool(true))
+        let restored = try AppDatabase.inMemory()
+        try importer(restored).importFile(try BackupFile.decode(exported.encoded()))
+        #expect(try restored.settings.value(for: .advanceUnfinished))
+        #expect(try exportNative(restored, like: file) == exported)
+
+        // Turned off again, it is left out, so the file stays readable by an app that predates the setting.
+        try database.settings.set(false, for: .advanceUnfinished)
+        #expect(try exportNative(database, like: file).preferences.advanceUnfinished == nil)
+    }
+
     @Test func emptyDatabaseExportsEmptySections() throws {
         let backup = try BackupExporter(database: AppDatabase.inMemory()).exportNative(
             timeZone: "UTC", exportedAt: Instant.at("2026-10-31T00:00:00.000Z"))

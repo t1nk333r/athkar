@@ -10,7 +10,7 @@ Info.plist entries in `ios/project.yml`.
 | `morning` | `athkar://morning` | `athkar.route.morning` | أذكار الصباح | the الصباح deck |
 | `evening` | `athkar://evening` | `athkar.route.evening` | أذكار المساء | the المساء deck |
 | `ruqyah` | `athkar://ruqyah` | `athkar.route.ruqyah` | رقية القرين | the رقية القرين deck in أخرى |
-| `prayers` | `athkar://prayers` | `athkar.route.prayers` | سجّل الصلاة | «اليوم» in المزيد, where a prayer is recorded |
+| `prayers` | `athkar://prayers` | `athkar.route.prayers` | أوقات الصلاة | the المواقيت tab |
 
 ## URLs
 
@@ -24,25 +24,26 @@ Info.plist entries in `ios/project.yml`.
 ## Quick actions
 
 `UIApplicationShortcutItems` lists the four routes in the table's order, with the titles above (SF Symbols `sun.max`,
-`moon`, `book`, `checkmark.circle`). An action that launches the app is held until the app has started, then opened.
-«سجّل الصلاة» opens «اليوم». It records nothing by itself.
+`moon`, `book`, `clock`). An action that launches the app is held until the app has started, then opened.
+«أوقات الصلاة» opens the المواقيت tab. The route keeps the name `prayers` from when it opened «اليوم», the prayer log
+the app no longer has, so a link or widget made then still opens.
 
 ## Reminders
 
 A tapped adhkar reminder opens its deck. `adhkar.morning.<date>` opens the `morning` route, and
 `adhkar.evening.<date>` opens the `evening` route. A tapped prayer reminder is not a route. It opens the المواقيت tab,
-and its «سجّل الصلاة» action still records the prayer without opening the app (NATIVE_APP_PLAN.md §7.5). A tapped
+and it carries no action: the app no longer records prayers, so a prayer reminder fires as scheduled. A tapped
 iftar, suhoor or Eid reminder opens «رمضان»: its tab from Sha'ban to Shawwal, otherwise its row in المزيد.
 
 ## Widget
 
-Tapping the lock-screen widget opens the `prayers` route. That route opens «اليوم», where the prayer the widget shows
-is recorded.
+Tapping the lock-screen widget opens the `prayers` route, which opens the المواقيت tab with the times the widget
+shows.
 
 ## Opening a route
 
-A deck's route opens in the الأذكار tab, and the `prayers` route opens «اليوم» in المزيد. أخرى holds only what is read
-and counted; أوقات الصلاة, القبلة, «اليوم», «التقويم» and «رمضان» have their tabs or are in المزيد. A route, and a
+A deck's route opens in the الأذكار tab, and the `prayers` route opens the المواقيت tab. أخرى holds only what is read
+and counted; أوقات الصلاة, القبلة, «التقويم» and «رمضان» have their tabs or are in المزيد. A route, and a
 tapped prayer or Ramadan reminder, opens over whatever was on screen. Every tab closes its sheets (الإعدادات and everything opened from it, the reset and completion
 sheets, and the sheets of the other tabs) so the opened place shows. Opening a route writes nothing.
 

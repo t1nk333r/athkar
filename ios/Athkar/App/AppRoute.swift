@@ -9,7 +9,7 @@ enum AppRoute: String, CaseIterable, Sendable {
     case evening
     /// رقية القرين.
     case ruqyah
-    /// «اليوم»: today's five prayers, where a prayer is recorded.
+    /// أوقات الصلاة, in its tab. The name stays from when it opened «اليوم», so links and widgets keep working.
     case prayers
 
     /// `athkar://<route>`: a custom scheme declared in Info.plist (`CFBundleURLTypes`). No universal links: they
@@ -56,7 +56,7 @@ enum AppRoute: String, CaseIterable, Sendable {
         }
     }
 
-    /// The deck the route opens, or `nil` for «اليوم».
+    /// The deck the route opens, or `nil` for أوقات الصلاة.
     var deck: DeckID? {
         switch self {
         case .morning: .morning

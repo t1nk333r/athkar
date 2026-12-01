@@ -105,7 +105,6 @@ READS = {
 }
 
 # Written by tools/fixtures-generate.mjs from index.html.
-# spec/reminders/fixtures/tracker-aware.json is written by hand (the PWAs have no tracker), so it is not one of them.
 GENERATED_FIXTURES = ["spec/sessions/fixtures/*.json", "spec/reminders/fixtures/next-reminder-time.json",
                       "spec/prayer-times/vectors.json", "spec/transfer/fixtures/*.json", "spec/night/fixtures/*.json"]
 # Node checks: the script and what it reads. The local modules a script imports count as inputs.
@@ -143,9 +142,8 @@ UI_BLACK_BOX = {
     "DeckRegressionUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift",
                               APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", "fonts/*.ttf",
                               *SETTINGS],
-    # It records today's prayers on «اليوم» in المزيد and reads the counts on «التشخيص».
-    "DiagnosticsUITests": [APP + "Reminders/*.swift", *SETTINGS, APP + "Tracker/TodayView.swift",
-                           APP + "Tracker/TrackerViews.swift", APP + "Tracker/TrackerText.swift", *PRAYER],
+    # It turns on the prayer reminders and reads the counts on «التشخيص».
+    "DiagnosticsUITests": [APP + "Reminders/*.swift", *SETTINGS, *PRAYER],
     "DeckUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift",
                     APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", *SETTINGS],
     "HomePrayerRowUITests": [APP + "Screens/HomePrayerRow.swift", *SETTINGS, *PRAYER],
@@ -154,8 +152,6 @@ UI_BLACK_BOX = {
     "OtherSectionsUITests": [APP + "Screens/OtherSectionsView.swift", APP + "Tasbih/*.swift"],
     # The المواقيت tab.
     "PrayerTimesUITests": [*PRAYER],
-    # «اليوم» and «التقويم» in المزيد.
-    "PrayerTrackerUITests": [APP + "Tracker/*.swift", *PRAYER],
     # The tab bar (RootTabView, in "*"): each tab's screen, المزيد's sections and the tab kept for the next launch.
     "RootTabsUITests": [APP + "Qibla/*.swift", APP + "Tracker/*.swift", APP + "Ramadan/*.swift", *SETTINGS, *PRAYER],
     # «بحث في الأذكار»: its sheet, a result's card and opening it in its deck.
@@ -188,8 +184,6 @@ UI_BLACK_BOX = {
     # Export, delete-all, privacy and about in الإعدادات; a deep link; the first-launch offer on أخرى.
     "MigrationPrivacyUITests": [APP + "Backup/*.swift", APP + "About/*.swift", APP + "Platform/QuickActions.swift",
                                 *SETTINGS, APP + "Screens/OtherSectionsView.swift",
-                                APP + "Tracker/TodayView.swift", APP + "Tracker/TrackerViews.swift",
-                                APP + "Tracker/TrackerText.swift", APP + "Tracker/PrayerTrackerModel.swift",
                                 APP + "Transfer/*.swift", APP + "Reminders/ReminderModel.swift",
                                 APP + "Prayer/PrayerTimesModel.swift", APP + "Tasbih/TasbihModel.swift",
                                 APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SuwarDeckModel.swift",

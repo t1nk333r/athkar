@@ -70,6 +70,8 @@ function validate(envelope) {
     for (const key of ["longOrder", "longOrderPromptAnswered"]) {
       if ((key in preferences) !== rules.athkarPreferences) errors.push(`backup.preferences.${key}: ${rules.athkarPreferences ? "missing" : "athkar-only"}`);
     }
+    // Optional for athkar files (written only when on), never in a ruqyah file.
+    if (!rules.athkarPreferences && "advanceUnfinished" in preferences) errors.push("backup.preferences.advanceUnfinished: athkar-only");
     if ("colourTheme" in preferences && !rules.athkarPreferences) errors.push("backup.preferences.colourTheme: athkar-only");
   }
   // History is strictly before today (adhkar) / not after today (ruqyah, whose history includes today once completed).

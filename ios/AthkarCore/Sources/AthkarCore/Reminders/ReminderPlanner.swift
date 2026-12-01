@@ -55,12 +55,10 @@ public struct ReminderPlan: Equatable, Sendable {
 /// - an adhkar period already complete today is not planned today;
 /// - a day without times (polar day or night, no location) plans nothing;
 /// - an Asr clamped to Maghrib is undetermined: neither the Asr prayer reminder nor evening adhkar (Asr + 60) that day;
-/// - a prayer occurrence the tracker records as `prayed` or `not_applicable` is not planned, on any day; `unrecorded`
-///   (never recorded, undone, or cleared) is planned as usual. Adhkar reminders do not depend on the tracker.
 /// - the Ramadan reminders (``RamadanReminders``) are planned on their Hijri days while still ahead, with no catch-up:
 ///   an iftar or suhoor reminder past its time has nothing left to prepare for.
-/// - the exit reminders (``ExitReminders``) are planned before the yellowing and before midnight in the same way, and
-///   not for an Asr or Isha the tracker records as `prayed` or `not_applicable`.
+/// - the exit reminders (``ExitReminders``) are planned before the yellowing and before midnight in the same way.
+/// Prayer records (`prayer_records`) play no part: a prayer reminder fires as scheduled.
 /// It plans `horizonDays` days ahead and keeps the earliest `budget` (iOS allows 64 pending requests per app).
 public enum ReminderPlanner {
     public static let horizonDays = 7
@@ -74,29 +72,25 @@ public enum ReminderPlanner {
     ///   - schedule: the prayer times of a civil date in `zone`, or `nil` when there are none.
     ///   - completeToday: adhkar periods complete today (`periodIsComplete`).
     ///   - firedToday: IDs of rules whose notification already fired today (delivered, or `lastShown` is today).
-    ///   - prayerStates: the tracker's state of each recorded occurrence; one with no entry is `unrecorded`.
     ///   - ramadan: the Ramadan reminders turned on, and `hijriOffset` the days the shown Hijri date is moved by.
     ///   - exits: the exit reminders turned on, and `asrSchool` the school, which decides whether Asr has a yellowing.
     public static func plan(now: Date, zone: TimeZone, rules: [ReminderRule],
                             schedule: (String) -> PrayerSchedule?, completeToday: Set<Period>,
                             firedToday: Set<String>,
-                            prayerStates: [PrayerOccurrence: PrayerRecordState] = [:],
                             ramadan: RamadanReminders = RamadanReminders(),
                             hijriOffset: Int = 0, exits: ExitReminders = ExitReminders(),
                             asrSchool: AsrSchool = .standard) -> [PlannedNotification] {
         makePlan(now: now, zone: zone, rules: rules, schedule: schedule, completeToday: completeToday,
-                 firedToday: firedToday, prayerStates: prayerStates, ramadan: ramadan,
+                 firedToday: firedToday, ramadan: ramadan,
                  hijriOffset: hijriOffset, exits: exits, asrSchool: asrSchool).notifications
     }
 
-    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:prayerStates:ramadan:hijriOffset:exits:asrSchool:)``,
-    /// with how many
+    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:ramadan:hijriOffset:exits:asrSchool:)``, with how many
     /// notifications the budget left out (the diagnostics screen shows it). `budget` is the iOS limit unless a test
     /// lowers it.
     public static func makePlan(now: Date, zone: TimeZone, rules: [ReminderRule],
                                 schedule: (String) -> PrayerSchedule?, completeToday: Set<Period>,
                                 firedToday: Set<String>,
-                                prayerStates: [PrayerOccurrence: PrayerRecordState] = [:],
                                 ramadan: RamadanReminders = RamadanReminders(), hijriOffset: Int = 0,
                                 exits: ExitReminders = ExitReminders(), asrSchool: AsrSchool = .standard,
                                 budget: Int = ReminderPlanner.budget) -> ReminderPlan {
@@ -114,10 +108,6 @@ public enum ReminderPlanner {
             guard let times = schedule(localDate) else { continue }
             for rule in active {
                 guard let item = notification(for: rule, times: times, localDate: localDate) else { continue }
-                // Prayed or not applicable: nothing to remind of. Unrecorded is neutral and keeps its reminder.
-                if case .prayer(let key) = item.target,
-                   let state = prayerStates[PrayerOccurrence(date: localDate, prayer: key.obligatory)],
-                   state != .unrecorded { continue }
                 if day == 0 {
                     if case .adhkar(let period) = item.target, completeToday.contains(period) { continue }
                     // Once a day: shown today, it waits for tomorrow even if today's time is still ahead.
@@ -148,8 +138,6 @@ public enum ReminderPlanner {
                 guard let minutes = exits[kind],
                       let fireAt = exits.fireAt(kind, on: localDate, asrSchool: asrSchool, schedule: schedule),
                       fireAt > now else { continue }
-                if let state = prayerStates[PrayerOccurrence(date: localDate, prayer: kind.prayer)],
-                   state != .unrecorded { continue }
                 planned.append(PlannedNotification(id: "exit.\(kind.rawValue).\(localDate)", target: .exit(kind),
                                                    localDate: localDate, fireAt: fireAt, offsetMinutes: -minutes,
                                                    isCatchUp: false))
@@ -160,11 +148,6 @@ public enum ReminderPlanner {
         planned = planned.filter { seen.insert($0.id).inserted }
         let kept = Array(planned.sorted { ($0.fireAt, $0.id) < ($1.fireAt, $1.id) }.prefix(budget))
         return ReminderPlan(notifications: kept, droppedByBudget: planned.count - kept.count)
-    }
-
-    /// The planner's `prayerStates` input from the tracker's records.
-    public static func prayerStates(_ records: some Sequence<PrayerRecord>) -> [PrayerOccurrence: PrayerRecordState] {
-        Dictionary(records.map { ($0.occurrence, $0.state) }, uniquingKeysWith: { _, last in last })
     }
 
     private static func notification(for rule: ReminderRule, times: PrayerSchedule, localDate: String)
@@ -209,17 +192,4 @@ extension ReminderRule {
     }
 
     public static func prayerId(_ key: PrayerKey) -> String { "prayer_\(key.rawValue)" }
-}
-
-extension ReminderRule.PrayerKey {
-    /// The tracker's prayer for this reminder's key.
-    public var obligatory: ObligatoryPrayer {
-        switch self {
-        case .fajr: .fajr
-        case .dhuhr: .dhuhr
-        case .asr: .asr
-        case .maghrib: .maghrib
-        case .isha: .isha
-        }
-    }
 }

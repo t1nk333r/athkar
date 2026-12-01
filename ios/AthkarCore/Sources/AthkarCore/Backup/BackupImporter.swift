@@ -215,6 +215,7 @@ public struct BackupImporter: Sendable {
         if let longOrder = preferences.longOrder { try put(longOrder, .longOrder) }
         if let answered = preferences.longOrderPromptAnswered { try put(answered, .longOrderPromptAnswered) }
         if let colourTheme = preferences.colourTheme { try put(colourTheme, .colourTheme) }
+        if let advance = preferences.advanceUnfinished { try put(advance, .advanceUnfinished) }
         return written
     }
 }

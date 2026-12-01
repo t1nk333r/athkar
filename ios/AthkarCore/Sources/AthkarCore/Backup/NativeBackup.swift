@@ -72,11 +72,13 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         public var longOrder: LongOrder?
         public var longOrderPromptAnswered: Bool?
         public var homePrayerRow: Bool?
+        public var advanceUnfinished: Bool?
         public var colourTheme: ColourTheme?
 
         public init(theme: Theme? = nil, textSize: TextSize? = nil, lineSpacing: LineSpacing? = nil,
                     haptics: Bool? = nil, longOrder: LongOrder? = nil, longOrderPromptAnswered: Bool? = nil,
-                    homePrayerRow: Bool? = nil, colourTheme: ColourTheme? = nil) {
+                    homePrayerRow: Bool? = nil, colourTheme: ColourTheme? = nil,
+                    advanceUnfinished: Bool? = nil) {
             self.theme = theme
             self.textSize = textSize
             self.lineSpacing = lineSpacing
@@ -85,6 +87,7 @@ public struct NativeBackup: Codable, Equatable, Sendable {
             self.longOrderPromptAnswered = longOrderPromptAnswered
             self.homePrayerRow = homePrayerRow
             self.colourTheme = colourTheme
+            self.advanceUnfinished = advanceUnfinished
         }
     }
 
@@ -669,7 +672,8 @@ extension KeyShape {
         return .object([
             "meta": object(["format", "app", "exportedAt", "timeZone"]),
             "preferences": object(["theme", "textSize", "lineSpacing", "haptics", "longOrder",
-                                   "longOrderPromptAnswered", "homePrayerRow", "colourTheme"]),
+                                   "longOrderPromptAnswered", "homePrayerRow", "colourTheme",
+                                   "advanceUnfinished"]),
             "prayerSettings": .object([
                 "calculationMethod": .value, "asrSchool": .value, "highLatitudeRule": .value, "hijriOffset": .value,
                 "ramadanIsha": .value,
