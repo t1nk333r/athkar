@@ -171,7 +171,7 @@ final class MigrationPrivacyTests: XCTestCase {
                                                    "أذكار النوم", "الصلاة على النبي ﷺ", "سجل الصلوات", "التذكيرات",
                                                    "الإعدادات"])
         XCTAssertEqual(preview.rows.map(\.detail), ["٥ أوراد", "يومان", "يومان", "يومان", "يومان", "يوم واحد",
-                                                    "٦ صلوات", "تذكيران", "١٨ إعدادًا"])
+                                                    "٦ صلوات", "تذكيران", "١٩ إعدادًا"])
         XCTAssertFalse(try support.database.hasUserData(), "the review wrote nothing")
 
         model.confirm()
