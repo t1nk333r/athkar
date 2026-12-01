@@ -515,7 +515,7 @@ final class TransferImportModel: Identifiable {
 
     static let periodNames = ["morning": "الصباح", "evening": "المساء"]
     static let settingNames: [TransferPlan.SettingChange: String] = [
-        .theme: "المظهر", .textSize: "حجم نص الأذكار", .lineSpacing: "تباعد السطور", .haptics: "الاهتزاز",
+        .theme: "المظهر", .colourTheme: "الألوان", .textSize: "حجم نص الأذكار", .lineSpacing: "تباعد السطور", .haptics: "الاهتزاز",
         .longOrder: "ترتيب الأذكار الطويلة", .calculation: "طريقة حساب المواقيت",
     ]
     private static let because = "لأن إعادة الضبط على الجهاز الآخر أحدث."

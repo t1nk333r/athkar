@@ -79,7 +79,7 @@ public struct TransferPlan: Equatable, Sendable {
     }
 
     public enum SettingChange: String, Equatable, Sendable {
-        case theme, textSize, lineSpacing, haptics, longOrder, longOrderPromptAnswered, calculation
+        case theme, colourTheme, textSize, lineSpacing, haptics, longOrder, longOrderPromptAnswered, calculation
     }
 
     public var source: TransferContainer.Source
@@ -626,6 +626,7 @@ public struct TransferImporter: Sendable {
         }
         if let preferences = envelope.preferences {
             try put(preferences.theme, .theme, .theme)
+            try put(preferences.colourTheme, .colourTheme, .colourTheme)
             try put(preferences.textSize, .textSize, .textSize)
             try put(preferences.lineSpacing, .lineSpacing, .lineSpacing)
             try put(preferences.haptics, .haptics, .haptics)

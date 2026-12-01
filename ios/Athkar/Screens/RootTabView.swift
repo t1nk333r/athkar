@@ -67,7 +67,7 @@ struct RootTabView: View {
     @State private var now = Date()
 
     var body: some View {
-        let palette = Palette.resolve(colorScheme)
+        let palette = Palette.resolve(app.settings.colourTheme, colorScheme)
         let ramadanTab = app.showsRamadanTab(at: now)
         Group {
             // Set only on a change: an @Observable property set to its own value still invalidates every view that

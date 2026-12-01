@@ -11,7 +11,8 @@
     "haptics": true,
     "longOrder": "last",
     "longOrderPromptAnswered": true,
-    "homePrayerRow": true
+    "homePrayerRow": true,
+    "colourTheme": "navy"
   },
   "prayerSettings": {
     "calculationMethod": "umm-al-qura",

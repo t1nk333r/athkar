@@ -40,7 +40,9 @@ private enum Tables {
             haptics: try stored(.haptics, in: db),
             longOrder: try stored(.longOrder, in: db),
             longOrderPromptAnswered: try stored(.longOrderPromptAnswered, in: db),
-            homePrayerRow: try stored(.homePrayerRow, in: db))
+            homePrayerRow: try stored(.homePrayerRow, in: db),
+            // Left out for «الكلاسيكي», the default, so the file stays readable by an app that predates the colours.
+            colourTheme: try stored(.colourTheme, in: db).flatMap { $0 == .classic ? nil : $0 })
     }
 
     static func prayerSettings(in db: Database) throws -> NativeBackup.PrayerSettings {

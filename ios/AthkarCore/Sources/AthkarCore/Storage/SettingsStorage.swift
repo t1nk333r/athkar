@@ -5,6 +5,13 @@ public enum Theme: String, Codable, Sendable, CaseIterable {
     case system, light, dark
 }
 
+/// The app's colours (`ColourTheme` in the app's Palette): «الكلاسيكي», paper and ink with a terracotta accent;
+/// «الأزرق», navy with a red accent; «أسود», black for OLED screens in the dark appearance and the classic colours in
+/// the light one. Independent of ``Theme``, which picks light or dark.
+public enum ColourTheme: String, Codable, Sendable, CaseIterable {
+    case classic, navy, amoled
+}
+
 public enum TextSize: String, Codable, Sendable, CaseIterable {
     case small, medium, large
 }
@@ -32,6 +39,10 @@ public struct SettingKey<Value: Codable & Sendable>: Sendable {
 // Defaults are the PWAs' effective values when nothing is stored.
 extension SettingKey where Value == Theme {
     public static var theme: Self { Self(name: "theme", defaultValue: .system) }
+}
+
+extension SettingKey where Value == ColourTheme {
+    public static var colourTheme: Self { Self(name: "colour_theme", defaultValue: .classic) }
 }
 
 extension SettingKey where Value == TextSize {

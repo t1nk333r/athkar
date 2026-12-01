@@ -30,7 +30,7 @@ struct HomeView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let palette = Palette.resolve(colorScheme)
+            let palette = Palette.resolve(app.settings.colourTheme, colorScheme)
             let width = proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
             content(palette: palette, width: width)
                 .environment(\.palette, palette)

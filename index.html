@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="system" data-resolved-theme="light" data-text-size="medium" data-line-spacing="comfortable">
+<html lang="ar" dir="rtl" data-theme="system" data-resolved-theme="light" data-colour-theme="classic" data-text-size="medium" data-line-spacing="comfortable">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="أذكار الصباح والمساء بعدّاد لكل ذكر، وتذكيرات بعد الفجر والعصر، وقراءة دون اتصال.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#eef1f6" id="theme-color">
-  <link rel="manifest" href="./manifest.webmanifest?v=16">
+  <meta name="theme-color" content="#f5f1e8" id="theme-color">
+  <link rel="manifest" href="./manifest.webmanifest?v=17">
   <link rel="icon" href="./icons/icon.svg?v=15" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png?v=15">
   <link rel="preload" href="./fonts/kfgqpc-uthman-taha-naskh.ttf" as="font" type="font/ttf" crossorigin>
@@ -22,6 +22,10 @@
         const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = theme;
         document.documentElement.dataset.resolvedTheme = dark ? "dark" : "light";
+        const savedColours = localStorage.getItem("athkar-colour-theme");
+        document.documentElement.dataset.colourTheme = ["classic", "navy", "amoled"].includes(savedColours)
+          ? savedColours
+          : "classic";
       } catch (_) {}
       try {
         const legacyTextSize = localStorage.getItem("athkar-text-size");
@@ -68,41 +72,43 @@
 
     :root {
       color-scheme: light;
-      /* Navy surfaces with a red accent, the iOS app's palette (ios/Athkar/Design/Palette.swift). Reading cards sit on
-         --background; settings sections are filled --surface cards; --surface-raised is a well set into a card (a
-         field, a switch's knob). --accent fills (the counter, a main button) and large marks;
-         text in its colour takes --accent-strong, and a small mark on a card (a switch that is on, the progress bar)
-         --mark. --on-completed reads on --completed. Every text colour reads at 4.5:1 or more on
-         --background, --surface and --surface-raised, and --on-accent on --accent. --divider draws the hairlines beside
-         a section title; rules (--border) separate rows. */
-      --background: #eef1f6;
-      --surface: #ffffff;
-      --surface-raised: #f7f8fb;
-      --text-primary: #1d2538;
-      --text-secondary: #556072;
-      --reference: #3b4558;
-      --accent: #c8333e;
-      --accent-strong: #a8242f;
-      --accent-soft: #f8dfe1;
-      --on-accent: #ffffff;
-      --border: #d6dce6;
-      --divider: #a5b1c1;
+      /* The colours, the iOS app's palette (ios/Athkar/Design/Palette.swift): «الكلاسيكي» (paper and ink with a
+         terracotta accent) here and in the dark rule below, «الأزرق» and «أسود» under data-colour-theme. «أسود» is
+         a dark set only: in the light appearance it shows the classic colours. Reading cards sit on --background;
+         settings sections are filled --surface cards; --surface-raised is a well set into a card (a field, a switch's
+         knob). --accent fills (the counter, a main button) and large marks; text in its colour takes --accent-strong,
+         and a small mark on a card (a switch that is on, the progress bar) --mark. --on-completed reads on
+         --completed. Every text colour reads at 4.5:1 or more on --background, --surface and --surface-raised, and
+         --on-accent on --accent. --divider draws the hairlines beside a section title; rules (--border) separate
+         rows. */
+      --background: #f5f1e8;
+      --surface: #fefcf8;
+      --surface-raised: #f9f5ee;
+      --text-primary: #1e1c17;
+      --text-secondary: #665f53;
+      --reference: #4f4a40;
+      --accent: #8f3424;
+      --accent-strong: #74281b;
+      --accent-soft: #f3e5da;
+      --on-accent: #fbf7f0;
+      --border: #e2dbcd;
+      --divider: #bcb3a2;
       --completed: #2e6a4e;
-      --completed-soft: #e0eee6;
+      --completed-soft: #e2ebdf;
       --on-completed: #ffffff;
       /* A small filled mark on a card (a switch, the progress bar): the accent, or accent-strong where the accent is too faint. */
-      --mark: #c8333e;
+      --mark: #8f3424;
       /* The progress bar's empty part; kept as --border's usual value under prefers-contrast, where a darker
          border would hide the fill. */
-      --track: #d6dce6;
-      --on-mark: #ffffff;
+      --track: #e2dbcd;
+      --on-mark: #fbf7f0;
       --warning: #87602a;
       --warning-soft: #f3e8d2;
-      --danger: #a8242f;
-      --on-danger: #ffffff;
-      --focus: #a8242f;
-      --shadow: 0 10px 30px rgba(29, 37, 56, 0.14);
-      --backdrop: rgba(29, 37, 56, 0.45);
+      --danger: #74281b;
+      --on-danger: #fbf7f0;
+      --focus: #74281b;
+      --shadow: 0 10px 30px rgba(30, 28, 23, 0.12);
+      --backdrop: rgba(30, 28, 23, 0.45);
       --radius-card: 14px;
       --radius-xl: 0.9rem;
       --radius-lg: 0.6rem;
@@ -151,6 +157,64 @@
 
     :root[data-resolved-theme="dark"] {
       color-scheme: dark;
+      --background: #1f1d19;
+      --surface: #38342d;
+      --surface-raised: #2b2823;
+      --text-primary: #efe9dc;
+      --text-secondary: #b3ac9f;
+      --reference: #c8c1b4;
+      --accent: #db8f71;
+      --accent-strong: #f0b59c;
+      --accent-soft: #4a362c;
+      --on-accent: #1b130e;
+      --border: #4d4940;
+      --divider: #6f685c;
+      --completed: #86c79d;
+      --completed-soft: #233a2c;
+      --on-completed: #1f1d19;
+      --mark: #db8f71;
+      --track: #4d4940;
+      --on-mark: #1b130e;
+      --warning: #e3bf74;
+      --warning-soft: #41372a;
+      --danger: #f0b59c;
+      --on-danger: #1f1d19;
+      --focus: #f0b59c;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      --backdrop: rgba(10, 9, 7, 0.6);
+    }
+
+    /* «الأزرق»: navy surfaces with a red accent. Every colour the classic sets define, so the dark rule below wins
+       over the classic dark rule above. */
+    :root[data-colour-theme="navy"] {
+      --background: #eef1f6;
+      --surface: #ffffff;
+      --surface-raised: #f7f8fb;
+      --text-primary: #1d2538;
+      --text-secondary: #556072;
+      --reference: #3b4558;
+      --accent: #c8333e;
+      --accent-strong: #a8242f;
+      --accent-soft: #f8dfe1;
+      --on-accent: #ffffff;
+      --border: #d6dce6;
+      --divider: #a5b1c1;
+      --completed: #2e6a4e;
+      --completed-soft: #e0eee6;
+      --on-completed: #ffffff;
+      --mark: #c8333e;
+      --track: #d6dce6;
+      --on-mark: #ffffff;
+      --warning: #87602a;
+      --warning-soft: #f3e8d2;
+      --danger: #a8242f;
+      --on-danger: #ffffff;
+      --focus: #a8242f;
+      --shadow: 0 10px 30px rgba(29, 37, 56, 0.14);
+      --backdrop: rgba(29, 37, 56, 0.45);
+    }
+
+    :root[data-colour-theme="navy"][data-resolved-theme="dark"] {
       --background: #1d2538;
       --surface: #394a66;
       --surface-raised: #2b3850;
@@ -176,6 +240,24 @@
       --focus: #ffa3a8;
       --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
       --backdrop: rgba(8, 12, 22, 0.6);
+    }
+
+    /* «أسود»: a black page and near-black cards with neutral grey rules, in the classic dark ink and accent. */
+    :root[data-colour-theme="amoled"][data-resolved-theme="dark"] {
+      --background: #000000;
+      --surface: #121212;
+      --surface-raised: #1c1c1c;
+      --text-secondary: #a8a297;
+      --accent-soft: #2e211b;
+      --border: #2c2c2c;
+      --divider: #5c5c5c;
+      --completed-soft: #15261c;
+      --on-completed: #000000;
+      --track: #2c2c2c;
+      --warning-soft: #2a2418;
+      --on-danger: #000000;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      --backdrop: rgba(0, 0, 0, 0.7);
     }
 
 
@@ -1260,6 +1342,9 @@
       gap: 0.65rem;
     }
 
+    /* المظهر and الألوان, then the two reading sizes. */
+    .settings-grid.is-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
     .settings-field {
       display: grid;
       gap: 0.35rem;
@@ -2165,7 +2250,8 @@
         padding-block-end: max(1.2rem, env(safe-area-inset-bottom));
       }
 
-      .settings-grid { grid-template-columns: 1fr; }
+      .settings-grid,
+      .settings-grid.is-pairs { grid-template-columns: 1fr; }
       #transfer-dialog[open] { height: 88svh; }
       .transfer-footer {
         inset-block-end: calc(-1 * max(1.2rem, env(safe-area-inset-bottom)));
@@ -2305,8 +2391,11 @@
     }
 
     @media (prefers-contrast: more) {
-      :root { --border: #69758a; }
-      :root[data-resolved-theme="dark"] { --border: #8e9cb6; }
+      :root { --border: #7a7263; }
+      :root[data-resolved-theme="dark"] { --border: #8f877a; }
+      :root[data-colour-theme="navy"] { --border: #69758a; }
+      :root[data-colour-theme="navy"][data-resolved-theme="dark"] { --border: #8e9cb6; }
+      :root[data-colour-theme="amoled"][data-resolved-theme="dark"] { --border: #8a8a8a; }
       .period-tabs, .deck-navigation { border-width: 2px; }
       .period-tabs,
       :root[data-resolved-theme="dark"] .period-tabs { border-color: var(--border); }
@@ -2618,13 +2707,21 @@
     <div class="sheet-body">
       <section class="settings-section" aria-labelledby="reading-settings-title">
         <h3 id="reading-settings-title">القراءة والمظهر</h3>
-        <div class="settings-grid">
+        <div class="settings-grid is-pairs">
           <label class="settings-field" for="theme-select">
             <span>المظهر</span>
             <select class="settings-select" id="theme-select">
               <option value="system">تلقائي</option>
               <option value="light">فاتح</option>
               <option value="dark">داكن</option>
+            </select>
+          </label>
+          <label class="settings-field" for="colour-theme-select">
+            <span>الألوان</span>
+            <select class="settings-select" id="colour-theme-select" aria-describedby="colour-theme-note">
+              <option value="classic">الكلاسيكي</option>
+              <option value="navy">الأزرق</option>
+              <option value="amoled">أسود</option>
             </select>
           </label>
           <label class="settings-field" for="text-size-select">
@@ -2644,6 +2741,7 @@
             </select>
           </label>
         </div>
+        <p class="settings-note" id="colour-theme-note">«أسود» للمظهر الداكن، ويظهر بألوان «الكلاسيكي» في المظهر الفاتح.</p>
       </section>
 
       <section class="settings-section" aria-labelledby="long-order-settings-title">
@@ -6767,6 +6865,7 @@
     const hapticsToggle = document.getElementById("haptics-toggle");
     const nativeSwitchSupported = root.classList.contains("supports-native-switch");
     const themeSelect = document.getElementById("theme-select");
+    const colourThemeSelect = document.getElementById("colour-theme-select");
     const themeColor = document.getElementById("theme-color");
     const liveRegion = document.getElementById("live-region");
     const skipLink = document.getElementById("skip-link");
@@ -9960,10 +10059,26 @@
       root.dataset.theme = normalized;
       root.dataset.resolvedTheme = resolved;
       themeSelect.value = normalized;
-      themeColor.content = resolved === "dark" ? "#1d2538" : "#eef1f6";
+      updateThemeColor();
       if (save) {
         try { if (!journalHolds("athkar-theme")) localStorage.setItem("athkar-theme", normalized); } catch (_) {}
       }
+    }
+
+    // «الألوان»: classic (the default), navy or amoled, the last a dark set only.
+    function applyColourTheme(preference, save = true) {
+      const normalized = ["classic", "navy", "amoled"].includes(preference) ? preference : "classic";
+      root.dataset.colourTheme = normalized;
+      colourThemeSelect.value = normalized;
+      updateThemeColor();
+      if (save) {
+        try { if (!journalHolds("athkar-colour-theme")) localStorage.setItem("athkar-colour-theme", normalized); } catch (_) {}
+      }
+    }
+
+    // The browser chrome takes the page's --background.
+    function updateThemeColor() {
+      themeColor.content = getComputedStyle(root).getPropertyValue("--background").trim() || "#f5f1e8";
     }
 
     function applyTextSize(value, save = true, announce = true) {
@@ -10953,7 +11068,9 @@
           lineSpacing: root.dataset.lineSpacing,
           haptics: hapticsEnabled,
           longOrder: longAdhkarLast ? "last" : "original",
-          longOrderPromptAnswered: hasAnsweredLongOrderPrompt()
+          longOrderPromptAnswered: hasAnsweredLongOrderPrompt(),
+          // Only when not the default, so a classic backup stays readable by an app that predates the colours.
+          ...(["navy", "amoled"].includes(root.dataset.colourTheme) ? { colourTheme: root.dataset.colourTheme } : {})
         }
       };
     }
@@ -10999,7 +11116,7 @@
     const transferForbiddenKeys = new Set(["__proto__", "constructor", "prototype"]);
     const transferStoreKeys = Object.freeze([storageKey, legacyStorageKey, suwarStorageKey, tasbihStorageKey]);
     const transferSettingKeys = Object.freeze([
-      "athkar-theme", textSizeStorageKey, "athkar-text-size", lineSpacingStorageKey, hapticsStorageKey, longOrderStorageKey,
+      "athkar-theme", "athkar-colour-theme", textSizeStorageKey, "athkar-text-size", lineSpacingStorageKey, hapticsStorageKey, longOrderStorageKey,
       longOrderPromptStorageKey, remindersStorageKey, legacyRemindersStorageKey
     ]);
     // An instant may be at most this far past the receiver's clock (clock skew between devices); exportedAt no earlier.
@@ -11290,10 +11407,12 @@
     }
 
     // An object with exactly `keys`. JSON.parse makes "__proto__" an own key, so it fails here like any unknown key.
-    function transferFields(value, path, keys) {
+    // An object with exactly `keys`, and any of `optional`.
+    function transferFields(value, path, keys, optional = []) {
       transferCheck(transferIsObject(value), path);
       const own = Object.keys(value);
-      transferCheck(own.length === keys.length && keys.every(key => Object.hasOwn(value, key)), path);
+      const present = optional.filter(key => Object.hasOwn(value, key)).length;
+      transferCheck(own.length === keys.length + present && keys.every(key => Object.hasOwn(value, key)), path);
       return value;
     }
 
@@ -11390,10 +11509,11 @@
           typeof location.longitude === "number" && location.longitude >= -180 && location.longitude <= 180, "envelope/reminders/location");
         transferInstant(location.updatedAt, "envelope/reminders/location/updatedAt", true);
       }
-      const preferences = transferFields(envelope.preferences, "envelope/preferences", ["theme", "textSize", "lineSpacing", "haptics", "longOrder", "longOrderPromptAnswered"]);
+      const preferences = transferFields(envelope.preferences, "envelope/preferences", ["theme", "textSize", "lineSpacing", "haptics", "longOrder", "longOrderPromptAnswered"], ["colourTheme"]);
       transferCheck(["system", "light", "dark"].includes(preferences.theme) && ["small", "medium", "large"].includes(preferences.textSize) &&
         ["compact", "comfortable", "wide"].includes(preferences.lineSpacing) && typeof preferences.haptics === "boolean" &&
-        ["last", "original"].includes(preferences.longOrder) && typeof preferences.longOrderPromptAnswered === "boolean", "envelope/preferences");
+        ["last", "original"].includes(preferences.longOrder) && typeof preferences.longOrderPromptAnswered === "boolean" &&
+        (!Object.hasOwn(preferences, "colourTheme") || ["classic", "navy", "amoled"].includes(preferences.colourTheme)), "envelope/preferences");
       return envelope;
     }
 
@@ -11906,6 +12026,7 @@
       const absent = (...keys) => keys.every(key => local[key] === null || local[key] === undefined);
       const settings = {};
       if (absent("athkar-theme") && preferences.theme !== "system") settings["athkar-theme"] = preferences.theme;
+      if (absent("athkar-colour-theme") && (preferences.colourTheme ?? "classic") !== "classic") settings["athkar-colour-theme"] = preferences.colourTheme;
       if (absent(textSizeStorageKey, "athkar-text-size") && preferences.textSize !== "medium") settings[textSizeStorageKey] = preferences.textSize;
       if (absent(lineSpacingStorageKey) && preferences.lineSpacing !== "comfortable") settings[lineSpacingStorageKey] = preferences.lineSpacing;
       if (absent(hapticsStorageKey) && !preferences.haptics) settings[hapticsStorageKey] = "off";
@@ -12206,6 +12327,7 @@
       showStoredTasbihState();
       for (const { key, value } of plan.settings) {
         if (key === "athkar-theme") applyTheme(value, false);
+        else if (key === "athkar-colour-theme") applyColourTheme(value, false);
         else if (key === textSizeStorageKey) applyTextSize(value, false, false);
         else if (key === lineSpacingStorageKey) applyLineSpacing(value, false, false);
         else if (key === hapticsStorageKey) {
@@ -12342,7 +12464,7 @@
     };
     const transferPeriodNames = { morning: "الصباح", evening: "المساء" };
     const transferSettingNames = {
-      "athkar-theme": "المظهر", [textSizeStorageKey]: "حجم نص الأذكار", [lineSpacingStorageKey]: "تباعد السطور",
+      "athkar-theme": "المظهر", "athkar-colour-theme": "الألوان", [textSizeStorageKey]: "حجم نص الأذكار", [lineSpacingStorageKey]: "تباعد السطور",
       [hapticsStorageKey]: "الاهتزاز", [longOrderStorageKey]: "ترتيب الأذكار الطويلة", [remindersStorageKey]: "طريقة حساب المواقيت"
     };
     const transferQrFrameMs = 250;
@@ -13540,6 +13662,7 @@
     });
 
     themeSelect.addEventListener("change", event => applyTheme(event.target.value));
+    colourThemeSelect.addEventListener("change", event => applyColourTheme(event.target.value));
     textSizeSelect.addEventListener("change", event => applyTextSize(event.target.value));
     lineSpacingSelect.addEventListener("change", event => applyLineSpacing(event.target.value));
     morningReminderEnabled.addEventListener("change", () => setReminderEnabled("morning", morningReminderEnabled.checked));
@@ -13712,6 +13835,7 @@
     } catch (_) {}
     applyTextSize(root.dataset.textSize, true, false);
     applyLineSpacing(root.dataset.lineSpacing, false, false);
+    applyColourTheme(root.dataset.colourTheme, false);
     applyTheme(storedTheme, false);
     updateReminderControls();
     updateManualCompletionControls();

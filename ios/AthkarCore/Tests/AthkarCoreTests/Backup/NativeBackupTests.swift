@@ -172,6 +172,30 @@ struct NativeBackupRoundTripTests {
         #expect(try exportNative(fresh, like: file).ramadan == NativeBackup.Ramadan(qadaOwed: 0))
     }
 
+    /// The colours come back from the example; a file from before them leaves `colourTheme` out and restores as
+    /// «الكلاسيكي», and the export leaves it out unless it is navy or AMOLED.
+    @Test func colourThemeRoundTripsAndAnOlderFileRestoresClassic() throws {
+        var file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        #expect(file.preferences.colourTheme == .navy)
+        let database = try imported(nativeFile)
+        #expect(try database.settings.value(for: .colourTheme) == .navy)
+        #expect(try exportNative(database, like: file).preferences.colourTheme == .navy)
+
+        file.preferences.colourTheme = nil
+        let text = String(decoding: try file.encoded(), as: UTF8.self)
+        #expect(!text.contains(#""colourTheme""#))
+        let fresh = try AppDatabase.inMemory()
+        try importer(fresh).importFile(try BackupFile.decode(Data(text.utf8)))
+        #expect(try fresh.settings.value(for: .colourTheme) == .classic)
+        #expect(try exportNative(fresh, like: file).preferences.colourTheme == nil)
+
+        try fresh.settings.set(.amoled, for: .colourTheme)
+        #expect(try exportNative(fresh, like: file).preferences.colourTheme == .amoled)
+
+        try fresh.settings.set(.classic, for: .colourTheme)
+        #expect(try exportNative(fresh, like: file).preferences.colourTheme == nil)
+    }
+
     /// The exit reminders come back from the example, and `reminders.exits` is left out until they are set.
     @Test func exitRemindersAreWrittenOnlyWhenSet() throws {
         var file = try NativeBackup.decode(RepoFile.data(nativeFile))
@@ -224,7 +248,7 @@ struct NativeBackupImportTests {
         expected.salawat = 1
         expected.prayers = 6
         expected.reminders = 2
-        expected.settings = 18
+        expected.settings = 19
         #expect(planned == expected)
         #expect(try importer(database).importFile(file) == planned)
     }

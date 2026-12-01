@@ -102,7 +102,7 @@ writes nothing.
 | Text decoding | UTF-8, fatal on invalid bytes; then `JSON.parse` | `corrupt` (`json`) |
 | `transfer` > 1, envelope `meta.format` > 1 | | `newer` |
 | `app` or `meta.app` is `ruqyah-pwa` | | `wrong-app` |
-| Shape | Every object has exactly the keys of §1 and envelope v1, with no unknown and no missing key at any depth. `JSON.parse` turns `"__proto__"` into an own key, so it fails here like any unknown key. Map keys are never `__proto__`, `constructor` or `prototype`. Validation descends only into expected keys and types, so nesting depth cannot exhaust the stack. | `corrupt` (`invalid`, with `path`) |
+| Shape | Every object has exactly the keys of §1 and envelope v1, with no unknown and no missing key at any depth; envelope v1's optional `preferences.colourTheme` may be absent. `JSON.parse` turns `"__proto__"` into an own key, so it fails here like any unknown key. Map keys are never `__proto__`, `constructor` or `prototype`. Validation descends only into expected keys and types, so nesting depth cannot exhaust the stack. | `corrupt` (`invalid`, with `path`) |
 | Dates | real proleptic-Gregorian days (`2026-02-30` fails) | idem |
 | Instants | envelope-v1 rule: `YYYY-MM-DDTHH:MM:SS[.f]Z`, round-tripping through `Date` (`T24:00` fails) | idem |
 | Envelope | as envelope v1 for `athkar-pwa`, plus: progress and target maps ≤ 128 keys `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`, values finite numbers 0 … 2^53 − 1; history ≤ 7 entries, strictly newest first, before today; `timeZone` `^[A-Za-z0-9_+\-/]{1,64}$`; `reminders` without `location`. `athkar.adhkar.history`: the same entries, ≤ 31, strictly newest first, inside the 31-day window before the code's date | idem |
@@ -222,7 +222,7 @@ else the incoming one (receiver-owned). The `firstUse` order is the receiver's o
 remaining key. `selected` and `target` stay the receiver's.
 
 **Settings.** A setting is written only where the receiver has no stored value and the incoming value differs
-from the default the receiver already shows: `athkar-theme`, `athkar-reading-text-size` (also absent from the legacy
+from the default the receiver already shows: `athkar-theme`, `athkar-colour-theme`, `athkar-reading-text-size` (also absent from the legacy
 `athkar-text-size`), `athkar-line-spacing`, `athkar-haptics`, `athkar-long-order-v1`, `athkar-long-order-prompt-v1`,
 and `calculationMethod`/`asrSchool` when `athkar-reminders-v2` and `athkar-reminders-v1` are absent. Reminder
 switches, `lastShown` and location never transfer, because notification permission is per app. The PWA writes
@@ -394,7 +394,7 @@ spelling, else the first). A new unit goes last in that day's first-use order. `
 device's.
 
 **Settings.** As in §5.4, a setting is written (origin `athkar-pwa`) only where this device has no stored row and the
-code's value differs from the default shown here: theme, text size, line spacing, haptics, long-adhkar order and its
+code's value differs from the default shown here: theme, colours, text size, line spacing, haptics, long-adhkar order and its
 prompt, and the calculation method and Asr school together when neither is stored. Reminder switches, last-shown
 dates and the location never transfer.
 

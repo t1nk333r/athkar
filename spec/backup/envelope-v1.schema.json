@@ -395,6 +395,13 @@
         },
         "longOrderPromptAnswered": {
           "type": "boolean"
+        },
+        "colourTheme": {
+          "enum": [
+            "classic",
+            "navy",
+            "amoled"
+          ]
         }
       }
     }

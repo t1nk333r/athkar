@@ -1,7 +1,7 @@
 import XCTest
 
 /// Light and dark RTL screenshots of the adhkar deck, a ruqyah page (at the three text sizes), the completion dialog,
-/// الإعدادات, أوقات الصلاة, أخرى and «التقويم», written to /tmp/slice4-shots/ and attached to the test result.
+/// الإعدادات (and in each of «الألوان»), أوقات الصلاة, أخرى and «التقويم», written to /tmp/slice4-shots/ and attached to the test result.
 final class ScreenshotUITests: DeckTestCase {
     private let directory = URL(fileURLWithPath: "/tmp/slice4-shots", isDirectory: true)
 
@@ -67,6 +67,40 @@ final class ScreenshotUITests: DeckTestCase {
             shot("settings-\(themeName)-end")
             closeSettings()
         }
+    }
+
+    /// «الألوان»: الإعدادات and the morning deck in «الكلاسيكي» (the default) light and dark, «أسود» dark and light (where
+    /// it shows the classic colours) and «الأزرق» dark; the choice survives a relaunch.
+    func testCaptureColourThemes() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        launch()
+        openSettings()
+        let colours = app.segmentedControls["settings.colourTheme"]
+        XCTAssertTrue(colours.waitForExistence(timeout: 3))
+        XCTAssertTrue(colours.buttons["الكلاسيكي"].isSelected, "«الكلاسيكي» is the default")
+        XCTAssertTrue(app.descendants(matching: .any)["settings.colourTheme.note"].exists)
+        closeSettings()
+        for (colour, colourName, theme, themeName) in [("الكلاسيكي", "classic", "داكن", "dark"),
+                                                       ("الكلاسيكي", "classic", "فاتح", "light"),
+                                                       ("أسود", "amoled", "داكن", "dark"),
+                                                       ("أسود", "amoled", "فاتح", "light"),
+                                                       ("الأزرق", "navy", "داكن", "dark")] {
+            openSettings()
+            choose(theme, in: "settings.theme")
+            choose(colour, in: "settings.colourTheme")
+            shot("colours-\(colourName)-\(themeName)-settings")
+            closeSettings()
+            selectTab("morning")
+            shot("colours-\(colourName)-\(themeName)-deck")
+        }
+
+        launch(reset: false, answer: nil)
+        openSettings()
+        XCTAssertTrue(app.segmentedControls["settings.colourTheme"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.segmentedControls["settings.colourTheme"].buttons["الأزرق"].isSelected,
+                      "the choice survives a relaunch")
+        choose("الكلاسيكي", in: "settings.colourTheme")
+        closeSettings()
     }
 
     /// أوقات الصلاة in light and dark, for Riyadh entered by hand: the day, the prayer counted to and the times.

@@ -12,6 +12,7 @@ final class SettingsPersistenceTests: XCTestCase {
         let reports = Reports()
         let defaults = try SettingsModel(repository: database.settings, report: reports.record)
         XCTAssertEqual(defaults.theme, .system)
+        XCTAssertEqual(defaults.colourTheme, .classic)
         XCTAssertEqual(defaults.textSize, .medium)
         XCTAssertEqual(defaults.lineSpacing, .comfortable)
         XCTAssertTrue(defaults.haptics)
@@ -23,6 +24,7 @@ final class SettingsPersistenceTests: XCTestCase {
         // Stored choices load as they are, and loading them writes nothing back.
         let repository = database.settings
         try repository.set(.dark, for: .theme, at: storedAt)
+        try repository.set(.navy, for: .colourTheme, at: storedAt)
         try repository.set(.large, for: .textSize, at: storedAt)
         try repository.set(.wide, for: .lineSpacing, at: storedAt)
         try repository.set(false, for: .haptics, at: storedAt)
@@ -30,9 +32,10 @@ final class SettingsPersistenceTests: XCTestCase {
         try repository.set(.last, for: .longOrder, at: storedAt)
         try repository.set(true, for: .longOrderPromptAnswered, at: storedAt)
         let rows = try settingsRows(database)
-        XCTAssertEqual(rows.count, 7)
+        XCTAssertEqual(rows.count, 8)
         let stored = try SettingsModel(repository: repository, report: reports.record)
         XCTAssertEqual(stored.theme, .dark)
+        XCTAssertEqual(stored.colourTheme, .navy)
         XCTAssertEqual(stored.textSize, .large)
         XCTAssertEqual(stored.lineSpacing, .wide)
         XCTAssertFalse(stored.haptics)
@@ -47,6 +50,12 @@ final class SettingsPersistenceTests: XCTestCase {
     func testThemeFailureRollsBackAndCanRetry() throws {
         try assertRollbackAndRetry(\.theme, .theme, stored: nil, change: .dark)
         try assertRollbackAndRetry(\.theme, .theme, stored: .light, change: .system)
+    }
+
+    @MainActor
+    func testColourThemeFailureRollsBackAndCanRetry() throws {
+        try assertRollbackAndRetry(\.colourTheme, .colourTheme, stored: nil, change: .amoled)
+        try assertRollbackAndRetry(\.colourTheme, .colourTheme, stored: .navy, change: .classic)
     }
 
     @MainActor
@@ -161,6 +170,7 @@ final class SettingsPersistenceTests: XCTestCase {
         let settings = try SettingsModel(repository: database.settings, report: reports.record)
         _ = try SettingsModel(repository: other.settings, report: reports.record)
         settings.theme = .dark
+        settings.colourTheme = .amoled
         settings.textSize = .large
         // Choosing a default again still records the choice.
         settings.lineSpacing = .wide
@@ -172,7 +182,7 @@ final class SettingsPersistenceTests: XCTestCase {
         XCTAssertTrue(reports.errors.isEmpty)
 
         let rows = try settingsRows(database)
-        XCTAssertEqual(Set(rows.keys), ["theme", "text_size", "line_spacing", "haptics", "home_prayer_row",
+        XCTAssertEqual(Set(rows.keys), ["theme", "colour_theme", "text_size", "line_spacing", "haptics", "home_prayer_row",
                                          "long_order", "long_order_prompt_answered"])
         XCTAssertEqual(Set(rows.values.map { $0[1] }), ["native"])
         XCTAssertEqual(rows["line_spacing"]?.first, #""comfortable""#)
@@ -180,6 +190,7 @@ final class SettingsPersistenceTests: XCTestCase {
 
         let reloaded = try SettingsModel(repository: database.settings, report: reports.record)
         XCTAssertEqual(reloaded.theme, .dark)
+        XCTAssertEqual(reloaded.colourTheme, .amoled)
         XCTAssertEqual(reloaded.textSize, .large)
         XCTAssertEqual(reloaded.lineSpacing, .comfortable)
         XCTAssertFalse(reloaded.haptics)
@@ -190,6 +201,7 @@ final class SettingsPersistenceTests: XCTestCase {
         XCTAssertEqual(try settingsRows(other), [:])
         let isolated = try SettingsModel(repository: other.settings, report: reports.record)
         XCTAssertEqual(isolated.theme, .system)
+        XCTAssertEqual(isolated.colourTheme, .classic)
         XCTAssertEqual(isolated.lineSpacing, .comfortable)
         XCTAssertTrue(isolated.haptics)
         XCTAssertEqual(isolated.longOrder, .original)

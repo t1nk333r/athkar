@@ -83,19 +83,22 @@ final class SettingsAppModelTests: XCTestCase {
         // SettingsView's bindings: `$settings.…` through @Bindable, and its hand-written haptics Binding.
         let settings = Bindable(app.settings)
         let theme = settings.theme
+        let colourTheme = settings.colourTheme
         let textSize = settings.textSize
         let lineSpacing = settings.lineSpacing
         let homePrayerRow = settings.homePrayerRow
         let haptics = Binding(get: { app.settings.haptics }, set: { app.settings.haptics = $0 })
-        let keys = ["theme", "text_size", "line_spacing", "haptics", "home_prayer_row"]
+        let keys = ["theme", "colour_theme", "text_size", "line_spacing", "haptics", "home_prayer_row"]
 
         for key in keys { try rejectWrites(of: key, in: support.database) }
         theme.wrappedValue = .dark
+        colourTheme.wrappedValue = .navy
         textSize.wrappedValue = .large
         lineSpacing.wrappedValue = .wide
         haptics.wrappedValue = false
         homePrayerRow.wrappedValue = false
         XCTAssertEqual(theme.wrappedValue, .system)
+        XCTAssertEqual(colourTheme.wrappedValue, .classic)
         XCTAssertEqual(textSize.wrappedValue, .medium)
         XCTAssertEqual(lineSpacing.wrappedValue, .comfortable)
         XCTAssertTrue(haptics.wrappedValue)
@@ -108,12 +111,14 @@ final class SettingsAppModelTests: XCTestCase {
 
         for key in keys { try acceptWrites(of: key, in: support.database) }
         theme.wrappedValue = .dark
+        colourTheme.wrappedValue = .navy
         textSize.wrappedValue = .large
         lineSpacing.wrappedValue = .wide
         haptics.wrappedValue = false
         homePrayerRow.wrappedValue = false
         XCTAssertNil(app.failure)
         XCTAssertEqual(theme.wrappedValue, .dark)
+        XCTAssertEqual(colourTheme.wrappedValue, .navy)
         XCTAssertEqual(textSize.wrappedValue, .large)
         XCTAssertEqual(lineSpacing.wrappedValue, .wide)
         XCTAssertFalse(haptics.wrappedValue)
@@ -121,6 +126,7 @@ final class SettingsAppModelTests: XCTestCase {
 
         let reloaded = try support.makeAppModel().settings
         XCTAssertEqual(reloaded.theme, .dark)
+        XCTAssertEqual(reloaded.colourTheme, .navy)
         XCTAssertEqual(reloaded.textSize, .large)
         XCTAssertEqual(reloaded.lineSpacing, .wide)
         XCTAssertFalse(reloaded.haptics)

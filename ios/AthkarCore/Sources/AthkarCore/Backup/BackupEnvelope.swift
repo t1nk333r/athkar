@@ -234,7 +234,8 @@ public struct BackupEnvelope: Codable, Equatable, Sendable {
         }
     }
 
-    /// Effective appearance and deck preferences. `longOrder` and `longOrderPromptAnswered` are athkar only.
+    /// Effective appearance and deck preferences. `longOrder` and `longOrderPromptAnswered` are athkar only;
+    /// `colourTheme` is athkar only and optional: the athkar PWA writes it only when it is not «الكلاسيكي».
     public struct Preferences: Codable, Equatable, Sendable {
         public var theme: Theme
         public var textSize: TextSize
@@ -242,15 +243,18 @@ public struct BackupEnvelope: Codable, Equatable, Sendable {
         public var haptics: Bool
         public var longOrder: LongOrder?
         public var longOrderPromptAnswered: Bool?
+        public var colourTheme: ColourTheme?
 
         public init(theme: Theme, textSize: TextSize, lineSpacing: LineSpacing, haptics: Bool,
-                    longOrder: LongOrder? = nil, longOrderPromptAnswered: Bool? = nil) {
+                    longOrder: LongOrder? = nil, longOrderPromptAnswered: Bool? = nil,
+                    colourTheme: ColourTheme? = nil) {
             self.theme = theme
             self.textSize = textSize
             self.lineSpacing = lineSpacing
             self.haptics = haptics
             self.longOrder = longOrder
             self.longOrderPromptAnswered = longOrderPromptAnswered
+            self.colourTheme = colourTheme
         }
     }
 }
@@ -317,6 +321,9 @@ extension BackupEnvelope {
                                     ("longOrderPromptAnswered", preferences.longOrderPromptAnswered != nil)]
             where present != isAthkar {
                 throw invalid("preferences.\(name)", present ? "athkar-pwa only" : "missing")
+            }
+            if preferences.colourTheme != nil, !isAthkar {
+                throw invalid("preferences.colourTheme", "athkar-pwa only")
             }
         }
 
@@ -425,7 +432,7 @@ indirect enum KeyShape: Sendable {
             ]),
             "preferences": .object([
                 "theme": .value, "textSize": .value, "lineSpacing": .value, "haptics": .value,
-                "longOrder": .value, "longOrderPromptAnswered": .value,
+                "longOrder": .value, "longOrderPromptAnswered": .value, "colourTheme": .value,
             ]),
         ])
     }()
