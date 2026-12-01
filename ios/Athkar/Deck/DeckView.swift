@@ -169,6 +169,7 @@ struct DeckView<Model: DeckModel>: View {
             .padding(.horizontal, 14)
             .frame(minWidth: 72, minHeight: 36)
             .background(palette.surface, in: Capsule())
+            .contrastEdge(Capsule())
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -188,6 +189,7 @@ struct DeckView<Model: DeckModel>: View {
                 .foregroundStyle(palette.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(palette.surface, in: Circle())
+                .contrastEdge(Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(DeckButtonStyle())

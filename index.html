@@ -252,7 +252,9 @@
     }
 
 
-    /* A segmented control: a --surface-raised track with the selected tab on --surface. */
+    /* A segmented control: a --surface-raised track with the selected tab on --surface, in equal 44px segments. In
+       the light theme --surface and --surface-raised are nearly the same, so the track takes a --border edge and the
+       selected tab a --divider edge and a shadow. */
     .period-tabs {
       position: sticky;
       inset-block-start: max(0.65rem, env(safe-area-inset-top));
@@ -260,7 +262,7 @@
       display: flex;
       gap: 0;
       padding: 3px;
-      border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      border: 1px solid var(--border);
       border-radius: var(--radius-card);
       background: var(--surface-raised);
     }
@@ -269,8 +271,8 @@
 
     .period-tab {
       display: inline-flex;
-      flex: 1 1 auto;
-      min-height: 2.4rem;
+      flex: 1 1 0;
+      min-height: 2.75rem;
       align-items: center;
       justify-content: center;
       gap: 0.3rem;
@@ -292,8 +294,10 @@
       background: var(--surface);
       color: var(--text-primary);
       font-weight: 700;
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent), 0 1px 2px rgba(29, 37, 56, 0.06);
+      box-shadow: 0 0 0 1px var(--divider), 0 1px 2px rgba(29, 37, 56, 0.1);
     }
+
+    :root[data-resolved-theme="dark"] .period-tab[aria-selected="true"] { box-shadow: none; }
 
     .period-tab:focus-visible {
       outline: 3px solid var(--focus);
@@ -738,6 +742,32 @@
       line-height: 1;
     }
 
+    /* The source chip follows the text in the markup (cardChipMarkup) and sits at the end of the top row. The top row
+       is placed on row 1 too, so the text and the footer still take rows 2 and 3. */
+    .dhikr-card > .card-top,
+    .dhikr-card > .card-source {
+      grid-row: 1;
+      grid-column: 1;
+    }
+
+    .dhikr-card > .card-source {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      max-inline-size: calc(100% - 2.75rem);
+      block-size: 1.75rem;
+      align-items: center;
+      align-self: start;
+      justify-self: end;
+      padding-block: 0;
+      pointer-events: none;
+    }
+
+    .dhikr-card > .card-source > [aria-hidden] {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .card-source,
     .card-range {
       min-width: 0;
@@ -817,22 +847,14 @@
       margin-block-start: 1.15rem;
     }
 
-    /* The virtue or hadith in a --surface-raised well under «فضلها». */
+    /* The remaining visible details (a virtue, a hadith, an instruction) in an unlabelled --surface-raised well,
+       which claims nothing about them. */
     .dhikr-virtue {
       display: grid;
       gap: 0.35rem;
       padding: 0.6rem 0.75rem;
       border-radius: calc(var(--radius-card) - 4px);
       background: var(--surface-raised);
-    }
-
-    .virtue-label {
-      margin: 0;
-      color: var(--text-primary);
-      font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
-      font-size: calc(var(--detail-text-size) * 0.8);
-      font-weight: 700;
-      line-height: 1.3;
     }
 
     .dhikr-detail {
@@ -2120,7 +2142,7 @@
       }
 
       .period-tab {
-        min-height: 2.4rem;
+        min-height: 2.75rem;
         padding: 0.3rem 0.35rem;
         font-size: 0.9rem;
       }
@@ -2262,7 +2284,7 @@
     @media (max-width: 23rem) {
       .period-tabs { overflow-x: auto; scrollbar-width: none; }
       .period-tabs::-webkit-scrollbar { display: none; }
-      .period-tab { font-size: 0.86rem; }
+      .period-tab { flex: 1 0 auto; font-size: 0.86rem; }
     }
 
     @media (max-width: 20rem) {
@@ -2285,19 +2307,29 @@
       :root { --border: #69758a; }
       :root[data-resolved-theme="dark"] { --border: #8e9cb6; }
       .period-tabs, .deck-navigation { border-width: 2px; }
-      .period-tabs { border-color: var(--border); }
-      .period-tab[aria-selected="true"] { box-shadow: 0 0 0 2px var(--border); }
+      .period-tabs,
+      :root[data-resolved-theme="dark"] .period-tabs { border-color: var(--border); }
+      .period-tab[aria-selected="true"],
+      :root[data-resolved-theme="dark"] .period-tab[aria-selected="true"] { box-shadow: 0 0 0 2px var(--border); }
       .athkar-list .dhikr-card:not(.needs-review) { border: 1px solid var(--border); }
+      .card-reset,
+      .card-source,
+      .card-range,
+      #athkar-panel .deck-button,
+      #athkar-panel .card-position { border: 1px solid var(--border); }
       .settings-section::before { border: 1px solid var(--border); }
     }
 
     @media (forced-colors: active) {
       /* Forced colours paint the card fills as Canvas: give the cards an edge instead. */
       .settings-section::before { border: 1px solid CanvasText; }
-      .athkar-list .dhikr-card,
+      /* Not a review card: its dashed edge is the only review cue there. */
+      .athkar-list .dhikr-card:not(.needs-review),
       .period-tab[aria-selected="true"],
       .counter-status,
       .card-reset,
+      .card-source,
+      .card-range,
       #athkar-panel .deck-button,
       #athkar-panel .card-position { border: 1px solid CanvasText; }
     }
@@ -7836,9 +7868,13 @@
         .replaceAll("'", "&#039;");
     }
 
+    // The longest narration the source chip takes; a longer one stays in the well.
+    const cardNarrationLimit = 40;
+
     // The card's source chip (AdhkarItemContent.cardSource in the iOS app): the first visible detail that is only a
-    // sura's name («البقرة») or only a narration («(رواه مسلم)»). A sura's name is followed by the ayah numbers the
-    // text's ﴿n﴾ markers carry, «البقرة · ٢٥٥» or «الإخلاص · ١ – ٤»; nothing else supplies them.
+    // sura's name («البقرة») or only a narration («(رواه مسلم)») of at most cardNarrationLimit characters. A sura's
+    // name is followed by the ayah numbers the text's ﴿n﴾ markers carry, «البقرة · ٢٥٥» or «الإخلاص · ١ – ٤»;
+    // nothing else supplies them. spec/sessions/fixtures/card-source.json records the results the iOS app must match.
     function cardSource(item, visibleDetails) {
       for (const [index, detail] of visibleDetails.entries()) {
         const sura = detail.match(/^«([^«»]+)»$/)?.[1];
@@ -7852,18 +7888,36 @@
             : { index, text: `${sura} · ${first} – ${last}`, label: `سورة ${sura}، الآيات من ${first} إلى ${last}` };
         }
         const narration = detail.match(/^\(?\s*(رواه [^()]+?)\s*\)?\.?$/)?.[1];
-        if (narration) return { index, text: narration, label: narration };
+        if (narration && narration.length <= cardNarrationLimit) return { index, text: narration, label: narration };
       }
       return null;
     }
 
-    // The card's top row: its number as a round badge and, when it has one, the source chip.
-    function cardTopMarkup(index, chip) {
+    // An adhkar card's details: the source chip, the visible details left for the well, and whether the sheet has more
+    // («المصدر والتفاصيل»).
+    function cardDetails(item) {
+      const allDetails = item.details || [];
+      const hasExtendedDetails = Number.isInteger(item.noteIndex) && item.noteIndex < allDetails.length;
+      const visibleDetails = hasExtendedDetails ? allDetails.slice(0, item.noteIndex) : allDetails;
+      const source = cardSource(item, visibleDetails);
+      const wellDetails = visibleDetails.filter((_, detailIndex) => detailIndex !== source?.index);
+      return { source, wellDetails, hasExtendedDetails };
+    }
+
+    // The card's top row: its number as a round badge.
+    function cardTopMarkup(index) {
       return `
             <div class="card-top">
               <span class="card-index" aria-hidden="true">${formatNumber(index + 1)}</span>
-              ${chip ? `<span class="card-source" aria-label="${escapeHtml(chip.label)}">${escapeHtml(chip.text)}</span>` : ""}
             </div>`;
+    }
+
+    // The source chip. It comes after the text in the markup, so a screen reader hears «رواه مسلم» after the text it
+    // belongs to, and sits at the end of the top row (grid-row 1). Screen readers hear its spoken form, «سورة البقرة،
+    // الآية ٢٥٥», instead of the dot.
+    function cardChipMarkup(chip) {
+      return chip ? `
+            <span class="card-source"><span aria-hidden="true">${escapeHtml(chip.text)}</span><span class="sr-only">${escapeHtml(chip.label)}</span></span>` : "";
     }
 
     // The main button's status for a counted card, «٣/١٠», read left to right inside the right-to-left button.
@@ -7871,9 +7925,15 @@
       return `<span class="counter-numbers"><span class="counter-current">${current}</span><span aria-hidden="true">/</span><span class="counter-target">${target}</span></span><span class="counter-check" aria-hidden="true">✓</span>`;
     }
 
-    // «· مرة واحدة»: the count requirement the main button carries after its status.
+    // «· مرة واحدة»: the count requirement the main button carries after its status. The <output>'s aria-label
+    // replaces its content, so screen readers hear the requirement from requirementSpokenMarkup.
     function requirementMarkup(text) {
-      return `<span class="counter-requirement">· ${escapeHtml(text)}</span>`;
+      return `<span class="counter-requirement" aria-hidden="true">· ${escapeHtml(text)}</span>`;
+    }
+
+    // The requirement for screen readers, after the <output>: read in turn, and the tap target's description.
+    function requirementSpokenMarkup(domId, text) {
+      return `<span class="sr-only" id="${domId}-requirement">${escapeHtml(text)}</span>`;
     }
 
     const resetIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.34-5.66"></path><path d="M4 4v4.5h4.5"></path></svg>`;
@@ -7896,14 +7956,9 @@
       const counted = isExplicitlyCounted(item);
       const target = targetFor(item);
       const count = countFor(item);
-      const allDetails = item.details || [];
-      const hasExtendedDetails = Number.isInteger(item.noteIndex) && item.noteIndex < allDetails.length;
-      const visibleDetails = hasExtendedDetails ? allDetails.slice(0, item.noteIndex) : allDetails;
-      const source = cardSource(item, visibleDetails);
-      const wellDetails = visibleDetails.filter((_, detailIndex) => detailIndex !== source?.index);
+      const { source, wellDetails, hasExtendedDetails } = cardDetails(item);
       const details = wellDetails.length ? `
                 <div class="dhikr-virtue">
-                  <p class="virtue-label">فضلها</p>
                   ${wellDetails.map(detail => `<p class="dhikr-detail">${escapeHtml(detail)}</p>`).join("")}
                 </div>` : "";
       const sourceButton = hasExtendedDetails
@@ -7916,7 +7971,8 @@
             ${item.targetOptions.map(option => `<option value="${option}"${option === target ? " selected" : ""}>${formatNumber(option)}</option>`).join("")}
           </select>
         </label>` : "";
-      const requirement = requirementMarkup(item.countLabel || "مرة واحدة");
+      const requirementText = item.countLabel || "مرة واحدة";
+      const requirement = requirementMarkup(requirementText);
       const visibleStatus = counted
         ? `<output class="counter-status numeric" id="${item.id}-status">${numericCounterMarkup(formatNumber(count), formatNumber(target))}${requirement}</output>`
         : `<output class="counter-status" id="${item.id}-status"><span class="single-copy">${count ? "تمت القراءة" : "اضغط بعد القراءة"}</span><span class="counter-check" aria-hidden="true">✓</span>${requirement}</output>`;
@@ -7924,20 +7980,22 @@
       return `
         <li data-card-index="${index}">
           <article class="dhikr-card${item.quran ? " quran" : ""}${item.quran && item.mushaf === false ? " plain-rasm" : ""}" id="${item.id}" data-id="${item.id}">
-            ${cardTopMarkup(index, source)}
+            ${cardTopMarkup(index)}
             <div class="card-content">
               ${item.prefix ? `<p class="dhikr-prefix">${escapeHtml(item.quran && item.mushaf !== false ? kfgqpcEncoding(item.prefix) : item.prefix)}</p>` : ""}
               <p class="dhikr-text">${item.quran ? quranTextMarkup(item.text, item.mushaf !== false) : escapeHtml(item.text)}</p>
               ${details || sourceButton ? `<div class="dhikr-details">${details}${sourceButton}</div>` : ""}
             </div>
+            ${cardChipMarkup(source)}
             <div class="requirement-row">
               ${options}
               <div class="counter-cluster">
                 ${visibleStatus}
+                ${requirementSpokenMarkup(item.id, requirementText)}
                 <button class="card-reset" type="button" data-reset="${item.id}" aria-label="إعادة عداد الذكر ${formatNumber(index + 1)}"${count === 0 ? " disabled" : ""}>${resetIcon}</button>
               </div>
             </div>
-            <button class="card-tap-target" type="button" data-increment="${item.id}" aria-describedby="${item.id}-status"></button>
+            <button class="card-tap-target" type="button" data-increment="${item.id}" aria-describedby="${item.id}-status ${item.id}-requirement"></button>
           </article>
         </li>`;
     }
@@ -8317,11 +8375,12 @@
       return `
         <li data-card-index="${index}">
           <article class="dhikr-card quran sura-page" id="${domId}" data-id="${page.id}">
-            ${cardTopMarkup(index, { text: page.range, label: page.range })}
+            ${cardTopMarkup(index)}
             <div class="card-content">
               ${index === 0 ? `<p class="dhikr-prefix">${escapeHtml(kfgqpcEncoding(suwarContent.basmala))}</p>` : ""}
               <p class="dhikr-text">${quranTextMarkup(text)}</p>
             </div>
+            ${cardChipMarkup({ text: page.range, label: page.range })}
             <div class="requirement-row">
               <div class="counter-cluster">
                 <output class="counter-status" id="${domId}-status"><span class="single-copy">اضغط بعد القراءة</span><span class="counter-check" aria-hidden="true">✓</span></output>
@@ -8483,7 +8542,8 @@
     function ruqyahSegmentMarkup(segment, index) {
       const text = segment.ayahs.map(ayah => `${ayah.text} ﴿${formatNumber(ayah.number)}﴾`).join(" ");
       const domId = `segment-${segment.id}`;
-      const requirement = requirementMarkup(ruqyahRepeatLabel(segment));
+      const requirementText = ruqyahRepeatLabel(segment);
+      const requirement = requirementMarkup(requirementText);
       const status = segment.repeat === 1
         ? `<output class="counter-status" id="${domId}-status"><span class="single-copy"></span><span class="counter-check" aria-hidden="true">✓</span>${requirement}</output>`
         : `<output class="counter-status numeric" id="${domId}-status">${numericCounterMarkup("", formatNumber(segment.repeat))}${requirement}</output>`;
@@ -8501,10 +8561,11 @@
             <div class="requirement-row">
               <div class="counter-cluster">
                 ${status}
+                ${requirementSpokenMarkup(domId, requirementText)}
                 <button class="card-reset" type="button" aria-label="إعادة عداد المقطع ${formatNumber(index + 1)}">${resetIcon}</button>
               </div>
             </div>
-            <button class="card-tap-target" type="button" aria-describedby="${domId}-status"></button>
+            <button class="card-tap-target" type="button" aria-describedby="${domId}-status ${domId}-requirement"></button>
           </article>
         </li>`;
     }
@@ -8724,7 +8785,8 @@
               ${item.note ? `<p class="dhikr-detail">${escapeHtml(item.note.text)}</p>` : ""}`;
       const counted = readingIsCounted(item);
       const target = readingTarget(item);
-      const requirement = requirementMarkup(item.countLabel ?? "مرة واحدة");
+      const requirementText = item.countLabel ?? "مرة واحدة";
+      const requirement = requirementMarkup(requirementText);
       const status = target === 1
         ? `<output class="counter-status" id="${domId}-status"><span class="single-copy">اضغط بعد القراءة</span><span class="counter-check" aria-hidden="true">✓</span>${requirement}</output>`
         : `<output class="counter-status numeric" id="${domId}-status">${numericCounterMarkup("", formatNumber(target))}${requirement}</output>`;
@@ -8732,17 +8794,18 @@
             <div class="requirement-row">
               <div class="counter-cluster">
                 ${status}
+                ${requirementSpokenMarkup(domId, requirementText)}
                 <button class="card-reset" type="button" aria-label="إعادة عداد البطاقة ${formatNumber(index + 1)}">${resetIcon}</button>
               </div>
             </div>
-            <button class="card-tap-target" type="button" aria-describedby="${domId}-status"></button>` : `
+            <button class="card-tap-target" type="button" aria-describedby="${domId}-status ${domId}-requirement"></button>` : `
             <div class="requirement-row">
               <output class="reading-footnote" id="${domId}-status">${item.opening ? "اقرأ ثم اسحب" : "عند الحاجة"}</output>
             </div>`;
       return `
         <li data-card-index="${index}">
           <article class="dhikr-card reading-card${counted ? "" : " is-uncounted"}" id="${domId}" data-id="${item.id}">
-            ${cardTopMarkup(index, null)}
+            ${cardTopMarkup(index)}
             <div class="card-content">
               <div class="reading-body">${content}
               </div>

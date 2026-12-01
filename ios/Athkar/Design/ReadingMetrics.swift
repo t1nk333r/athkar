@@ -84,24 +84,31 @@ struct ReadingMetrics: Equatable, Sendable {
     var ruqyahLineHeight: CGFloat { bySpacing(1.82, 2.05, 2.32) }
     var ruqyahSurah: CGFloat { clamp(1.02, 4.3, 1.3) }
 
-    /// One `fitCardText` step: `.is-fit-N` scales the text and takes `lead` off the line height.
+    /// One `fitCardText` step: `.is-fit-N` scales the text and takes `lead` off the line height. A `compact` step (the
+    /// PWA's `data-fit` 6 and 7) keeps the line height at 1.3 or more and leaves less room around the text.
     struct RuqyahStep: Equatable {
         var scale: CGFloat
         var lead: CGFloat
+        var compact = false
     }
 
-    /// Unfitted, then `.is-fit-1` … `.is-fit-5`, then native steps: at the same width iOS sets these pages about
-    /// one step taller than the PWA in Chromium, so with wide spacing and large text on a 375 pt screen some needed
-    /// more than step 5; `(0.66, 0.54)` and `(0.62, 0.54)` keep them from scrolling. The filled card's padding takes
-    /// some of the room, and before iOS 26 a line can be no shorter than the font's natural line height (1.685em for
-    /// Uthman Taha), so the last steps save less height than the PWA's `line-height`; `(0.58, 0.54)` and
-    /// `(0.54, 0.54)` make up for both.
-    static let ruqyahSteps = [
-        RuqyahStep(scale: 1, lead: 0), RuqyahStep(scale: 0.94, lead: 0.12), RuqyahStep(scale: 0.88, lead: 0.24),
-        RuqyahStep(scale: 0.82, lead: 0.34), RuqyahStep(scale: 0.76, lead: 0.44), RuqyahStep(scale: 0.70, lead: 0.54),
-        RuqyahStep(scale: 0.66, lead: 0.54), RuqyahStep(scale: 0.62, lead: 0.54), RuqyahStep(scale: 0.58, lead: 0.54),
-        RuqyahStep(scale: 0.54, lead: 0.54),
-    ]
+    /// Unfitted, then `.is-fit-1` … `.is-fit-5`, then on iOS 26 the PWA's last two steps (`data-fit` 6 and 7), so the
+    /// text never gets smaller than the PWA's floor of 0.58; a segment that still does not fit scrolls. Before iOS 26
+    /// a line can be no shorter than the font's natural line height (1.685em for Uthman Taha), so those steps save
+    /// less height than the PWA's `line-height`; there four native steps, `(0.66, 0.54)` down to `(0.54, 0.54)`,
+    /// follow step 5 instead.
+    static var ruqyahSteps: [RuqyahStep] {
+        let steps = [
+            RuqyahStep(scale: 1, lead: 0), RuqyahStep(scale: 0.94, lead: 0.12), RuqyahStep(scale: 0.88, lead: 0.24),
+            RuqyahStep(scale: 0.82, lead: 0.34), RuqyahStep(scale: 0.76, lead: 0.44), RuqyahStep(scale: 0.70, lead: 0.54),
+        ]
+        if #available(iOS 26.0, *) {
+            return steps + [RuqyahStep(scale: 0.64, lead: 0.66, compact: true),
+                            RuqyahStep(scale: 0.58, lead: 0.8, compact: true)]
+        }
+        return steps + [RuqyahStep(scale: 0.66, lead: 0.54), RuqyahStep(scale: 0.62, lead: 0.54),
+                        RuqyahStep(scale: 0.58, lead: 0.54), RuqyahStep(scale: 0.54, lead: 0.54)]
+    }
 
     // MARK: «سور» pages (`.sura-page`, `fitSuraPage`)
 

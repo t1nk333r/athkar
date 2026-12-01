@@ -254,9 +254,12 @@ struct HomeView: View {
 
     // MARK: Tabs (`.period-tabs`)
 
-    /// A segmented control: a `surfaceRaised` track with the selected tab on `surface`, its title in ink.
+    /// A segmented control: a `surfaceRaised` track with the selected tab on `surface`, its title in ink. Each segment
+    /// is 44 pt tall. In light mode `surface` and `surfaceRaised` are nearly the same, so the selected segment takes a
+    /// `divider` edge and a shadow and the track a `border` edge; under Increase Contrast both take a 2 pt edge.
     private func tabs(palette: Palette) -> some View {
-        HStack(spacing: 0) {
+        let light = palette.colorScheme == .light
+        return HStack(spacing: 0) {
             ForEach(HomeTab.allCases) { id in
                 let selected = app.tab == id
                 let complete = Self.deck(id).map { app.deck($0).isComplete } ?? false
@@ -282,12 +285,13 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background {
                         if selected {
                             Corner.inner(gap: 3).fill(palette.surface)
-                                .overlay(Corner.inner(gap: 3).strokeBorder(palette.border.opacity(0.7)))
-                                .shadow(color: .black.opacity(palette.colorScheme == .dark ? 0 : 0.06), radius: 2, y: 1)
+                                .overlay(Corner.inner(gap: 3).strokeBorder(light ? palette.divider : .clear))
+                                .shadow(color: .black.opacity(light ? 0.1 : 0), radius: 2, y: 1)
+                                .contrastEdge(Corner.inner(gap: 3), lineWidth: 2)
                         }
                     }
                     .contentShape(Rectangle())
@@ -300,7 +304,8 @@ struct HomeView: View {
         }
         .padding(3)
         .background(palette.surfaceRaised, in: Corner.box)
-        .overlay(Corner.box.strokeBorder(palette.border.opacity(palette.colorScheme == .dark ? 0 : 0.7)))
+        .overlay(Corner.box.strokeBorder(light ? palette.border : .clear))
+        .contrastEdge(Corner.box, lineWidth: 2)
     }
 
     private static func tabTitle(_ id: HomeTab) -> String {

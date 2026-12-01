@@ -1,10 +1,40 @@
+import AthkarCore
 import Foundation
 import XCTest
 @testable import AthkarModels
 
-/// The card's source chip and «فضلها» well over the shipped adhkar, and the rule's edges on synthetic items. The PWA's
-/// `cardSource` applies the same rule.
+/// The card's source chip and well over the shipped adhkar, and the rule's edges on synthetic items. The PWA's
+/// `cardSource` applies the same rule, and spec/sessions/fixtures/card-source.json records its results.
 final class AdhkarCardSourceTests: XCTestCase {
+    /// The repository: this file is in `ios/AthkarPortableTests`.
+    private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent()
+
+    /// The PWA's `cardDetails` for every shipped item and for synthetic items on the rule's edges, written by
+    /// tools/fixtures-generate.mjs from index.html.
+    func testMatchesThePWAsCardSourceFixture() throws {
+        let data = try Data(contentsOf: Self.repo.appendingPathComponent("spec/sessions/fixtures/card-source.json"))
+        let fixture = try JSONDecoder().decode(CardSourceFixture.self, from: data)
+        let adhkar = try PortableTestSupport().content.adhkar
+        let shipped = Dictionary((adhkar.morning + adhkar.evening).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        XCTAssertGreaterThan(fixture.cases.count, 50)
+        for entry in fixture.cases {
+            let input = entry.input
+            let item: AdhkarItemContent
+            if let text = input.text {
+                item = AdhkarItemContent(id: input.id, kind: "dhikr", text: text, details: input.details ?? [],
+                                         noteIndex: input.noteIndex)
+            } else {
+                item = try XCTUnwrap(shipped[input.id], "\(entry.name) is not in the pack")
+            }
+            let source = item.cardSource.map { CardSourceFixture.Source(index: $0.index, text: $0.text,
+                                                                        label: $0.accessibilityLabel) }
+            XCTAssertEqual(source, entry.expected.source, entry.name)
+            XCTAssertEqual(item.wellDetails, entry.expected.wellDetails, entry.name)
+            XCTAssertEqual(item.hasExtendedDetails, entry.expected.hasExtendedDetails, entry.name)
+        }
+    }
+
     func testShippedItemsTakeTheirChipFromASuraNameOrANarration() throws {
         let morning = try PortableTestSupport().content.adhkar.morning
         func item(_ id: String) throws -> AdhkarItemContent { try XCTUnwrap(morning.first { $0.id == id }, id) }
@@ -46,8 +76,38 @@ final class AdhkarCardSourceTests: XCTestCase {
 }
 
 private extension AdhkarItemContent {
-    init(id: String, kind: String, text: String, details: [String]) {
+    init(id: String, kind: String, text: String, details: [String], noteIndex: Int? = nil) {
         self.init(id: id, kind: kind, edition: nil, text: text, prefix: nil, details: details, count: nil,
-                  countLabel: nil, targetOptions: nil, noteIndex: nil, reviewTitle: nil, reviewCopy: nil)
+                  countLabel: nil, targetOptions: nil, noteIndex: noteIndex, reviewTitle: nil, reviewCopy: nil)
     }
+}
+
+/// spec/sessions/fixtures/card-source.json.
+private struct CardSourceFixture: Decodable {
+    struct Source: Decodable, Equatable {
+        var index: Int
+        var text: String
+        var label: String
+    }
+
+    struct Case: Decodable {
+        struct Input: Decodable {
+            var id: String
+            var text: String?
+            var details: [String]?
+            var noteIndex: Int?
+        }
+
+        struct Expected: Decodable {
+            var source: Source?
+            var wellDetails: [String]
+            var hasExtendedDetails: Bool
+        }
+
+        var name: String
+        var input: Input
+        var expected: Expected
+    }
+
+    var cases: [Case]
 }

@@ -26,6 +26,10 @@ struct DeckCardView: View {
 
     private var shape: RoundedRectangle { Corner.box }
 
+    /// VoiceOver reads the text and its details, then the source chip (``chipPriority``), then the footer, and the
+    /// card's tap target last.
+    private let footerPriority: Double = -0.75
+
     var body: some View {
         ZStack {
             // A review card has no tap target and no footer (`cardMarkup` for `item.review`); an uncounted reading card
@@ -157,6 +161,7 @@ struct DeckCardView: View {
             .background(palette.surfaceRaised, in: Capsule())
             .accessibilityLabel(card.progressLabel)
             .accessibilityIdentifier("deck.card.counter")
+            .accessibilitySortPriority(footerPriority)
             .allowsHitTesting(false)
     }
 
@@ -167,33 +172,22 @@ struct DeckCardView: View {
     }
 
     /// The main button: the status in the accent (or, once complete, the completed colour), then the requirement; on
-    /// a second line when one does not fit. Taps fall through to the card's tap target.
+    /// a second line when one does not fit, and wrapping inside the button at the largest text sizes. Taps fall
+    /// through to the card's tap target. VoiceOver hears the progress, then the requirement as its value.
     private var counterStatus: some View {
         let complete = card.isComplete
-        let status = HStack(spacing: 5) {
-            switch card.status {
-            case .numeric:
-                Text("\(ArabicFormat.number(card.count))/\(ArabicFormat.number(card.target))")
-                    .environment(\.layoutDirection, .leftToRight)
-            case let .text(copy):
-                Text(copy)
-            }
-            if complete {
-                Text("✓")
-            }
-        }
-        .font(.body.weight(.bold))
-        .lineLimit(1)
-        .fixedSize()
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
-                status
+                status(wraps: false)
                 if let requirement {
-                    Text("· \(requirement)").font(.subheadline.weight(.medium)).lineLimit(1).fixedSize()
+                    // The right-to-left mark keeps the dot between the two phrases: without a strong character before
+                    // it, the dot takes the text's base direction, left to right under an English system language,
+                    // and lands after «مرة واحدة».
+                    Text("\u{200F}· \(requirement)").font(.subheadline.weight(.medium)).lineLimit(1).fixedSize()
                 }
             }
             VStack(spacing: 1) {
-                status
+                status(wraps: true)
                 if let requirement {
                     Text(requirement).font(.footnote.weight(.medium)).multilineTextAlignment(.center)
                 }
@@ -206,8 +200,31 @@ struct DeckCardView: View {
         .background(Capsule().fill(complete ? palette.completed : palette.accent))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(card.progressLabel)
+        .accessibilityValue(requirement ?? "")
         .accessibilityIdentifier("deck.card.counter")
+        .accessibilitySortPriority(footerPriority)
         .allowsHitTesting(false)
+    }
+
+    /// The count («٠/٣») or the phrase («اضغط بعد القراءة»), with ✓ once complete: on one line beside the requirement,
+    /// or, on its own line, wrapping when even that line is too narrow (from about AX2 up).
+    private func status(wraps: Bool) -> some View {
+        HStack(spacing: 5) {
+            switch card.status {
+            case .numeric:
+                Text("\(ArabicFormat.number(card.count))/\(ArabicFormat.number(card.target))")
+                    .environment(\.layoutDirection, .leftToRight)
+            case let .text(copy):
+                Text(copy)
+            }
+            if card.isComplete {
+                Text("✓")
+            }
+        }
+        .font(.body.weight(.bold))
+        .multilineTextAlignment(.center)
+        .lineLimit(wraps ? nil : 1)
+        .fixedSize(horizontal: !wraps, vertical: true)
     }
 
     private var resetButton: some View {
@@ -217,6 +234,7 @@ struct DeckCardView: View {
                 .foregroundStyle(palette.textSecondary)
                 .frame(width: 50, height: 50)
                 .background(palette.surfaceRaised, in: Circle())
+                .contrastEdge(Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -224,6 +242,7 @@ struct DeckCardView: View {
         .opacity(card.count == 0 ? 0.36 : 1)
         .accessibilityLabel(card.resetLabel)
         .accessibilityIdentifier("deck.card.reset")
+        .accessibilitySortPriority(footerPriority)
     }
 
     private func targetPicker(_ options: [Int]) -> some View {
@@ -257,6 +276,7 @@ struct DeckCardView: View {
             .accessibilityLabel(card.targetLabel)
             .accessibilityValue(ArabicFormat.number(card.target))
             .accessibilityIdentifier("deck.card.target")
+            .accessibilitySortPriority(footerPriority)
         }
     }
 }
@@ -478,13 +498,10 @@ struct DhikrCardBody: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The virtue or hadith in a `surfaceRaised` well under «فضلها»; it tightens with the fit steps.
+    /// The remaining visible details (a virtue, a hadith, an instruction) in an unlabelled `surfaceRaised` well, which
+    /// claims nothing about them; it tightens with the fit steps.
     private func virtueWell(_ details: [String], size: ReadingMetrics.AdhkarBody) -> some View {
         VStack(alignment: .leading, spacing: size.detailsGap * 0.5) {
-            Text("فضلها")
-                .font(.system(size: size.detail * 0.8, weight: .bold))
-                .foregroundStyle(palette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
             ForEach(Array(details.enumerated()), id: \.offset) { _, detail in
                 Text(detail)
                     .font(ReadingFont.detail(size.detail))
@@ -578,6 +595,9 @@ private struct CardBadge: View {
     }
 }
 
+/// Where VoiceOver reads a card's source chip: after the text (priority 0), before the footer and the tap target.
+private let chipPriority: Double = -0.5
+
 /// `.card-top`: the number's badge at the start and the source chip («البقرة · ٢٥٥», a page's range) at the end.
 private struct CardHead: View {
     let number: Int
@@ -593,6 +613,9 @@ private struct CardHead: View {
                 CardChip(text: chip.text)
                     .accessibilityLabel(chip.label)
                     .accessibilityIdentifier("deck.card.chip")
+                    // «رواه مسلم» belongs to the text it follows: read after the text and its details, before the
+                    // footer (``DeckCardView``'s `footerPriority`).
+                    .accessibilitySortPriority(chipPriority)
             }
         }
         .allowsHitTesting(false)
@@ -613,6 +636,7 @@ private struct CardChip: View {
             .padding(.vertical, 4)
             .frame(minHeight: 28)
             .background(palette.surfaceRaised, in: Capsule())
+            .contrastEdge(Capsule())
     }
 }
 
@@ -656,7 +680,8 @@ private struct RuqyahCardBody: View {
 
     private func content(_ step: ReadingMetrics.RuqyahStep, step index: Int) -> some View {
         let size = metrics.ruqyahText * step.scale
-        let lineHeight = metrics.ruqyahLineHeight - step.lead
+        let lineHeight = step.compact ? max(1.3, metrics.ruqyahLineHeight - step.lead)
+            : metrics.ruqyahLineHeight - step.lead
         return VStack(spacing: 0) {
             if segment.basmala {
                 let basmalaSize = size * 0.92
@@ -665,7 +690,7 @@ private struct RuqyahCardBody: View {
                     .cssLineHeight(lineHeight, size: basmalaSize, face: .mushaf)
                     .foregroundStyle(palette.textPrimary)
                     .multilineTextAlignment(.center)
-                    .padding(.bottom, index == 0 ? 11.2 : 8)
+                    .padding(.bottom, index == 0 ? 11.2 : step.compact ? 3.2 : 8)
             }
             Text(ayat(size: size))
                 .font(ReadingFont.mushaf(size))
@@ -676,7 +701,7 @@ private struct RuqyahCardBody: View {
                 .accessibilityIdentifier("deck.card.text.fit-\(index)")
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 13.6)
+        .padding(.vertical, step.compact ? 6.4 : 13.6)
         .allowsHitTesting(false)
     }
 
