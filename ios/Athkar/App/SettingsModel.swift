@@ -8,6 +8,7 @@ import Observation
 @Observable
 final class SettingsModel {
     var theme: Theme { didSet { write(theme, .theme) { self.theme = oldValue } } }
+    var colourTheme: ColourTheme { didSet { write(colourTheme, .colourTheme) { self.colourTheme = oldValue } } }
     var textSize: TextSize { didSet { write(textSize, .textSize) { self.textSize = oldValue } } }
     var lineSpacing: LineSpacing { didSet { write(lineSpacing, .lineSpacing) { self.lineSpacing = oldValue } } }
     var haptics: Bool { didSet { write(haptics, .haptics) { self.haptics = oldValue } } }
@@ -27,6 +28,7 @@ final class SettingsModel {
         self.repository = repository
         self.report = report
         theme = try repository.value(for: .theme)
+        colourTheme = try repository.value(for: .colourTheme)
         textSize = try repository.value(for: .textSize)
         lineSpacing = try repository.value(for: .lineSpacing)
         haptics = try repository.value(for: .haptics)
@@ -41,6 +43,7 @@ final class SettingsModel {
     func reload() {
         do {
             let theme: Theme = try repository.value(for: .theme)
+            let colourTheme: ColourTheme = try repository.value(for: .colourTheme)
             let textSize: TextSize = try repository.value(for: .textSize)
             let lineSpacing: LineSpacing = try repository.value(for: .lineSpacing)
             let haptics: Bool = try repository.value(for: .haptics)
@@ -50,6 +53,7 @@ final class SettingsModel {
             let advanceUnfinished: Bool = try repository.value(for: .advanceUnfinished)
             restoreWithoutWriting {
                 self.theme = theme
+                self.colourTheme = colourTheme
                 self.textSize = textSize
                 self.lineSpacing = lineSpacing
                 self.haptics = haptics

@@ -72,6 +72,7 @@ function validate(envelope) {
     }
     // Optional for athkar files (written only when on), never in a ruqyah file.
     if (!rules.athkarPreferences && "advanceUnfinished" in preferences) errors.push("backup.preferences.advanceUnfinished: athkar-only");
+    if ("colourTheme" in preferences && !rules.athkarPreferences) errors.push("backup.preferences.colourTheme: athkar-only");
   }
   // History is strictly before today (adhkar) / not after today (ruqyah, whose history includes today once completed).
   const adhkarToday = envelope.adhkar?.today?.date;

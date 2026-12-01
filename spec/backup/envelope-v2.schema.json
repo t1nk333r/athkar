@@ -82,6 +82,13 @@
         "homePrayerRow": {
           "type": "boolean"
         },
+        "colourTheme": {
+          "enum": [
+            "classic",
+            "navy",
+            "amoled"
+          ]
+        },
         "advanceUnfinished": {
           "type": "boolean"
         }

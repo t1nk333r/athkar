@@ -236,6 +236,7 @@ public struct BackupEnvelope: Codable, Equatable, Sendable {
 
     /// Effective appearance and deck preferences. `longOrder` and `longOrderPromptAnswered` are athkar only;
     /// `advanceUnfinished` is athkar only and optional: the PWA writes it only when it is on.
+    /// `colourTheme` is athkar only and optional: the athkar PWA writes it only when it is not «الكلاسيكي».
     public struct Preferences: Codable, Equatable, Sendable {
         public var theme: Theme
         public var textSize: TextSize
@@ -244,16 +245,18 @@ public struct BackupEnvelope: Codable, Equatable, Sendable {
         public var longOrder: LongOrder?
         public var longOrderPromptAnswered: Bool?
         public var advanceUnfinished: Bool?
+        public var colourTheme: ColourTheme?
 
         public init(theme: Theme, textSize: TextSize, lineSpacing: LineSpacing, haptics: Bool,
                     longOrder: LongOrder? = nil, longOrderPromptAnswered: Bool? = nil,
-                    advanceUnfinished: Bool? = nil) {
+                    colourTheme: ColourTheme? = nil, advanceUnfinished: Bool? = nil) {
             self.theme = theme
             self.textSize = textSize
             self.lineSpacing = lineSpacing
             self.haptics = haptics
             self.longOrder = longOrder
             self.longOrderPromptAnswered = longOrderPromptAnswered
+            self.colourTheme = colourTheme
             self.advanceUnfinished = advanceUnfinished
         }
     }
@@ -324,6 +327,9 @@ extension BackupEnvelope {
             }
             if preferences.advanceUnfinished != nil, !isAthkar {
                 throw invalid("preferences.advanceUnfinished", "athkar-pwa only")
+            }
+            if preferences.colourTheme != nil, !isAthkar {
+                throw invalid("preferences.colourTheme", "athkar-pwa only")
             }
         }
 
@@ -432,7 +438,7 @@ indirect enum KeyShape: Sendable {
             ]),
             "preferences": .object([
                 "theme": .value, "textSize": .value, "lineSpacing": .value, "haptics": .value,
-                "longOrder": .value, "longOrderPromptAnswered": .value, "advanceUnfinished": .value,
+                "longOrder": .value, "longOrderPromptAnswered": .value, "advanceUnfinished": .value, "colourTheme": .value,
             ]),
         ])
     }()

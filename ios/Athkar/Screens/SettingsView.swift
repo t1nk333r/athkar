@@ -24,6 +24,9 @@ struct SettingsView: View {
                 PageSection("القراءة والمظهر") {
                     segmented("المظهر", selection: $settings.theme, identifier: "settings.theme",
                               options: [(.system, "تلقائي"), (.light, "فاتح"), (.dark, "داكن")])
+                    segmented("الألوان", selection: $settings.colourTheme, identifier: "settings.colourTheme",
+                              options: [(.classic, "الكلاسيكي"), (.navy, "الأزرق"), (.amoled, "أسود")],
+                              note: "«أسود» للمظهر الداكن، ويظهر بألوان «الكلاسيكي» في المظهر الفاتح.")
                     segmented("حجم نص الأذكار", selection: $settings.textSize, identifier: "settings.textSize",
                               options: [(.small, "صغير"), (.medium, "متوسط"), (.large, "كبير")])
                     segmented("تباعد السطور", selection: $settings.lineSpacing, identifier: "settings.lineSpacing",
@@ -175,7 +178,7 @@ struct SettingsView: View {
     }
 
     private func segmented<Value: Hashable>(_ title: String, selection: Binding<Value>, identifier: String,
-                                            options: [(Value, String)]) -> some View {
+                                            options: [(Value, String)], note: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(palette.textPrimary)
             Picker(title, selection: selection) {
@@ -185,6 +188,10 @@ struct SettingsView: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier(identifier)
+            if let note {
+                Text(note).font(.footnote).foregroundStyle(palette.textSecondary)
+                    .accessibilityIdentifier("\(identifier).note")
+            }
         }
         .padding(.vertical, 4)
     }

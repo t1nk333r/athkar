@@ -134,12 +134,13 @@ enum TransferValidator {
         if !valid { throw reject(path) }
     }
 
-    /// `transferFields`: an object with exactly `keys`.
+    /// `transferFields`: an object with exactly `keys`, and any of `optional`.
     @discardableResult
-    private static func fields(_ value: TransferJSON?, _ path: String, _ keys: [String]) throws(Rejection)
-        -> TransferJSON {
+    private static func fields(_ value: TransferJSON?, _ path: String, _ keys: [String],
+                               optional: [String] = []) throws(Rejection) -> TransferJSON {
         guard let value, let members = value.members else { throw reject(path) }
-        try check(members.count == keys.count && keys.allSatisfy { value[$0] != nil }, path)
+        let present = optional.filter { value[$0] != nil }.count
+        try check(members.count == keys.count + present && keys.allSatisfy { value[$0] != nil }, path)
         return value
     }
 
@@ -350,7 +351,8 @@ enum TransferValidator {
             _ = try instant(location["updatedAt"], "envelope/reminders/location/updatedAt", nullable: true)
         }
         let preferences = try fields(value["preferences"], "envelope/preferences",
-                                     ["theme", "textSize", "lineSpacing", "haptics", "longOrder", "longOrderPromptAnswered"])
+                                     ["theme", "textSize", "lineSpacing", "haptics", "longOrder", "longOrderPromptAnswered"],
+                                     optional: ["colourTheme"])
         guard let theme = preferences["theme"]?.string.flatMap(Theme.init(rawValue:)),
               let textSize = preferences["textSize"]?.string.flatMap(TextSize.init(rawValue:)),
               let lineSpacing = preferences["lineSpacing"]?.string.flatMap(LineSpacing.init(rawValue:)),
@@ -358,6 +360,13 @@ enum TransferValidator {
               let longOrder = preferences["longOrder"]?.string.flatMap(LongOrder.init(rawValue:)),
               let answered = preferences["longOrderPromptAnswered"]?.bool
         else { throw reject("envelope/preferences") }
+        var colourTheme: ColourTheme?
+        if let member = preferences["colourTheme"] {
+            guard let theme = member.string.flatMap(ColourTheme.init(rawValue:)) else {
+                throw reject("envelope/preferences")
+            }
+            colourTheme = theme
+        }
 
         func perPeriod<Value>(_ values: [Period: Value]) -> BackupEnvelope.PerPeriod<Value> {
             .init(morning: values[.morning]!, evening: values[.evening]!)
@@ -371,7 +380,8 @@ enum TransferValidator {
         envelope.reminders = .init(morning: .init(enabled: toggles[.morning]!), evening: .init(enabled: toggles[.evening]!),
                                    calculationMethod: method, asrSchool: asr, lastShown: perPeriod(shown), location: nil)
         envelope.preferences = .init(theme: theme, textSize: textSize, lineSpacing: lineSpacing, haptics: haptics,
-                                     longOrder: longOrder, longOrderPromptAnswered: answered)
+                                     longOrder: longOrder, longOrderPromptAnswered: answered,
+                                     colourTheme: colourTheme)
         return envelope
     }
 

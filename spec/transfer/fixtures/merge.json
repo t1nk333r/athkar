@@ -2296,7 +2296,8 @@
                 "lineSpacing": "wide",
                 "haptics": false,
                 "longOrder": "last",
-                "longOrderPromptAnswered": true
+                "longOrderPromptAnswered": true,
+                "colourTheme": "navy"
               }
             },
             "athkar": {
@@ -2348,6 +2349,10 @@
           "keptLocal": [],
           "settings": [
             {
+              "key": "athkar-colour-theme",
+              "value": "navy"
+            },
+            {
               "key": "athkar-line-spacing",
               "value": "wide"
             },
@@ -2375,6 +2380,7 @@
           },
           "empty": false,
           "writes": {
+            "athkar-colour-theme": "navy",
             "athkar-line-spacing": "wide",
             "athkar-haptics": "off",
             "athkar-long-order-v1": "last",
@@ -2383,6 +2389,7 @@
           }
         },
         "storage": {
+          "athkar-colour-theme": "navy",
           "athkar-haptics": "off",
           "athkar-line-spacing": "wide",
           "athkar-long-order-prompt-v1": "answered",

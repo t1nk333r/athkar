@@ -41,7 +41,10 @@ private enum Tables {
             longOrder: try stored(.longOrder, in: db),
             longOrderPromptAnswered: try stored(.longOrderPromptAnswered, in: db),
             homePrayerRow: try stored(.homePrayerRow, in: db),
-            advanceUnfinished: try stored(.advanceUnfinished, in: db))
+            // Left out for «الكلاسيكي», the default, so the file stays readable by an app that predates the colours.
+            colourTheme: try stored(.colourTheme, in: db).flatMap { $0 == .classic ? nil : $0 },
+            // Left out while off, so the file stays readable by an app that predates the setting.
+            advanceUnfinished: try stored(.advanceUnfinished, in: db).flatMap { $0 ? true : nil })
     }
 
     static func prayerSettings(in db: Database) throws -> NativeBackup.PrayerSettings {

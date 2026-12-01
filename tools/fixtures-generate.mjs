@@ -148,7 +148,7 @@ const stubs = `
     // Stands in for the confirm dialog: the user presses the confirm button.
     function openConfirmation(title, copy, callback) { callback(); }
     // The transfer's UI collaborators (applyTransfer refreshes this tab; buildBackup reads the shown preferences).
-    const root = { dataset: { theme: "system", textSize: "medium", lineSpacing: "comfortable" } };
+    const root = { dataset: { theme: "system", colourTheme: "classic", textSize: "medium", lineSpacing: "comfortable" } };
     const tasbihLabelDialog = { open: false };
     const sessionReset = { disabled: false };
     const hapticsToggle = { checked: true };
@@ -161,6 +161,7 @@ const stubs = `
     function saveReadingState() {}
     function updateReminderControls() {}
     function applyTheme(value) { root.dataset.theme = value; }
+    function applyColourTheme(value) { root.dataset.colourTheme = value; }
     function applyTextSize(value) { root.dataset.textSize = value; }
     function applyLineSpacing(value) { root.dataset.lineSpacing = value; }
 `;
@@ -1575,7 +1576,7 @@ function containerOf(map) {
   api.setReminderPreferences(fn.loadReminderPreferences());
   api.setLongAdhkarLast(map["athkar-long-order-v1"] === "last");
   api.setPreferences({
-    dataset: { theme: map["athkar-theme"] ?? "system", textSize: map["athkar-reading-text-size"] ?? "medium", lineSpacing: map["athkar-line-spacing"] ?? "comfortable" },
+    dataset: { theme: map["athkar-theme"] ?? "system", colourTheme: map["athkar-colour-theme"] ?? "classic", textSize: map["athkar-reading-text-size"] ?? "medium", lineSpacing: map["athkar-line-spacing"] ?? "comfortable" },
     haptics: map["athkar-haptics"] !== "off"
   });
   // The container encodeTransfer builds (transferContainerNow: the stores as stored, the tasbih keys with their epochs).
@@ -1897,7 +1898,7 @@ function mergeScenarios() {
     capIncoming: device({ tasbih: tasbih({ "c:ذكر أ": 4, "c:ذكر ب": 5, "c:ذكر ج": 6, "c:ذكر د": 7 }, { custom: ["ذكر أ", "ذكر ب", "ذكر ج", "ذكر د"], history: { [YESTERDAY]: { "c:ذكر د": 9 } } }) }),
     settingsLocal: device({ settings: { "athkar-theme": "light", "athkar-reading-text-size": "medium" } }),
     settingsIncoming: device({
-      settings: { "athkar-theme": "dark", "athkar-reading-text-size": "large", "athkar-line-spacing": "wide", "athkar-haptics": "off",
+      settings: { "athkar-theme": "dark", "athkar-colour-theme": "navy", "athkar-reading-text-size": "large", "athkar-line-spacing": "wide", "athkar-haptics": "off",
         "athkar-long-order-v1": "last", "athkar-long-order-prompt-v1": "answered",
         "athkar-reminders-v2": JSON.stringify({ morning: { enabled: true }, evening: { enabled: false }, calculationMethod: "umm-al-qura", asrSchool: "hanafi", location: { latitude: 21.42, longitude: 39.83, updatedAt: null }, lastShown: { morning: TRANSFER_TODAY, evening: null } }) }
     }),

@@ -541,6 +541,7 @@ struct StorageRepositoryTests {
     @Test func settingsReturnDefaultsUntilSet() throws {
         let settings = database.settings
         #expect(try settings.value(for: .theme) == .system)
+        #expect(try settings.value(for: .colourTheme) == .classic)
         #expect(try settings.value(for: .haptics) == true)
         #expect(try settings.value(for: .calculationMethod) == .mwl)
 
@@ -552,6 +553,11 @@ struct StorageRepositoryTests {
             try String.fetchOne(db, sql: "SELECT value_json FROM settings WHERE key = 'calculation_method'")
         }
         #expect(stored == #""umm-al-qura""#)
+        try settings.set(.amoled, for: .colourTheme, at: t0)
+        #expect(try settings.value(for: .colourTheme) == .amoled)
+        #expect(try database.reader.read { db in
+            try String.fetchOne(db, sql: "SELECT value_json FROM settings WHERE key = 'colour_theme'")
+        } == #""amoled""#)
 
         try settings.removeValue(for: .haptics)
         #expect(try settings.value(for: .haptics) == true)

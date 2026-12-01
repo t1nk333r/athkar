@@ -61,6 +61,7 @@ for the calculation profile (`CalculationSettings`, spec/prayer-times/README.md)
 | Key | JSON value | Default when absent | PWA source |
 | --- | --- | --- | --- |
 | `theme` | `"system"` \| `"light"` \| `"dark"` | `"system"` | `athkar-theme` / `ruqyah-theme` |
+| `colour_theme` | `"classic"` \| `"navy"` \| `"amoled"` | `"classic"` | `athkar-colour-theme` (the colours: «الكلاسيكي», «الأزرق» or «أسود»; `"amoled"` is black in the dark appearance and the classic colours in the light one) |
 | `text_size` | `"small"` \| `"medium"` \| `"large"` | `"medium"` | `athkar-reading-text-size` / `ruqyah-text-size` |
 | `line_spacing` | `"compact"` \| `"comfortable"` \| `"wide"` | `"comfortable"` | `athkar-line-spacing` / `ruqyah-line-spacing` |
 | `haptics` | boolean | `true` | `athkar-haptics` / `ruqyah-haptics` ≠ `"off"` |
