@@ -43,8 +43,13 @@ How a change reaches tests:
   - The Node checks run when one of their inputs, or a script they load, changes.
   - SHARED build and toolchain inputs, a file no rule knows and any selector error run every lane
     in full. Documentation (NO_TESTS) runs nothing, and nothing tests the UNTESTED files.
+  - PROJECT_FILES are compared with the base line by line. A version bump (CFBundleShortVersionString,
+    CFBundleVersion, MARKETING_VERSION, CURRENT_PROJECT_VERSION) compiles the app and runs nothing else.
+    A line naming another changed file registers it, and that file's own rules decide. Any other
+    line, or no version at the base, runs every lane as a shared input.
 """
 
+import difflib
 import json
 import os
 import re
@@ -77,9 +82,15 @@ UNTESTED = ["sw.js", "manifest.webmanifest", "privacy.html", "support.html", ".g
             "tools/content-reference-refresh.mjs", "tools/ios-linux-ipa.sh", "tools/ios-linux-ipa.py",
             "tools/app-icons.py"]
 # Every lane in full: package manifests and pins, the Xcode project and the runners that build every suite.
+# PROJECT_FILES among them are read line by line first.
 SHARED = ["ios/Package.swift", "ios/Package.resolved", "ios/AthkarCore/Package.swift",
           "ios/AthkarCore/Package.resolved", "ios/project.yml", "ios/Athkar.xcodeproj/**", "ios/Athkar/Info.plist",
           "tools/test-native-core.sh", "tools/test-native-models.sh", "tools/ios-linux-compile.sh"]
+# Read line by line: version bumps and registrations of other changed files don't reach every test
+# (project_change). Any other change to them is a shared build input, except to the widget's Info.plist,
+# which goes only into the widget.
+PROJECT_FILES = ["ios/project.yml", "ios/Athkar.xcodeproj/project.pbxproj", "ios/Athkar/Info.plist",
+                 "ios/AthkarWidget/Info.plist", "tools/test-native-core.sh"]
 # The selection and the driver: their own tests.
 SELECTOR = ["tools/affected-tests.py", "tools/affected-tests-test.py", "tools/test.sh"]
 # The Mac runners, the GitHub workflow and the retired script: every app-unit and UI test.
@@ -227,6 +238,14 @@ XCTEST_METHOD = re.compile(r"\bfunc\s+test\w*\s*\(")
 # An accessibility identifier's spelling: `deck.card.counter`, or the fixed start of "tab.\(id)".
 IDENTIFIER = re.compile(r"[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_-]+)+\Z")
 IDENTIFIER_START = re.compile(r"[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_-]+)*\.?\Z")
+# A version in a project file: `Key: "1.17"` in YAML, `KEY = 1.17;` in the Xcode project, or a plist's
+# `<key>Key</key>`, whose value is the `<string>` line after it.
+VERSION_KEYS = r"(?:CFBundleShortVersionString|CFBundleVersion|MARKETING_VERSION|CURRENT_PROJECT_VERSION)"
+VERSION_LINE = re.compile(rf"\s*(?:{VERSION_KEYS}\s*[:=]\s*(?:\"[\w.$()]*\"|'[\w.$()]*'|[\w.$()]*)\s*;?"
+                          rf"|<key>{VERSION_KEYS}</key>)\s*\Z")
+VERSION_KEY = re.compile(rf"\s*<key>{VERSION_KEYS}</key>\s*\Z")
+PLIST_VALUE = re.compile(r"\s*<string>[\w.$()]*</string>\s*\Z")
+PATH_TOKEN = re.compile(r"[\w.@+/-]+")
 
 
 class SelectorError(Exception):
@@ -679,6 +698,99 @@ class Index:
         return None
 
 
+def changed_hunks(old, new):
+    """difflib's changed blocks of lines: (removed indices in old, added indices in new). An insertion
+    or deletion slides down past lines equal to its first, so a repeated YAML item starts at its head."""
+    hunks = []
+    ops = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
+    for n, (tag, i1, i2, j1, j2) in enumerate(ops):
+        after = ops[n + 1] if n + 1 < len(ops) else ("end", i2, i2, j2, j2)
+        if tag == "insert":
+            while j2 < after[4] and new[j2] == new[j1]:
+                j1, j2 = j1 + 1, j2 + 1
+        elif tag == "delete":
+            while i2 < after[2] and old[i2] == old[i1]:
+                i1, i2 = i1 + 1, i2 + 1
+        if tag != "equal":
+            hunks.append((range(i1, i2), range(j1, j2)))
+    return hunks
+
+
+def project_change(path, old, new, changed):
+    """Whether a PROJECT_FILES change only bumps versions and registers other changed files:
+    (True, what it does) or (False, why every lane runs). Every changed line must be one of:
+      - a version line (not in a script);
+      - a line naming a changed file, by path or base name: `- path: ../audio/adhan-full.m4a`,
+        `/* adhan-full.m4a in Resources */`, a file staged in tools/test-native-core.sh;
+      - in YAML and the Xcode project, a line under one of those (`buildPhase: resources`, the
+        `isa = PBXFileReference;` of a multi-line object);
+      - a comment, or a line of punctuation alone.
+    A block whose removed and added lines spell the same words once the changed files' names are left
+    out (a list rewrapped to add one) counts too."""
+    if old is None or new is None:
+        return False, f"{path} is a shared build input with no version at the base to compare"
+    script, nested = path.endswith(".sh"), path.endswith((".yml", ".pbxproj"))
+    spelled = {}
+    for p in changed:
+        spelled[p] = spelled[p.rsplit("/", 1)[-1]] = p
+
+    def names(line):
+        found = set()
+        for token in PATH_TOKEN.findall(line):
+            token = re.sub(r"^(?:\.\.?/)+", "", token)
+            if token in spelled or token.rsplit("/", 1)[-1] in spelled:
+                found.add(spelled.get(token) or spelled[token.rsplit("/", 1)[-1]])
+        return found
+
+    def quiet(line):
+        return not re.search(r"\w", line) or (not path.endswith(".pbxproj") and line.lstrip().startswith("#"))
+
+    def version(lines, i):
+        if script:
+            return False
+        if VERSION_LINE.match(lines[i]):
+            return True
+        k = i - 1
+        while k >= 0 and not lines[k].strip():
+            k -= 1
+        return bool(PLIST_VALUE.match(lines[i]) and k >= 0 and VERSION_KEY.match(lines[k]))
+
+    def indent(line):
+        return len(line) - len(line.lstrip())
+
+    def under(lines, i, heads):
+        """Whether line i sits under a changed line naming a changed file, in YAML or the Xcode project."""
+        if not nested or ("isa = " in lines[i] and not re.search(r"isa = PBX(?:BuildFile|FileReference);", lines[i])):
+            return False
+        for k in range(i - 1, -1, -1):
+            if not quiet(lines[k]) and indent(lines[k]) < indent(lines[i]):
+                return k in heads
+        return False
+
+    a, b = old.split("\n"), new.split("\n")
+    hunks = changed_hunks(a, b)
+    if not hunks:
+        return False, f"{path} is a shared build input and no line of it differs from the base"
+    versions, registered = False, set()
+    for removed, added in hunks:
+        sides = [(b, [j for j in added if not quiet(b[j])]), (a, [i for i in removed if not quiet(a[i])])]
+        rest, words, here = [], [], set()
+        for lines, indices in sides:
+            kept = [i for i in indices if not version(lines, i)]
+            versions = versions or len(kept) < len(indices)
+            heads = {i for i in kept if names(lines[i])}
+            for i in heads:
+                here |= names(lines[i])
+            rest += [lines[i] for i in kept if i not in heads and not under(lines, i, heads)]
+            words.append([w for i in kept for w in PATH_TOKEN.findall(lines[i]) if not names(w)])
+        registered |= here
+        if rest and not (words[0] == words[1] and here):
+            return False, f"{path} is a shared build input: it changes `{rest[0].strip()}`"
+    what = " and ".join((["version"] if versions else [])
+                        + ([f"registers {', '.join(sorted(registered))}"] if registered else []))
+    return True, f"{path}: " + (what + " only" if what == "version" else what or "comments only")
+
+
 class Selection:
     """What each lane runs for a set of changes."""
 
@@ -688,14 +800,25 @@ class Selection:
         self.units = {lane: {} for lane in LANES}   # lane -> unit -> why
         self.full = {}                               # lane -> why the whole lane runs
         self.docs, self.untested, self.unmapped = [], [], []
+        self.project = []                            # what each PROJECT_FILES change does short of everything
         if everything:
             self._everything(everything)
             return
         seeds = {}  # Swift file -> (None, why)
         old = {}    # changed Swift path -> its version at the base
+        others = {p for _, p in changes if not matches(p, PROJECT_FILES + SHARED)}
         for status, path in changes:
-            hit = False
-            if matches(path, SHARED):
+            hit = small = False
+            if path in PROJECT_FILES:
+                small, why = project_change(path, old_text(path), None if status == "D" else index.read(path), others)
+                if small:
+                    self.project.append(why)
+                    self.units["ios-build"].setdefault("app", why)
+                    hit = True
+                elif matches(path, SHARED):
+                    self._everything(why)
+                    hit = True
+            elif matches(path, SHARED):
                 self._everything(f"{path} is a shared build input")
                 hit = True
             if matches(path, SELECTOR):
@@ -735,7 +858,7 @@ class Selection:
                 if not path.startswith(APP) and matches(path, patterns):
                     self._ui(cls, f"it checks {path}")
                     hit = True
-            if path.startswith(APP) and not path.endswith(".swift"):
+            if path.startswith(APP) and not path.endswith(".swift") and not small:
                 # A resource the app bundles: the UI tests that name it, else every UI test.
                 classes = [c for c, patterns in UI_BLACK_BOX.items() if matches(path, patterns)]
                 for cls in classes or ["*"]:
@@ -926,7 +1049,7 @@ def lane_values(sel, lane):
 
 def plan_report(sel, label):
     report = {"base": label, "changed": [f"{s} {p}" for s, p in sel.changes], "lanes": {},
-              "docs": sel.docs, "untested": sel.untested, "unmapped": sel.unmapped}
+              "docs": sel.docs, "untested": sel.untested, "unmapped": sel.unmapped, "project": sel.project}
     for lane in LANES:
         runs, what, values = lane_values(sel, lane)
         report["lanes"][lane] = {"runs": runs, "full": lane in sel.full, "what": what if runs else None,
@@ -983,6 +1106,8 @@ def cmd_plan(args):
         for line in entry["why"]:
             print(f"{'':<11}{line}")
     print("* listed, not run on Linux: the iOS IPA workflow (.github/workflows/ios-ipa.yml) runs both on a simulator")
+    for line in sel.project:
+        print(f"Project file, not a shared input: {line}")
     if sel.docs:
         print("Documentation only, no tests: " + ", ".join(sel.docs))
     if sel.untested:
@@ -998,6 +1123,8 @@ def cmd_select(args):
     runs, what, values = lane_values(sel, lane)
     full = lane in sel.full
     print(f"{lane}: {len(sel.changes)} changed since {label}", file=sys.stderr)
+    for line in sel.project:
+        print(f"{lane}: project file, not a shared input: {line}", file=sys.stderr)
     if not runs:
         print(f"{lane}: nothing to run", file=sys.stderr)
     elif full:
@@ -1016,7 +1143,8 @@ def cmd_select(args):
 def check_problems(index):
     problems = []
     files = index.files
-    lists = {"NO_TESTS": NO_TESTS, "UNTESTED": UNTESTED, "SHARED": SHARED, "SELECTOR": SELECTOR,
+    lists = {"NO_TESTS": NO_TESTS, "UNTESTED": UNTESTED, "SHARED": SHARED, "PROJECT_FILES": PROJECT_FILES,
+             "SELECTOR": SELECTOR,
              "MAC_RUNNER": MAC_RUNNER, "APP_RESOURCES": APP_RESOURCES, "GENERATED_FIXTURES": GENERATED_FIXTURES,
              "UI_ROOTS": UI_ROOTS,
              **{f"READS[{p}]": r for p, r in READS.items()}, **{f"NODE_CHECKS[{n}]": r for n, r in index.node_inputs.items()},
