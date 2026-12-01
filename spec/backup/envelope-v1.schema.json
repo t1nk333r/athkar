@@ -395,6 +395,9 @@
         },
         "longOrderPromptAnswered": {
           "type": "boolean"
+        },
+        "advanceUnfinished": {
+          "type": "boolean"
         }
       }
     }

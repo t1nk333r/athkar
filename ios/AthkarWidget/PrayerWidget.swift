@@ -86,7 +86,7 @@ struct PrayerWidgetView: View {
                 // The countdown's ring has a track of its own.
                 if family == .accessoryCircular && countdown == nil { AccessoryWidgetBackground() }
             }
-            // «اليوم», where the prayer is recorded (spec/routes.md).
+            // The المواقيت tab (spec/routes.md).
             .widgetURL(URL(string: "athkar://prayers"))
     }
 

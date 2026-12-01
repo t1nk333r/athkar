@@ -1,7 +1,7 @@
 import XCTest
 
 /// Slice 7 in الإعدادات and from outside the app: «تصدير نسخة احتياطية» reaches the share sheet, «حذف كل البيانات» asks
-/// twice and leaves «اليوم» empty, «الخصوصية» and «حول التطبيق» show their content, an `athkar://` URL opens its
+/// twice and leaves the day's adhkar empty, «الخصوصية» and «حول التطبيق» show their content, an `athkar://` URL opens its
 /// deck, and the first-launch import offer can be closed.
 final class MigrationPrivacyUITests: DeckTestCase {
     /// Scrolls the settings form until `element` can be tapped.
@@ -31,15 +31,12 @@ final class MigrationPrivacyUITests: DeckTestCase {
         XCTAssertFalse(element("export.error").exists)
     }
 
-    func testDeleteAllAsksTwiceThenLeavesTodayEmpty() {
+    func testDeleteAllAsksTwiceThenLeavesTheDayEmpty() {
         launch()
-        openMoreSection("today")
-        let fajr = app.buttons["tracker.row.fajr"]
-        XCTAssertTrue(fajr.waitForExistence(timeout: 3))
-        app.buttons["tracker.log.fajr"].tap()
-        XCTAssertTrue(wait { (fajr.value as? String) == "صلّيتُها" })
+        expectLabel(summary, "٠ من ٢٦ ذكرًا")
+        tapCard()
+        expectLabel(summary, "١ من ٢٦ ذكرًا")
 
-        openRootTab("الأذكار")
         openSettings()
         let delete = scrolledTo(app.buttons["settings.deleteAll"])
         // The first question can be cancelled, and nothing is deleted.
@@ -57,16 +54,11 @@ final class MigrationPrivacyUITests: DeckTestCase {
         second.buttons["حذف كل البيانات"].tap()
         XCTAssertTrue(wait(timeout: 6) { !self.app.navigationBars["الإعدادات"].exists }, "settings close")
 
-        openMoreSection("today")
-        XCTAssertTrue(fajr.waitForExistence(timeout: 3))
-        for prayer in ["fajr", "dhuhr", "asr", "maghrib", "isha"] {
-            XCTAssertEqual(app.buttons["tracker.row.\(prayer)"].value as? String, "لم تُسجَّل", prayer)
-        }
+        expectLabel(summary, "٠ من ٢٦ ذكرًا")
+        expectPosition(1, of: 26)
         // Nothing comes back after a relaunch.
         launch(reset: false, answer: "لا، أبقِ الترتيب")
-        openMoreSection("today")
-        XCTAssertTrue(fajr.waitForExistence(timeout: 3))
-        XCTAssertEqual(fajr.value as? String, "لم تُسجَّل")
+        expectLabel(summary, "٠ من ٢٦ ذكرًا")
     }
 
     func testPrivacyAndAboutShowTheirContent() {

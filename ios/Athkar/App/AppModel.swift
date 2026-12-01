@@ -19,7 +19,8 @@ final class AppModel {
     let tasbih: TasbihModel
     let prayer: PrayerTimesModel
     let reminders: ReminderModel
-    let tracker: PrayerTrackerModel
+    /// «التقويم».
+    let calendar: CalendarModel
     let ramadan: RamadanModel
     /// The bundled packs and their versions (`manifest.json`), for the diagnostics screen.
     let contentVersions: [(pack: String, version: String)]
@@ -130,14 +131,9 @@ final class AppModel {
         tasbih = try TasbihModel(database: database, today: today, report: report)
         let prayer = try PrayerTimesModel(database: database, widget: widget ?? KeychainPrayerWidget(), report: report)
         self.prayer = prayer
-        // The tracker's dates are the prayer times' dates; a new record captures the time and profile shown.
-        tracker = PrayerTrackerModel(
-            repository: database.prayerRecords, report: report,
-            clock: { (Self.now(), prayer.zone) },
-            metadata: { occurrence in
-                (prayer.schedule(on: occurrence.date)?.scheduledTime(of: occurrence.prayer),
-                 prayer.settings.profileVersion)
-            })
+        // The calendar's dates are the prayer times' dates.
+        calendar = CalendarModel(repository: database.prayerRecords, report: report,
+                                 clock: { (Self.now(), prayer.zone) })
         ramadan = try RamadanModel(repository: database.settings, report: report)
         reminders = try ReminderModel(repository: database.reminders, report: report,
                                       center: notifications ?? UserNotificationCenterAdapter(), clock: reminderClock,
@@ -155,6 +151,7 @@ final class AppModel {
         offersWebImport = !flags.bool(forKey: Self.importOfferClosedKey)
         otherLayout = flags.string(forKey: Self.otherLayoutKey).flatMap(OtherLayout.init(rawValue:)) ?? .list
         rootTab = flags.string(forKey: Self.rootTabKey).flatMap(RootTab.init(rawValue:)) ?? .adhkar
+        applyAdvanceUnfinished()
         reportFailure = { [weak self] error in
             self?.failure = "تعذّر حفظ التغيير على هذا الجهاز. (\(error.localizedDescription))"
         }
@@ -163,16 +160,12 @@ final class AppModel {
             ensureCurrentDay(now: now)
             let prayer = prayer
             let zone = prayer.zone
-            // Completion counts only for the planner's own date, in its zone at the pass's instant; the tracker's
-            // records for the horizon's dates.
+            // Completion counts only for the planner's own date, in its zone at the pass's instant.
             let today = SessionCalendar.localDate(of: now, in: zone)
             return ReminderModel.PlanInputs(
                 zone: zone,
                 schedule: { date in prayer.schedule(on: date) },
                 completeToday: adhkar.completedPeriods(on: today),
-                // From yesterday: the night that began at yesterday's Maghrib can still have its midnight ahead.
-                prayerStates: tracker.states(from: LocalDate.adding(-1, to: today) ?? today,
-                                             days: ReminderPlanner.horizonDays + 1),
                 ramadan: ramadan.reminders,
                 hijriOffset: prayer.settings.hijriOffset,
                 exits: prayer.exitReminders,
@@ -184,20 +177,6 @@ final class AppModel {
             if enabled { await reminders.requestPermission() }
             reminders.replan()
         }
-        // Record, undo, timing, the Friday choice, a cleared day, a past day: a recorded prayer loses its reminder.
-        tracker.didWrite = { [weak self] in self?.reminders.replan() }
-    }
-
-    /// «سجّل الصلاة» on a prayer reminder (NATIVE_APP_PLAN.md §7.5): the same idempotent «record» as «اليوم», for the
-    /// occurrence the reminder names (its own date, not today's), then a replan this waits for, so the pending and
-    /// delivered requests match the tracker before iOS suspends a background launch. Returns whether it recorded.
-    @discardableResult
-    func recordPrayer(_ payload: ReminderPayload, shownAt date: Date) async -> Bool {
-        guard let occurrence = payload.occurrence else { return false }
-        reminders.markShown(payload, localDate: SessionCalendar.localDate(of: date, in: prayer.zone))
-        let recorded = tracker.logFromReminder(occurrence)
-        await reminders.replanAndWait()
-        return recorded
     }
 
     /// A tapped reminder: an adhkar reminder opens its deck (its route), a prayer reminder the المواقيت tab, a Ramadan
@@ -215,14 +194,13 @@ final class AppModel {
     }
 
     /// The one router (spec/routes.md): a URL, a quick action or an adhkar reminder opens its place, a deck in the
-    /// الأذكار tab or «اليوم» in المزيد, over whatever sheet was showing.
+    /// الأذكار tab or أوقات الصلاة in its tab, over whatever sheet was showing.
     func open(_ route: AppRoute) {
         routesOpened += 1
         if let deck = route.deck {
             showDeck(deck)
         } else {
-            rootTab = .more
-            moreSection = .today
+            showPrayerTimes()
         }
     }
 
@@ -368,6 +346,21 @@ final class AppModel {
         adhkar.applyLongOrder(enabled, active: lastPeriod)
     }
 
+    /// The settings toggle «التنقل دون إكمال العدد». Every deck's forward lock follows the choice once it is saved.
+    func setAdvanceUnfinished(_ enabled: Bool) {
+        guard settings.setAdvanceUnfinished(enabled) else { return }
+        applyAdvanceUnfinished()
+    }
+
+    /// Hands the saved «التنقل دون إكمال العدد» to every deck.
+    private func applyAdvanceUnfinished() {
+        let enabled = settings.advanceUnfinished
+        for id in DeckID.allCases {
+            let model = deck(id)
+            model.advancesUnfinished = enabled
+        }
+    }
+
     /// The one-time question «تأجيل الأذكار الطويلة؟». The answer and the order are saved together, then applied; a
     /// failed save leaves the decks as they are and the question unanswered.
     func answerLongOrderPrompt(moveLongLast: Bool) {
@@ -398,10 +391,11 @@ final class AppModel {
     static let rootTabKey = "display.rootTab"
 
     /// Reads back everything from the tables, after an import or «حذف كل البيانات»: settings (the long-adhkar order
-    /// included), the sessions of the day on screen, the tracker, the location and prayer calculation, and the
+    /// included), the sessions of the day on screen, the calendar, the location and prayer calculation, and the
     /// reminder rules, which are then replanned.
     private func reloadAll() {
         settings.reload()
+        applyAdvanceUnfinished()
         adhkar.reload(longAdhkarLast: settings.longOrder == .last)
         ruqyah.reload()
         suwar.reload()
@@ -409,7 +403,7 @@ final class AppModel {
         salawat.reload()
         tasbih.reload()
         prayer.reload()
-        tracker.reload()
+        calendar.reload()
         ramadan.reload()
         reminders.reload()
         reminders.replan()
@@ -442,6 +436,7 @@ final class AppModel {
         moreSection = nil
         flags.removeObject(forKey: Self.rootTabKey)
         settings.reload()
+        applyAdvanceUnfinished()
         adhkar.reload(longAdhkarLast: settings.longOrder == .last)
         ruqyah.reload()
         suwar.reload()
@@ -449,7 +444,7 @@ final class AppModel {
         salawat.reload()
         tasbih.reload()
         prayer.reload()
-        tracker.reload()
+        calendar.reload()
         ramadan.reload()
         lastPeriod = .morning
         tab = .morning

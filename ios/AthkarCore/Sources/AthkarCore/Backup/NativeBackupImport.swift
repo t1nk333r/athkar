@@ -82,6 +82,7 @@ extension BackupImporter {
         try put(preferences.longOrder, .longOrder)
         try put(preferences.longOrderPromptAnswered, .longOrderPromptAnswered)
         try put(preferences.homePrayerRow, .homePrayerRow)
+        try put(preferences.advanceUnfinished, .advanceUnfinished)
         let prayer = backup.prayerSettings
         try put(prayer.calculationMethod, .calculationMethod)
         try put(prayer.asrSchool, .asrSchool)

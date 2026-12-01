@@ -18,6 +18,7 @@ final class SettingsPersistenceTests: XCTestCase {
         XCTAssertTrue(defaults.homePrayerRow)
         XCTAssertEqual(defaults.longOrder, .original)
         XCTAssertFalse(defaults.longOrderPromptAnswered)
+        XCTAssertFalse(defaults.advanceUnfinished)
         XCTAssertEqual(try settingsRows(database), [:])
 
         // Stored choices load as they are, and loading them writes nothing back.
@@ -71,6 +72,30 @@ final class SettingsPersistenceTests: XCTestCase {
     func testHomePrayerRowFailureRollsBackAndCanRetry() throws {
         try assertRollbackAndRetry(\.homePrayerRow, .homePrayerRow, stored: nil, change: false)
         try assertRollbackAndRetry(\.homePrayerRow, .homePrayerRow, stored: false, change: true)
+    }
+
+    /// «التنقل دون إكمال العدد»: saved as a native row and read back; a refused save keeps what was saved.
+    @MainActor
+    func testAdvanceUnfinishedSavesAndARefusedSaveChangesNothing() throws {
+        let database = try AppDatabase.inMemory()
+        let reports = Reports()
+        let settings = try SettingsModel(repository: database.settings, report: reports.record)
+        try rejectWrites(of: "advance_unfinished", in: database)
+        XCTAssertFalse(settings.setAdvanceUnfinished(true))
+        XCTAssertFalse(settings.advanceUnfinished)
+        XCTAssertNil(try settingsRows(database)["advance_unfinished"])
+        assertRejected(reports, count: 1, "refused")
+
+        try acceptWrites(of: "advance_unfinished", in: database)
+        XCTAssertTrue(settings.setAdvanceUnfinished(true))
+        XCTAssertTrue(settings.advanceUnfinished)
+        XCTAssertEqual(valueAndOrigin(try settingsRows(database)["advance_unfinished"]), ["true", "native"])
+        XCTAssertTrue(try SettingsModel(repository: database.settings, report: reports.record).advanceUnfinished)
+
+        try database.settings.set(false, for: .advanceUnfinished)
+        settings.reload()
+        XCTAssertFalse(settings.advanceUnfinished, "an import's value shows after a reload")
+        assertRejected(reports, count: 1, "accepted")
     }
 
     @MainActor

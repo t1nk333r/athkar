@@ -67,6 +67,7 @@ for the calculation profile (`CalculationSettings`, spec/prayer-times/README.md)
 | `long_order` | `"last"` \| `"original"` | `"original"` | `athkar-long-order-v1` |
 | `long_order_prompt_answered` | boolean | `false` | `athkar-long-order-prompt-v1` |
 | `home_prayer_row` | boolean | `true` | none (native only: the home header shows the prayer row, or the title when `false`) |
+| `advance_unfinished` | boolean | `false` | `athkar-advance-unfinished-v1 === "on"` («التنقل دون إكمال العدد»: «التالي» and a forward swipe leave an unfinished card in every deck, without counting it) |
 | `calculation_method` | `"mwl"` \| `"umm-al-qura"` \| `"egyptian"` \| `"karachi"` \| `"north-america"` (the PWA's five), or a native-only adhan-swift preset: `"dubai"` \| `"moonsighting-committee"` \| `"kuwait"` \| `"qatar"` \| `"singapore"` \| `"tehran"` \| `"turkey"` | `"mwl"` (the key's default and what a backup exports while unset; the app calculates an unset method as `"umm-al-qura"`, or `"mwl"` beyond 48° N/S: `CalculationMethod.unsetDefault`) | `athkar-reminders-v2.calculationMethod` |
 | `asr_school` | `"standard"` \| `"hanafi"` | `"standard"` | `athkar-reminders-v2.asrSchool` |
 | `high_latitude_rule` | `"twilight-angle"` \| `"middle-of-the-night"` \| `"seventh-of-the-night"` | `"twilight-angle"` | none (the PWA's fixed clamp is the twilight-angle rule) |

@@ -2660,6 +2660,20 @@
         </label>
       </section>
 
+      <section class="settings-section" aria-labelledby="advance-unfinished-settings-title">
+        <h3 id="advance-unfinished-settings-title">التنقل دون إكمال العدد</h3>
+        <label class="settings-toggle-control" for="advance-unfinished-toggle">
+          <span class="settings-toggle-copy">
+            <strong>التنقل دون إكمال العدد</strong>
+            <small id="advance-unfinished-note">يتيح «التالي» والسحب الانتقال إلى الذكر التالي ولو لم يكتمل عدد الذكر الحالي، دون أن يُحتسب مكتملًا.</small>
+          </span>
+          <span class="toggle-switch">
+            <input class="toggle-input" id="advance-unfinished-toggle" type="checkbox" switch role="switch" aria-describedby="advance-unfinished-note">
+            <span class="toggle-track" aria-hidden="true"></span>
+          </span>
+        </label>
+      </section>
+
       <section class="settings-section" aria-labelledby="reminder-settings-title">
         <h3 id="reminder-settings-title">التذكيرات المرتبطة بالصلاة</h3>
         <p class="settings-note">يُحسب تذكير الصباح بعد الفجر بساعة، وتذكير المساء بعد العصر بساعة.</p>
@@ -6685,6 +6699,8 @@
     const installOnboardingStorageKey = "athkar-install-onboarding-v1";
     const longOrderStorageKey = "athkar-long-order-v1";
     const longOrderPromptStorageKey = "athkar-long-order-prompt-v1";
+    // "on": «التالي» and the forward swipe leave a card whose count is not finished (it is not counted); else absent.
+    const advanceUnfinishedStorageKey = "athkar-advance-unfinished-v1";
     const longDhikrThreshold = 10;
     // Reset epochs (spec/transfer/transfer-v1.md) are kept for this many local days, today included.
     const resetEpochDays = 31;
@@ -6808,6 +6824,7 @@
     const longOrderDialog = document.getElementById("long-order-dialog");
     const longOrderKeep = document.getElementById("long-order-keep");
     const longOrderAccept = document.getElementById("long-order-accept");
+    const advanceUnfinishedToggle = document.getElementById("advance-unfinished-toggle");
     const motionIsReduced = matchMedia("(prefers-reduced-motion: reduce)");
     const colorScheme = matchMedia("(prefers-color-scheme: dark)");
     const standaloneDisplay = matchMedia("(display-mode: standalone)");
@@ -6888,6 +6905,9 @@
     let longAdhkarLast = false;
     try { longAdhkarLast = localStorage.getItem(longOrderStorageKey) === "last"; } catch (_) {}
     longOrderToggle.checked = longAdhkarLast;
+    let advanceUnfinished = false;
+    try { advanceUnfinished = localStorage.getItem(advanceUnfinishedStorageKey) === "on"; } catch (_) {}
+    advanceUnfinishedToggle.checked = advanceUnfinished;
     saveState();
     saveSuwarState();
     saveRuqyahState();
@@ -8149,6 +8169,8 @@
       syncHapticArm();
       // The tasbih has no deck; its own controls are drawn by renderTasbih.
       if (activePeriod === "tasbih") return;
+      // Each deck locks «التالي» (and the forward swipe, which follows it) until the card is complete, unless the
+      // «التنقل دون إكمال العدد» setting (advanceUnfinished) lifts the lock: moving on never counts the card.
       const items = activeItems();
       const index = activeIndex();
       const item = items[index];
@@ -8156,7 +8178,7 @@
         // As the adhkar lock: forward once the card is complete; uncounted cards always are.
         const position = `البطاقة ${formatNumber(index + 1)} من ${formatNumber(items.length)}`;
         previousCardButton.disabled = index <= 0;
-        nextCardButton.disabled = index >= items.length - 1 || !(item && readingItemIsComplete(activePeriod, item));
+        nextCardButton.disabled = index >= items.length - 1 || (!advanceUnfinished && !(item && readingItemIsComplete(activePeriod, item)));
         cardPosition.textContent = `${formatNumber(index + 1)} من ${formatNumber(items.length)}`;
         cardPosition.setAttribute("aria-label", position);
         list.setAttribute("aria-label", `بطاقات ${sectionNames[activePeriod]}، ${position}`);
@@ -8165,7 +8187,7 @@
       if (activePeriod === "suwar") {
         const read = Boolean(item && suwarState.read[activeSura().id][item.id]);
         previousCardButton.disabled = index <= 0;
-        nextCardButton.disabled = index >= items.length - 1 || !read;
+        nextCardButton.disabled = index >= items.length - 1 || (!advanceUnfinished && !read);
         cardPosition.textContent = `${formatNumber(index + 1)} من ${formatNumber(items.length)}`;
         cardPosition.setAttribute("aria-label", `الصفحة ${formatNumber(index + 1)} من ${formatNumber(items.length)}`);
         list.setAttribute("aria-label", `صفحات ${activeSura().surah}، الصفحة ${formatNumber(index + 1)} من ${formatNumber(items.length)}`);
@@ -8174,7 +8196,7 @@
       if (activePeriod === "ruqyah") {
         // The lock holds within the shown sura; the chips switch suras at any time.
         previousCardButton.disabled = index <= 0;
-        nextCardButton.disabled = index >= items.length - 1 || !(item && ruqyahSegmentIsComplete(item));
+        nextCardButton.disabled = index >= items.length - 1 || (!advanceUnfinished && !(item && ruqyahSegmentIsComplete(item)));
         cardPosition.textContent = `${formatNumber(index + 1)} من ${formatNumber(items.length)}`;
         cardPosition.setAttribute("aria-label", `المقطع ${formatNumber(index + 1)} من ${formatNumber(items.length)}`);
         list.setAttribute("aria-label", `مقاطع ${activeRuqyahSura().surah}، المقطع ${formatNumber(index + 1)} من ${formatNumber(items.length)}`);
@@ -8183,7 +8205,7 @@
       const completed = item?.review || countFor(item) >= targetFor(item);
 
       previousCardButton.disabled = index <= 0;
-      nextCardButton.disabled = index >= items.length - 1 || (!completed && !periodIsManuallyComplete(activePeriod));
+      nextCardButton.disabled = index >= items.length - 1 || (!advanceUnfinished && !completed && !periodIsManuallyComplete(activePeriod));
       cardPosition.textContent = `${formatNumber(index + 1)} من ${formatNumber(items.length)}`;
       cardPosition.setAttribute("aria-label", `الذكر ${formatNumber(index + 1)} من ${formatNumber(items.length)}`);
       list.setAttribute("aria-label", `بطاقات ${sectionNames[activePeriod]}، الذكر ${formatNumber(index + 1)} من ${formatNumber(items.length)}`);
@@ -10526,6 +10548,19 @@
       renderCards();
     }
 
+    // The «التنقل دون إكمال العدد» setting: stored as "on", removed when off. Only the deck's forward lock changes.
+    function applyAdvanceUnfinished(enabled) {
+      advanceUnfinished = enabled;
+      try {
+        if (!journalHolds(advanceUnfinishedStorageKey)) {
+          if (enabled) localStorage.setItem(advanceUnfinishedStorageKey, "on");
+          else localStorage.removeItem(advanceUnfinishedStorageKey);
+        }
+      } catch (_) {}
+      advanceUnfinishedToggle.checked = enabled;
+      updateDeckNavigation();
+    }
+
     function hasAnsweredLongOrderPrompt() {
       try { return localStorage.getItem(longOrderPromptStorageKey) === "answered"; }
       catch (_) { return true; }
@@ -10953,7 +10988,9 @@
           lineSpacing: root.dataset.lineSpacing,
           haptics: hapticsEnabled,
           longOrder: longAdhkarLast ? "last" : "original",
-          longOrderPromptAnswered: hasAnsweredLongOrderPrompt()
+          longOrderPromptAnswered: hasAnsweredLongOrderPrompt(),
+          // Only when on, so an envelope with the setting off is the one older readers know.
+          ...(advanceUnfinished ? { advanceUnfinished: true } : {})
         }
       };
     }
@@ -11000,7 +11037,7 @@
     const transferStoreKeys = Object.freeze([storageKey, legacyStorageKey, suwarStorageKey, tasbihStorageKey]);
     const transferSettingKeys = Object.freeze([
       "athkar-theme", textSizeStorageKey, "athkar-text-size", lineSpacingStorageKey, hapticsStorageKey, longOrderStorageKey,
-      longOrderPromptStorageKey, remindersStorageKey, legacyRemindersStorageKey
+      longOrderPromptStorageKey, advanceUnfinishedStorageKey, remindersStorageKey, legacyRemindersStorageKey
     ]);
     // An instant may be at most this far past the receiver's clock (clock skew between devices); exportedAt no earlier.
     const transferClockSkewMs = 86400000;
@@ -11390,10 +11427,13 @@
           typeof location.longitude === "number" && location.longitude >= -180 && location.longitude <= 180, "envelope/reminders/location");
         transferInstant(location.updatedAt, "envelope/reminders/location/updatedAt", true);
       }
-      const preferences = transferFields(envelope.preferences, "envelope/preferences", ["theme", "textSize", "lineSpacing", "haptics", "longOrder", "longOrderPromptAnswered"]);
+      // A backup file (allowLocation) may also carry advanceUnfinished (spec/backup/envelope-v1.md); a code never does.
+      const withAdvance = allowLocation && transferIsObject(envelope.preferences) && Object.hasOwn(envelope.preferences, "advanceUnfinished");
+      const preferences = transferFields(envelope.preferences, "envelope/preferences", ["theme", "textSize", "lineSpacing", "haptics", "longOrder", "longOrderPromptAnswered", ...(withAdvance ? ["advanceUnfinished"] : [])]);
       transferCheck(["system", "light", "dark"].includes(preferences.theme) && ["small", "medium", "large"].includes(preferences.textSize) &&
         ["compact", "comfortable", "wide"].includes(preferences.lineSpacing) && typeof preferences.haptics === "boolean" &&
         ["last", "original"].includes(preferences.longOrder) && typeof preferences.longOrderPromptAnswered === "boolean", "envelope/preferences");
+      if (withAdvance) transferCheck(typeof preferences.advanceUnfinished === "boolean", "envelope/preferences/advanceUnfinished");
       return envelope;
     }
 
@@ -11533,11 +11573,15 @@
       }
       const counts = tasbihDays[date] ?? {};
       const tasbihHistory = Object.fromEntries(Object.entries(tasbihDays).filter(([day]) => day < date));
+      // A transfer code's envelope keeps the six preferences validateTransferEnvelope requires of a code; the
+      // optional advanceUnfinished of a backup file stays out of it (spec/transfer/transfer-v1.md is unchanged).
+      const { advanceUnfinished: _advanceUnfinished, ...preferences } = envelope.preferences;
       return {
         transfer: transferVersion,
         app: transferApp,
         envelope: {
           ...envelope,
+          preferences,
           adhkar: {
             ...envelope.adhkar,
             today: {
@@ -11911,6 +11955,7 @@
       if (absent(hapticsStorageKey) && !preferences.haptics) settings[hapticsStorageKey] = "off";
       if (absent(longOrderStorageKey) && preferences.longOrder === "last") settings[longOrderStorageKey] = "last";
       if (absent(longOrderPromptStorageKey) && preferences.longOrderPromptAnswered) settings[longOrderPromptStorageKey] = "answered";
+      if (absent(advanceUnfinishedStorageKey) && preferences.advanceUnfinished === true) settings[advanceUnfinishedStorageKey] = "on";
       const defaults = emptyReminderPreferences();
       if (absent(remindersStorageKey, legacyRemindersStorageKey) &&
         (reminders.calculationMethod !== defaults.calculationMethod || reminders.asrSchool !== defaults.asrSchool)) {
@@ -12217,6 +12262,10 @@
           longOrderToggle.checked = longAdhkarLast;
           invalidateDecks();
           renderCards();
+        } else if (key === advanceUnfinishedStorageKey) {
+          advanceUnfinished = value === "on";
+          advanceUnfinishedToggle.checked = advanceUnfinished;
+          updateDeckNavigation();
         } else if (key === remindersStorageKey) {
           reminderPreferences = loadReminderPreferences();
           updateReminderControls();
@@ -12343,7 +12392,8 @@
     const transferPeriodNames = { morning: "الصباح", evening: "المساء" };
     const transferSettingNames = {
       "athkar-theme": "المظهر", [textSizeStorageKey]: "حجم نص الأذكار", [lineSpacingStorageKey]: "تباعد السطور",
-      [hapticsStorageKey]: "الاهتزاز", [longOrderStorageKey]: "ترتيب الأذكار الطويلة", [remindersStorageKey]: "طريقة حساب المواقيت"
+      [hapticsStorageKey]: "الاهتزاز", [longOrderStorageKey]: "ترتيب الأذكار الطويلة",
+      [advanceUnfinishedStorageKey]: "التنقل دون إكمال العدد", [remindersStorageKey]: "طريقة حساب المواقيت"
     };
     const transferQrFrameMs = 250;
     const arabicPluralRules = new Intl.PluralRules("ar");
@@ -13625,6 +13675,13 @@
       liveRegion.textContent = longAdhkarLast
         ? "ستُقرأ الأذكار الطويلة قبل الذكر الأخير"
         : "عاد ترتيب الأذكار كما هو";
+    });
+
+    advanceUnfinishedToggle.addEventListener("change", () => {
+      applyAdvanceUnfinished(advanceUnfinishedToggle.checked);
+      liveRegion.textContent = advanceUnfinished
+        ? "صار «التالي» متاحًا قبل إكمال العدد"
+        : "لا يُتاح «التالي» إلا بعد إكمال العدد";
     });
 
     longOrderKeep.addEventListener("click", () => {

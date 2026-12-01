@@ -224,7 +224,9 @@ remaining key. `selected` and `target` stay the receiver's.
 **Settings.** A setting is written only where the receiver has no stored value and the incoming value differs
 from the default the receiver already shows: `athkar-theme`, `athkar-reading-text-size` (also absent from the legacy
 `athkar-text-size`), `athkar-line-spacing`, `athkar-haptics`, `athkar-long-order-v1`, `athkar-long-order-prompt-v1`,
-and `calculationMethod`/`asrSchool` when `athkar-reminders-v2` and `athkar-reminders-v1` are absent. Reminder
+and `calculationMethod`/`asrSchool` when `athkar-reminders-v2` and `athkar-reminders-v1` are absent. A backup file
+(format 1) can also carry `athkar-advance-unfinished-v1` (`preferences.advanceUnfinished`); a transfer code never
+does. Reminder
 switches, `lastShown` and location never transfer, because notification permission is per app. The PWA writes
 `athkar-reading-text-size` on every launch, so in practice text size never transfers.
 

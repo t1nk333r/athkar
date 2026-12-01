@@ -59,6 +59,7 @@ made before its export moved into the transfer code. The native app's own export
 | `preferences.haptics` | boolean | `athkar-haptics` / `ruqyah-haptics` ≠ `"off"` |
 | `preferences.longOrder` | `last` \| `original` | athkar only: `athkar-long-order-v1` (absent key = `original`) |
 | `preferences.longOrderPromptAnswered` | boolean | athkar only: `athkar-long-order-prompt-v1 === "answered"` |
+| `preferences.advanceUnfinished` | `true` | athkar only, optional: `athkar-advance-unfinished-v1 === "on"`, written only when on (absent when off, so such a file is the one older readers know). An importer accepts a boolean and applies `true` only where the local key is absent, as it does `longOrder`. A transfer code's envelope never carries it |
 
 Not exported: `athkar-install-onboarding-v1`.
 

@@ -1,8 +1,7 @@
 import XCTest
 
 /// «التشخيص» in الإعدادات (NATIVE_APP_PLAN.md §7.5, §8.4): the planned and pending counts iOS holds, the horizon and
-/// budget, the permission and versions, and nothing of the user's worship. Recording a day's prayers on «اليوم» drops
-/// their reminders at once.
+/// budget, the permission and versions, and nothing of the user's worship.
 final class DiagnosticsUITests: DeckTestCase {
     private static let prayers = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
 
@@ -58,7 +57,7 @@ final class DiagnosticsUITests: DeckTestCase {
 
     /// No diagnostics row names a prayer state, adhkar progress or completion. Each row is one accessibility element
     /// whose label and value are all it shows (the headers and footers are fixed text). App-wide static texts would
-    /// also read «اليوم», which stays in the accessibility tree under the settings sheet.
+    /// also read the screens under the settings sheet, which stay in the accessibility tree.
     private func expectNoWorshipData() {
         let rows = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'diagnostics.'")).allElementsBoundByIndex
@@ -69,9 +68,9 @@ final class DiagnosticsUITests: DeckTestCase {
         }
     }
 
-    /// Every prayer's reminder on: the screen shows what is planned and held. Once today's five are recorded, the
-    /// six following days' 30 reminders are all that is planned and all that iOS holds, whatever the time of day.
-    func testDiagnosticsShowCountsAndRecordedPrayersLoseTheirReminders() {
+    /// Every prayer's reminder on: the screen shows what is planned and held, at least the six following days' 30
+    /// reminders whatever the time of day, and nothing of the user's worship.
+    func testDiagnosticsShowCounts() {
         launch()
         enterRiyadh()
         app.buttons["prayer.reminders"].tap()
@@ -102,20 +101,6 @@ final class DiagnosticsUITests: DeckTestCase {
         expectNoWorshipData()
         // The app section is last, below the fold: the Form builds its rows only once they scroll into view.
         XCTAssertTrue(reveal(row("appVersion")).exists, "diagnostics.appVersion")
-        expectNoWorshipData()
-        closeDiagnostics()
-
-        openMoreSection("today")
-        for prayer in Self.prayers {
-            let log = app.buttons["tracker.log.\(prayer)"]
-            XCTAssertTrue(log.waitForExistence(timeout: 3), prayer)
-            log.tap()
-            XCTAssertTrue(wait { (self.app.buttons["tracker.row.\(prayer)"].value as? String) == "صلّيتُها" }, prayer)
-        }
-
-        openDiagnostics()
-        XCTAssertTrue(wait(timeout: 6) { self.count("planned") == 30 }, "planned \(value("planned"))")
-        XCTAssertTrue(wait(timeout: 6) { self.count("pending") == 30 }, "pending \(value("pending"))")
         expectNoWorshipData()
         closeDiagnostics()
     }

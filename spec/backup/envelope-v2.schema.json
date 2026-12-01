@@ -81,6 +81,9 @@
         },
         "homePrayerRow": {
           "type": "boolean"
+        },
+        "advanceUnfinished": {
+          "type": "boolean"
         }
       }
     },

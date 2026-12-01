@@ -12,13 +12,10 @@ struct AthkarApp: App {
         _launch = State(initialValue: launch)
         if case let .success(app) = launch {
             app.reminders.refreshScheduler = AppRefreshScheduler()
-            // A background launch for «سجّل الصلاة» has no scene, so the action is attached here, with the app.
-            ReminderNotificationDelegate.shared.attachActions { payload, date in
-                await app.recordPrayer(payload, shownAt: date)
-            }
         }
         let center = UNUserNotificationCenter.current()
-        center.setNotificationCategories(ReminderModel.categories)
+        // No actions: the prayer category that carried «سجّل الصلاة» is cleared from earlier versions.
+        center.setNotificationCategories([])
         // Before launch finishes, so the tap that opens the app is delivered (NATIVE_APP_PLAN.md §7.5).
         center.delegate = ReminderNotificationDelegate.shared
     }

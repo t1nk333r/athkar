@@ -120,8 +120,8 @@ targets:
             UIApplicationShortcutItemTitle: رقية القرين
             UIApplicationShortcutItemIconSymbolName: book
           - UIApplicationShortcutItemType: athkar.route.prayers
-            UIApplicationShortcutItemTitle: سجّل الصلاة
-            UIApplicationShortcutItemIconSymbolName: checkmark.circle
+            UIApplicationShortcutItemTitle: أوقات الصلاة
+            UIApplicationShortcutItemIconSymbolName: clock
         # The opportunistic reminder refresh (NATIVE_APP_PLAN.md §7.5): iOS decides whether and when it runs.
         BGTaskSchedulerPermittedIdentifiers: [$(ATHKAR_BUNDLE_ID).reminders.refresh]
         UIBackgroundModes: [fetch]

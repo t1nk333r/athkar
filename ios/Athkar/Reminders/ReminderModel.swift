@@ -6,8 +6,7 @@ import Observation
 /// `ReminderPlanner`. The whole plan is rebuilt on every trigger (foreground, clock or zone change, a rule, the
 /// location or the calculation settings, a period completed or reopened, an import); requests keep stable IDs, so
 /// rebuilding replaces them instead of adding duplicates. Permission is asked only when a reminder is turned on.
-/// A prayer the tracker records gets no notification, so every tracker write replans too. An opportunistic background
-/// refresh replans while the app is not opened (`runBackgroundRefresh()`).
+/// An opportunistic background refresh replans while the app is not opened (`runBackgroundRefresh()`).
 /// iOS's notification centre is reached through `ReminderNotificationCenter` (`ReminderNotifications.swift`), its
 /// background scheduler through `ReminderRefreshScheduler` (`BackgroundRefresh.swift`).
 @MainActor
@@ -45,8 +44,6 @@ final class ReminderModel {
         let zone: TimeZone
         let schedule: (String) -> PrayerSchedule?
         let completeToday: Set<Period>
-        /// The tracker's recorded occurrences over the horizon (`ReminderPlanner.prayerStates`).
-        var prayerStates: [PrayerOccurrence: PrayerRecordState] = [:]
         /// The Ramadan reminders turned on, and the days the shown Hijri date is moved by, which decides their days.
         var ramadan = RamadanReminders()
         var hijriOffset = 0
@@ -207,7 +204,7 @@ final class ReminderModel {
             let firedToday = Set(rules.keys.filter { (try? repository.lastShown(ruleId: $0)) == today })
             result = ReminderPlanner.makePlan(now: now, zone: zone, rules: Array(rules.values),
                                               schedule: inputs.schedule, completeToday: inputs.completeToday,
-                                              firedToday: firedToday, prayerStates: inputs.prayerStates,
+                                              firedToday: firedToday,
                                               ramadan: inputs.ramadan, hijriOffset: inputs.hijriOffset,
                                               exits: inputs.exits, asrSchool: inputs.asrSchool)
         }
@@ -217,20 +214,8 @@ final class ReminderModel {
         let pending = await center.pendingRequests().map(\.id).filter(Self.isOwned)
         guard isCurrent() else { return }
         center.removePendingRequests(withIdentifiers: pending.filter { !wanted.contains($0) })
-        // Today's delivered adhkar reminder goes once its period is complete (`periodIsComplete`), and a prayer's once
-        // the tracker records it; so does the exit reminder of a recorded Asr or Isha, last night's Isha included.
-        let recorded = (inputs?.prayerStates ?? [:]).filter { $0.value != .unrecorded }.map(\.key)
-        let yesterday = LocalDate.adding(-1, to: today)
-        let exits = recorded.compactMap { occurrence -> String? in
-            guard occurrence.date == today || occurrence.date == yesterday else { return nil }
-            let kind = ExitReminders.Kind.allCases.first {
-                $0.prayer == occurrence.prayer && inputs?.exits[$0] != nil
-            }
-            return kind.map { "exit.\($0.rawValue).\(occurrence.date)" }
-        }
-        let settled = ((inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }
-            + recorded.filter { $0.date == today }.map { "prayer.\($0.prayer.rawValue).\(today)" }
-            + exits).sorted()
+        // Today's delivered adhkar reminder goes once its period is complete (`periodIsComplete`).
+        let settled = (inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }.sorted()
         if !settled.isEmpty {
             center.removeDeliveredNotifications(withIdentifiers: settled)
         }
@@ -509,16 +494,6 @@ struct ReminderPayload: Sendable, Equatable {
 
     /// A reminder before the yellowing or midnight, which opens أوقات الصلاة.
     var isExit: Bool { requestId?.hasPrefix("exit.") ?? false }
-
-    /// The occurrence a prayer reminder belongs to, from its ID `prayer.<key>.<local_date>`: the notification's own
-    /// date, whatever the date is when it is acted on.
-    var occurrence: PrayerOccurrence? {
-        guard let requestId else { return nil }
-        let parts = requestId.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 3, parts[0] == "prayer", let prayer = ObligatoryPrayer(rawValue: parts[1]),
-              LocalDate.epochDay(parts[2]) != nil else { return nil }
-        return PrayerOccurrence(date: parts[2], prayer: prayer)
-    }
 }
 
 extension ReminderRule.PrayerKey {

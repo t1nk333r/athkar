@@ -378,63 +378,36 @@ final class ReminderReplanTests: XCTestCase {
         XCTAssertGreaterThan(world.now, start, "the clock moved on once the pass read it")
     }
 
-    // MARK: Tracker
+    // MARK: Prayer records
 
-    /// A prayer the tracker records today loses its pending request and its delivered banner on the next pass; the
-    /// following days keep theirs. Undone back to unrecorded, it is planned again.
+    /// A prayer recorded by an earlier version stays in the database and changes nothing: every Isha keeps its
+    /// reminder, and no delivered banner is taken down for it.
     @MainActor
-    func testARecordedPrayerLosesItsRequestAndBannerUntilItIsUnrecorded() async throws {
+    func testARecordedPrayerKeepsItsReminder() async throws {
         let harness = try Harness([ishaRule])
-        let everyIsha = (0...6).map { "prayer.isha.\(day($0))" }
+        let context = PrayerCommandContext(now: harness.world.now, zone: harness.world.zone, scheduledAt: nil,
+                                           profileVersion: "-")
+        _ = try harness.database.prayerRecords.apply(.record(noon: nil),
+                                                     to: PrayerOccurrence(date: day(0), prayer: .isha),
+                                                     context: context)
         harness.model.replan()
         await harness.settle()
-        XCTAssertEqual(harness.ids, everyIsha)
-
-        let isha = PrayerOccurrence(date: day(0), prayer: .isha)
-        harness.world.prayerStates = [isha: .prayed]
-        let start = harness.center.events.count
-        harness.model.replan()
-        await harness.settle()
-        XCTAssertEqual(harness.ids, Array(everyIsha.dropFirst()))
-        let pass = Array(harness.center.events[start...])
-        XCTAssertTrue(pass.contains(.removePending(["prayer.isha.\(day(0))"])), "\(pass)")
-        XCTAssertTrue(pass.contains(.removeDelivered(["prayer.isha.\(day(0))"])), "\(pass)")
-        XCTAssertEqual(harness.model.diagnostics.planned, 6)
-
-        harness.world.prayerStates = [isha: .notApplicable, PrayerOccurrence(date: day(2), prayer: .isha): .unrecorded]
-        harness.model.replan()
-        await harness.settle()
-        XCTAssertFalse(harness.ids.contains("prayer.isha.\(day(0))"))
-        XCTAssertTrue(harness.ids.contains("prayer.isha.\(day(2))"))
-
-        harness.world.prayerStates = [isha: .unrecorded]
-        harness.model.replan()
-        await harness.settle()
-        XCTAssertEqual(Set(harness.ids), Set(everyIsha))
+        XCTAssertEqual(harness.ids, (0...6).map { "prayer.isha.\(day($0))" })
+        XCTAssertFalse(harness.center.events.contains { if case .removeDelivered = $0 { true } else { false } })
         XCTAssertTrue(harness.world.reports.isEmpty)
     }
 
     /// The midnight reminder (`ExitReminders`, 23:00 here, so 22:30 with 30 minutes) is owned and planned like the
-    /// others: a recorded Isha loses it, pending and delivered, and its tap opens أوقات الصلاة.
+    /// others, and its tap opens أوقات الصلاة.
     @MainActor
-    func testTheMidnightReminderFollowsTheTrackerAndOpensPrayerTimes() async throws {
+    func testTheMidnightReminderIsPlannedAndOpensPrayerTimes() async throws {
         let harness = try Harness()
         harness.world.exits = ExitReminders(midnight: 30)
         harness.model.replan()
         await harness.settle()
         XCTAssertEqual(harness.ids, (0...6).map { "exit.midnight.\(day($0))" })
         XCTAssertEqual(harness.model.nextPending?.fireAt, local(day: 0, hour: 22.5))
-
-        harness.world.prayerStates = [PrayerOccurrence(date: day(0), prayer: .isha): .prayed]
-        let start = harness.center.events.count
-        harness.model.replan()
-        await harness.settle()
-        XCTAssertEqual(harness.ids, (1...6).map { "exit.midnight.\(day($0))" })
-        let pass = Array(harness.center.events[start...])
-        XCTAssertTrue(pass.contains(.removeDelivered(["exit.midnight.\(day(0))", "prayer.isha.\(day(0))"])), "\(pass)")
-
         XCTAssertTrue(ReminderPayload(ruleId: "exit_midnight", requestId: "exit.midnight.\(day(1))").isExit)
-        XCTAssertNil(ReminderPayload(ruleId: "exit_midnight", requestId: "exit.midnight.\(day(1))").occurrence)
         XCTAssertTrue(harness.world.reports.isEmpty)
     }
 
@@ -563,17 +536,6 @@ final class ReminderReplanTests: XCTestCase {
         XCTAssertEqual(ReminderModel.nextRefresh(after: Date(timeIntervalSince1970: 1_773_028_799), zone: newYork),
                        Date(timeIntervalSince1970: 1_773_029_100))
     }
-
-    /// «سجّل الصلاة» acts on the occurrence its reminder names: `prayer.<key>.<date>`, the reminder's own date.
-    func testAPrayerReminderNamesItsOccurrence() {
-        func occurrence(_ id: String?) -> PrayerOccurrence? { ReminderPayload(ruleId: nil, requestId: id).occurrence }
-        XCTAssertEqual(occurrence("prayer.isha.2026-10-29"), PrayerOccurrence(date: "2026-10-29", prayer: .isha))
-        XCTAssertEqual(occurrence("prayer.fajr.2028-02-29"), PrayerOccurrence(date: "2028-02-29", prayer: .fajr))
-        for id in [nil, "adhkar.morning.2026-10-29", "prayer.sunrise.2026-10-29", "prayer.isha.2026-02-30",
-                   "prayer.isha", "prayer.isha.2026-10-29.x", "personal.x.2026-10-29"] {
-            XCTAssertNil(occurrence(id), id ?? "nil")
-        }
-    }
 }
 
 private struct InjectedFailure: Error {}
@@ -625,8 +587,6 @@ private final class World {
     /// How far the clock moves on each time the model reads it.
     var tick: TimeInterval = 0
     var completeToday: Set<Period> = []
-    /// The tracker's recorded occurrences.
-    var prayerStates: [PrayerOccurrence: PrayerRecordState] = [:]
     var exits = ExitReminders()
     /// Moves every prayer time, as a location change does.
     var shift: TimeInterval = 0
@@ -636,7 +596,7 @@ private final class World {
         let zone = self.zone
         let shift = self.shift
         return ReminderModel.PlanInputs(zone: zone, schedule: { schedule($0, zone: zone, shift: shift) },
-                                        completeToday: completeToday, prayerStates: prayerStates, exits: exits)
+                                        completeToday: completeToday, exits: exits)
     }
 
     /// The model's clock: `now`, which then moves on by `tick`.

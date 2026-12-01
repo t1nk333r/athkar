@@ -14,6 +14,9 @@ final class SettingsModel {
     var homePrayerRow: Bool { didSet { write(homePrayerRow, .homePrayerRow) { self.homePrayerRow = oldValue } } }
     private(set) var longOrder: LongOrder
     private(set) var longOrderPromptAnswered: Bool
+    /// «التنقل دون إكمال العدد»: the decks' forward lock lifted. Set through ``AppModel/setAdvanceUnfinished(_:)``,
+    /// which hands it to the decks.
+    private(set) var advanceUnfinished: Bool
 
     @ObservationIgnored private let repository: SettingsRepository
     @ObservationIgnored private let report: (any Error) -> Void
@@ -30,6 +33,7 @@ final class SettingsModel {
         homePrayerRow = try repository.value(for: .homePrayerRow)
         longOrder = try repository.value(for: .longOrder)
         longOrderPromptAnswered = try repository.value(for: .longOrderPromptAnswered)
+        advanceUnfinished = try repository.value(for: .advanceUnfinished)
     }
 
     /// After a transfer import (``TransferImportModel``): the stored values are read again and shown, without writing
@@ -43,6 +47,7 @@ final class SettingsModel {
             let homePrayerRow: Bool = try repository.value(for: .homePrayerRow)
             let longOrder: LongOrder = try repository.value(for: .longOrder)
             let answered: Bool = try repository.value(for: .longOrderPromptAnswered)
+            let advanceUnfinished: Bool = try repository.value(for: .advanceUnfinished)
             restoreWithoutWriting {
                 self.theme = theme
                 self.textSize = textSize
@@ -52,6 +57,7 @@ final class SettingsModel {
             }
             self.longOrder = longOrder
             longOrderPromptAnswered = answered
+            self.advanceUnfinished = advanceUnfinished
         } catch {
             report(error)
         }
@@ -68,6 +74,20 @@ final class SettingsModel {
             return false
         }
         longOrder = value
+        return true
+    }
+
+    /// Saves «التنقل دون إكمال العدد», then shows it. `false` when the save failed: the error is reported and nothing
+    /// changes.
+    @discardableResult
+    func setAdvanceUnfinished(_ enabled: Bool) -> Bool {
+        do {
+            try repository.set(enabled, for: .advanceUnfinished)
+        } catch {
+            report(error)
+            return false
+        }
+        advanceUnfinished = enabled
         return true
     }
 

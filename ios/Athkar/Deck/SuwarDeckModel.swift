@@ -14,6 +14,8 @@ final class SuwarDeckModel: DeckModel {
     private(set) var cards: [DeckCard] = []
     /// The shown page's position in the selected sura.
     private(set) var currentIndex = 0
+    /// «التنقل دون إكمال العدد» (``DeckModel/advancesUnfinished``).
+    var advancesUnfinished = false
     /// The local date the deck shows.
     private(set) var date: String
     /// Today's `suwar_page_reads` page IDs.
@@ -170,7 +172,7 @@ final class SuwarDeckModel: DeckModel {
     /// `updateDeckNavigation`: «التالي» and a forward swipe wait until the shown page is read.
     func canMoveForward(from index: Int) -> Bool {
         guard index < cards.count - 1, let page = selectedSura.pages[safe: index] else { return false }
-        return readPages.contains(page.id)
+        return advancesUnfinished || readPages.contains(page.id)
     }
 
     /// `markPageRead`: plays the haptic, records the page, and when it completes the sura records that (once) and

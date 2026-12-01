@@ -92,6 +92,7 @@ struct CityListView: View {
                 Text("اترك الاسم فارغًا ليظهر اسم أقرب مدينة.")
             }
         }
+        .tint(palette.accentStrong)
         .task { await directory.load() }
     }
 

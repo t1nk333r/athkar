@@ -57,6 +57,36 @@ final class DeckUITests: DeckTestCase {
         expectPosition(2, of: 26)
     }
 
+    /// «التنقل دون إكمال العدد» on: a forward swipe and «التالي» leave a card whose count is not finished, and nothing
+    /// is counted; off again, the lock is back.
+    func testAdvanceUnfinishedSwipesPastAnUnfinishedCard() {
+        launch()
+        expectPosition(1, of: 26)
+        XCTAssertFalse(nextButton.isEnabled)
+        openSettings()
+        toggle("settings.advanceUnfinished", to: true)
+        closeSettings()
+
+        XCTAssertTrue(nextButton.isEnabled, "next no longer waits for the card")
+        swipe("morning-01", .right)
+        expectPosition(2, of: 26)
+        expectLabel(summary, "٠ من ٢٦ ذكرًا")
+        expectLabel(counter, "ذكر ٢، كُرّر ٠ من أصل ٣ مرات")
+        nextButton.tap()
+        expectPosition(3, of: 26)
+        previousButton.tap()
+        previousButton.tap()
+        expectLabel(counter, "ذكر ١، لم يُعلَّم كمقروء")
+        expectLabel(summary, "٠ من ٢٦ ذكرًا")
+
+        openSettings()
+        toggle("settings.advanceUnfinished", to: false)
+        closeSettings()
+        XCTAssertFalse(nextButton.isEnabled, "the lock is back")
+        swipe("morning-01", .right)
+        expectPosition(1, of: 26)
+    }
+
     private enum Direction { case left, right, up, down }
 
     /// Swipes the card, then waits out the 450 ms in which the PWA ignores taps after a horizontal swipe.

@@ -9,7 +9,7 @@ enum HomeTab: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// The sections of the أخرى tab, in list order: what is read and counted. Those not ``isAvailable`` yet are hidden.
-/// أوقات الصلاة, القبلة, «اليوم», «التقويم» and «رمضان» are not here: they have their tabs or are in المزيد.
+/// أوقات الصلاة, القبلة, «التقويم» and «رمضان» are not here: they have their tabs or are in المزيد.
 enum OtherSection: String, CaseIterable, Identifiable, Sendable {
     case ruqyah, suwar, salawat, sleep, tasbih, afterPrayer, waking
 

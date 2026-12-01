@@ -69,7 +69,7 @@ final class RoutingAndDeleteAllTests: XCTestCase {
 
     // MARK: Routes
 
-    /// A deck's route opens it in الأذكار; «سجّل الصلاة» opens «اليوم» in المزيد.
+    /// A deck's route opens it in الأذكار; `prayers` opens أوقات الصلاة in its tab.
     @MainActor
     func testEachRouteOpensItsPlace() throws {
         let app = try makeApp(NativeTestSupport())
@@ -77,7 +77,7 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         app.tab = .other
         app.otherSection = .tasbih
         let opened: [(AppRoute, RootTab, HomeTab?, DeckID?)] = [
-            (.morning, .adhkar, .morning, .morning), (.prayers, .more, nil, nil),
+            (.morning, .adhkar, .morning, .morning), (.prayers, .prayer, nil, nil),
             (.evening, .adhkar, .evening, .evening), (.ruqyah, .adhkar, .other, .ruqyah),
         ]
         for (index, (route, rootTab, tab, deck)) in opened.enumerated() {
@@ -85,7 +85,6 @@ final class RoutingAndDeleteAllTests: XCTestCase {
             XCTAssertEqual(app.rootTab, rootTab, "\(route)")
             if let tab { XCTAssertEqual(app.tab, tab, "\(route)") }
             if let deck { XCTAssertEqual(app.selection, deck, "\(route)") }
-            if route == .prayers { XCTAssertEqual(app.moreSection, .today) }
             XCTAssertEqual(app.routesOpened, index + 1, "each route asks the home screen to close its sheets")
         }
         XCTAssertEqual(app.otherSection, .ruqyah)
@@ -98,12 +97,10 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertTrue(app.open(url: URL(string: "athkar://ruqyah")!))
         XCTAssertEqual(app.selection, .ruqyah)
         XCTAssertTrue(app.open(url: URL(string: "athkar://prayers")!))
-        XCTAssertEqual(app.rootTab, .more)
-        XCTAssertEqual(app.moreSection, .today)
+        XCTAssertEqual(app.rootTab, .prayer)
         XCTAssertFalse(app.open(url: URL(string: "athkar://suwar")!))
         XCTAssertFalse(app.open(url: URL(string: "https://example.com/morning")!))
-        XCTAssertEqual(app.rootTab, .more)
-        XCTAssertEqual(app.moreSection, .today)
+        XCTAssertEqual(app.rootTab, .prayer)
         XCTAssertEqual(app.routesOpened, 2)
         XCTAssertNil(app.pendingTransferFile)
     }
@@ -153,7 +150,7 @@ final class RoutingAndDeleteAllTests: XCTestCase {
     func testTheTabHelpersOpenInTheRightTab() throws {
         let app = try makeApp(NativeTestSupport())
         app.rootTab = .more
-        app.moreSection = .today
+        app.moreSection = .occasions
         app.showCalendar()
         XCTAssertEqual(app.rootTab, .more)
         XCTAssertEqual(app.moreSection, .calendar)
@@ -241,12 +238,11 @@ final class RoutingAndDeleteAllTests: XCTestCase {
                               clock: { midnight.addingTimeInterval(30 * 60) }, flags: flags)
         XCTAssertNotNil(widget.published.last ?? nil, "the widget has the location's times")
         XCTAssertFalse(app.offersWebImport, "a launch with user data closes the offer")
-        XCTAssertTrue(app.tracker.quickLog(PrayerOccurrence(date: app.tracker.today, prayer: .fajr)))
         await app.reminders.replanAndWait()
         XCTAssertFalse(center.pendingIDs.isEmpty)
-        // Today in Riyadh, read before the deletion: deleting the location moves the tracker to the device's zone,
+        // Today in Riyadh, read before the deletion: deleting the location moves the calendar to the device's zone,
         // where the date differs between 21:00 and 24:00 UTC.
-        let today = app.tracker.today
+        let today = app.calendar.today
         center.delivered = [DeliveredReminder(id: "prayer.isha.\(today)", ruleId: "prayer_isha", date: Date())]
         app.tab = .other
         app.otherSection = .tasbih
@@ -270,7 +266,7 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertTrue(app.reminders.rules.isEmpty)
         XCTAssertNil(app.prayer.location)
         XCTAssertEqual(widget.published.last, .some(nil), "the widget's times are deleted")
-        XCTAssertTrue(app.tracker.records(on: today).isEmpty)
+        XCTAssertTrue(try support.database.prayerRecords.records(on: today).isEmpty)
         XCTAssertEqual(app.settings.theme, .system)
         XCTAssertEqual(app.tab, .morning)
         XCTAssertNil(app.otherSection)

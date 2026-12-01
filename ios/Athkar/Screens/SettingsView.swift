@@ -63,6 +63,20 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.haptics")
                 }
 
+                PageSection {
+                    Toggle(isOn: Binding(get: { app.settings.advanceUnfinished }, set: { enabled in
+                        app.setAdvanceUnfinished(enabled)
+                        guard app.settings.advanceUnfinished == enabled else { return }
+                        announce(enabled ? "يمكنك الانتقال قبل إكمال العدد" : "لا انتقال قبل إكمال العدد")
+                    })) {
+                        Text("التنقل دون إكمال العدد").font(.body.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                    }
+                    .accessibilityIdentifier("settings.advanceUnfinished")
+                } footer: {
+                    Text("ينتقل «التالي» والسحب إلى الذكر التالي ولو لم يكتمل عدد الذكر الحالي، في الأذكار والرقية والسور وسائر البطاقات. لا يُحتسب الذكر مكتملًا بالانتقال عنه.")
+                }
+
                 PageSection("إكمال الورد يدويًا") {
                     manualCompletionToggle(.morning)
                     manualCompletionToggle(.evening)

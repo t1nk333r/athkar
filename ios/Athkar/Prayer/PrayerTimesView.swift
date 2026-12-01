@@ -8,8 +8,6 @@ import SwiftUI
 struct PrayerTimesView: View {
     let model: PrayerTimesModel
     let reminders: ReminderModel
-    /// Opens «اليوم», where today's prayers are recorded.
-    var openToday: () -> Void = {}
 
     @Environment(\.palette) private var palette
     @State private var showsSettings = false
@@ -37,34 +35,7 @@ struct PrayerTimesView: View {
                     prohibitedNote
                     locationCard
                 }
-                Button(action: openToday) {
-                    Label("تسجيل صلوات اليوم", systemImage: "checklist")
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(palette.textSecondary)
-                .accessibilityIdentifier("prayer.tracker")
-                Button {
-                    showsReminders = true
-                } label: {
-                    Label("تنبيهات الصلاة", systemImage: "bell")
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(palette.textSecondary)
-                .accessibilityIdentifier("prayer.reminders")
-                Button {
-                    showsSettings = true
-                } label: {
-                    Label("إعدادات الحساب", systemImage: "slider.horizontal.3")
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(palette.textSecondary)
-                .accessibilityIdentifier("prayer.settings")
+                links
             }
             .padding(.top, 8)
         }
@@ -86,6 +57,44 @@ struct PrayerTimesView: View {
             }
             .environment(\.palette, palette)
         }
+    }
+
+    /// «تنبيهات الصلاة» and «إعدادات الحساب»: two rows of one card, as المزيد lists its sections.
+    private var links: some View {
+        VStack(spacing: 0) {
+            linkRow("تنبيهات الصلاة", systemImage: "bell", identifier: "prayer.reminders") { showsReminders = true }
+            Rule()
+            linkRow("إعدادات الحساب", systemImage: "slider.horizontal.3", identifier: "prayer.settings") {
+                showsSettings = true
+            }
+        }
+        .card(palette)
+    }
+
+    private func linkRow(_ title: String, systemImage: String, identifier: String,
+                         action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(palette.accentStrong)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.backward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 2)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
     }
 
     // MARK: No location
@@ -599,23 +608,26 @@ private struct PrayerSymbol: View {
 
 // MARK: - Settings
 
-/// Method, Asr school, high-latitude rule, per-prayer minute adjustments and the Hijri offset.
+/// Method, Asr school, high-latitude rule, per-prayer minute adjustments and the Hijri offset, as cards on the page
+/// (``PageSection``), like الإعدادات.
 struct PrayerSettingsView: View {
     let model: PrayerTimesModel
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
 
     var body: some View {
         NavigationStack {
-            Form {
+            List {
                 // Closures, not the model's methods: converting a method reference to Binding's
                 // @isolated(any) setter crashes Xcode 26's Swift 6.3 compiler (DeckCardView's target picker).
-                Section {
-                    Picker("طريقة الحساب",
-                           selection: Binding(get: { model.settings.method }, set: { model.setMethod($0) })) {
+                PageSection {
+                    Picker(selection: Binding(get: { model.settings.method }, set: { model.setMethod($0) })) {
                         ForEach(CalculationMethod.allCases, id: \.self) { method in
                             Text(PrayerNames.method(method)).tag(method)
                         }
+                    } label: {
+                        rowTitle("طريقة الحساب")
                     }
                     .accessibilityIdentifier("prayer.settings.method")
                     Picker("مذهب العصر",
@@ -625,63 +637,47 @@ struct PrayerSettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("prayer.settings.asrSchool")
-                    Picker("خطوط العرض العالية",
-                           selection: Binding(get: { model.settings.highLatitudeRule },
+                    Picker(selection: Binding(get: { model.settings.highLatitudeRule },
                                               set: { model.setHighLatitudeRule($0) })) {
                         ForEach(HighLatitudeRule.allCases, id: \.self) { rule in
                             Text(PrayerNames.highLatitudeRule(rule)).tag(rule)
                         }
+                    } label: {
+                        rowTitle("خطوط العرض العالية")
                     }
                 } footer: {
                     Text("يحدد خيار «خطوط العرض العالية» كيف يُقدَّر الفجر والعشاء حيث لا يغيب الشفق.")
                 }
-                Section {
+                PageSection("الإقامة بعد الأذان") {
                     ForEach(ObligatoryPrayer.allCases, id: \.self) { prayer in
                         Stepper(value: Binding(get: { model.iqama[prayer] }, set: { model.setIqama($0, for: prayer) }),
                                 in: IqamaDelays.range) {
-                            HStack {
-                                Text(PrayerNames.name(prayer.time))
-                                Spacer()
-                                Text(Self.iqama(model.iqama[prayer]))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            }
+                            stepperLabel(PrayerNames.name(prayer.time), value: Self.iqama(model.iqama[prayer]))
                         }
                         .accessibilityIdentifier("prayer.settings.iqama.\(prayer.rawValue)")
                     }
-                } header: {
-                    Text("الإقامة بعد الأذان")
                 } footer: {
                     Text("بعد كل أذان يعدّ التطبيق الوقت الباقي على الإقامة. القيم الافتراضية مُدد وزارة الشؤون الإسلامية: الفجر ٢٥ دقيقة، "
                          + "والمغرب ١٠، وسائر الصلوات ٢٠. واختر الصفر لإخفاء الإقامة.")
                 }
-                Section("تعديل الأوقات بالدقائق") {
+                PageSection("تعديل الأوقات بالدقائق") {
                     ForEach(PrayerTime.allCases, id: \.self) { time in
                         Stepper(value: adjustment(time), in: -30...30) {
-                            HStack {
-                                Text(PrayerNames.name(time))
-                                Spacer()
-                                Text(Self.minutes(adjustment(time).wrappedValue))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            }
+                            stepperLabel(PrayerNames.name(time), value: Self.minutes(adjustment(time).wrappedValue))
                         }
                         .accessibilityIdentifier("prayer.settings.adjust.\(time.rawValue)")
                     }
                 }
-                Section {
+                PageSection {
                     Stepper(value: Binding(get: { model.settings.hijriOffset }, set: { model.setHijriOffset($0) }),
                             in: -2...2) {
-                        HStack {
-                            Text("تعديل التاريخ الهجري")
-                            Spacer()
-                            Text(Self.days(model.settings.hijriOffset)).foregroundStyle(.secondary)
-                        }
+                        stepperLabel("تعديل التاريخ الهجري", value: Self.days(model.settings.hijriOffset))
                     }
                 } footer: {
                     Text("يغيّر التاريخ المعروض، ويحدّد معه أيام رمضان التي يتغير فيها وقت العشاء (انظر «رمضان»)، وأيام منبّهات الإفطار والسحور والعيد.")
                 }
             }
+            .pageList()
             .navigationTitle("إعدادات الحساب")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -690,6 +686,21 @@ struct PrayerSettingsView: View {
                         .accessibilityIdentifier("prayer.settings.done")
                 }
             }
+        }
+        .tint(palette.accentStrong)
+    }
+
+    private func rowTitle(_ title: String) -> some View {
+        Text(title).foregroundStyle(palette.textPrimary)
+    }
+
+    private func stepperLabel(_ title: String, value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(palette.textPrimary)
+            Spacer()
+            Text(value)
+                .monospacedDigit()
+                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -751,6 +762,7 @@ struct ManualLocationView: View {
     let save: (_ latitude: Double, _ longitude: Double, _ label: String?) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
     @State private var query = ""
     @State private var latitude = ""
     @State private var longitude = ""
@@ -759,8 +771,8 @@ struct ManualLocationView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            List {
+                PageSection("البحث عن مدينة") {
                     TextField("اسم المدينة (مثل الرياض أو Riyadh)", text: $query)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
@@ -769,12 +781,12 @@ struct ManualLocationView: View {
                     if cities.index == nil {
                         HStack(spacing: 8) {
                             ProgressView()
-                            Text("تحميل قائمة المدن…").foregroundStyle(.secondary)
+                            Text("تحميل قائمة المدن…").foregroundStyle(palette.textSecondary)
                         }
                     } else if !query.trimmingCharacters(in: .whitespaces).isEmpty, results.isEmpty {
                         Text("لم توجد مدينة بهذا الاسم. جرّب الاسم بالإنجليزية، أو أدخل الإحداثيات أدناه.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(palette.textSecondary)
                     }
                     ForEach(results) { city in
                         Button {
@@ -784,9 +796,9 @@ struct ManualLocationView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(CityDirectory.label(city))
                                     .font(.body.weight(.semibold))
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(palette.textPrimary)
                                 if !city.arabicNames.isEmpty, let english = city.englishNames.last {
-                                    Text(english).font(.caption).foregroundStyle(.secondary)
+                                    Text(english).font(.caption).foregroundStyle(palette.textSecondary)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -795,24 +807,22 @@ struct ManualLocationView: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("prayer.manual.result.\(city.id)")
                     }
-                } header: {
-                    Text("البحث عن مدينة")
                 } footer: {
                     Text("يبحث التطبيق في قائمة مدن مضمّنة فيه، ولا يُرسل ما تكتبه إلى أي جهة. أسماء المدن من GeoNames (CC BY 4.0).")
                 }
-                Section {
+                PageSection("أو الإحداثيات") {
                     TextField("خط العرض (مثل ٢١٫٤٢)", text: $latitude)
                         .keyboardType(.numbersAndPunctuation)
                         .accessibilityIdentifier("prayer.manual.latitude")
                     TextField("خط الطول (مثل ٣٩٫٨٢)", text: $longitude)
                         .keyboardType(.numbersAndPunctuation)
                         .accessibilityIdentifier("prayer.manual.longitude")
-                } header: {
-                    Text("أو الإحداثيات")
                 } footer: {
                     Text("خط العرض بين −٩٠ و٩٠، وخط الطول بين −١٨٠ و١٨٠. يُحفظ بمنزلتين عشريتين.")
                 }
             }
+            .pageList()
+            .foregroundStyle(palette.textPrimary)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -830,6 +840,7 @@ struct ManualLocationView: View {
             .onChange(of: query) { search() }
             .onChange(of: cities.index == nil) { search() }
         }
+        .tint(palette.accentStrong)
     }
 
     private func search() {
@@ -1015,7 +1026,7 @@ enum PrayerDates {
     }
 }
 
-/// The prayer screens' section and button styles, shared with the tracker's and the qibla's.
+/// The prayer screens' section and button styles, shared with the calendar's and the qibla's.
 extension View {
     /// A section of the screen: a filled card with the content inset from its edges.
     func card(_ palette: Palette) -> some View {

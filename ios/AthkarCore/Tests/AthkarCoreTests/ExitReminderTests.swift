@@ -24,11 +24,9 @@ struct ExitReminderTests {
     private func near(_ a: Date, _ b: Date) -> Bool { abs(a.timeIntervalSince(b)) < 0.01 }
 
     private func plan(at now: Date, _ exits: ExitReminders, school: AsrSchool = .standard,
-                      states: [PrayerOccurrence: PrayerRecordState] = [:],
                       schedule: ((String) -> PrayerSchedule?)? = nil) -> [PlannedNotification] {
         ReminderPlanner.plan(now: now, zone: zone, rules: [], schedule: schedule ?? { self.schedule($0) },
-                             completeToday: [], firedToday: [], prayerStates: states, exits: exits,
-                             asrSchool: school)
+                             completeToday: [], firedToday: [], exits: exits, asrSchool: school)
     }
 
     @Test func bothFireTheirMinutesBeforeTheEnd() throws {
@@ -57,20 +55,6 @@ struct ExitReminderTests {
         #expect(clamped.isEmpty)
     }
 
-    /// A recorded Asr or Isha needs no reminder that its time is ending; an unrecorded one keeps it.
-    @Test func aRecordedPrayerHasNone() throws {
-        let states: [PrayerOccurrence: PrayerRecordState] = [
-            PrayerOccurrence(date: "2027-01-10", prayer: .asr): .prayed,
-            PrayerOccurrence(date: "2027-01-10", prayer: .isha): .notApplicable,
-            PrayerOccurrence(date: "2027-01-11", prayer: .asr): .unrecorded,
-        ]
-        let ids = plan(at: try local("2027-01-10", 12), ExitReminders(asr: 15, midnight: 30), states: states)
-            .map(\.id)
-        #expect(!ids.contains("exit.asr.2027-01-10"))
-        #expect(!ids.contains("exit.midnight.2027-01-10"))
-        #expect(ids.contains("exit.asr.2027-01-11"))
-    }
-
     /// After 00:00 the midnight of the night that began yesterday can still be ahead, and stays planned.
     @Test func yesterdaysMidnightAfterTheCivilDayEnds() throws {
         // Maghrib 21:30 and the next Fajr 03:00: midnight is 00:15, after the civil day of the Maghrib.
@@ -83,10 +67,6 @@ struct ExitReminderTests {
         let planned = plan(at: try local("2027-06-11", 0 + 1.0 / 60), ExitReminders(midnight: 10), schedule: late)
         let first = try #require(planned.first)
         #expect(first.id == "exit.midnight.2027-06-10")
-        // Yesterday's Isha recorded: last night's reminder goes too.
-        let prayed = plan(at: try local("2027-06-11", 0 + 1.0 / 60), ExitReminders(midnight: 10),
-                          states: [PrayerOccurrence(date: "2027-06-10", prayer: .isha): .prayed], schedule: late)
-        #expect(prayed.first?.id == "exit.midnight.2027-06-11")
         #expect(near(first.fireAt, try local("2027-06-11", 0.25 - 1.0 / 6)))
     }
 
