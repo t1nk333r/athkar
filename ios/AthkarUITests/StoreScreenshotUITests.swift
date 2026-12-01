@@ -1,8 +1,8 @@
 import XCTest
 
 /// The App Store screenshot set (plans/app-store-release.md, slice 2): the morning deck part-read, a ruqyah page, the
-/// أخرى list, أوقات الصلاة, القبلة and التقويم, in light and dark, for Riyadh entered by hand so no shot shows where
-/// it was taken. It runs only when the workflow asks for it (`TEST_RUNNER_ATHKAR_STORE_SHOTS=1`, the
+/// أخرى list, the المواقيت and القبلة tabs and «التقويم» in المزيد, in light and dark, for Riyadh entered by hand so no
+/// shot shows where it was taken. It runs only when the workflow asks for it (`TEST_RUNNER_ATHKAR_STORE_SHOTS=1`, the
 /// `store_screenshots` input of ios-ipa.yml), and writes `/tmp/store-shots/<device>/NN-<screen>-<theme>.png`; the
 /// workflow drops the alpha channel and uploads them. The date and the times follow the day it runs.
 final class StoreScreenshotUITests: DeckTestCase {
@@ -22,10 +22,8 @@ final class StoreScreenshotUITests: DeckTestCase {
     func testCaptureTheStoreSet() {
         launch()
         // Riyadh, entered by hand, so the prayer times, qibla and calendar have a place.
-        app.buttons["tab.other"].tap()
-        let prayerRow = app.buttons["other.prayerTimes"]
-        XCTAssertTrue(prayerRow.waitForExistence(timeout: 3))
-        prayerRow.tap()
+        openRootTab("المواقيت")
+        XCTAssertTrue(app.buttons["prayer.manual"].waitForExistence(timeout: 3))
         app.buttons["prayer.manual"].tap()
         let latitude = app.textFields["prayer.manual.latitude"]
         XCTAssertTrue(latitude.waitForExistence(timeout: 3))
@@ -38,6 +36,7 @@ final class StoreScreenshotUITests: DeckTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["prayer.time.fajr"].waitForExistence(timeout: 4))
 
         // Progress to show: the first five morning adhkar read, and three ruqyah segments.
+        openRootTab("الأذكار")
         selectTab("morning")
         for index in 1...5 {
             expectPosition(index, of: 26)
@@ -62,19 +61,18 @@ final class StoreScreenshotUITests: DeckTestCase {
             expectPosition(4, of: 6, noun: "المقطع")
             shot("02-ruqyah-\(themeName)")
             app.buttons["header.back"].tap()
-            XCTAssertTrue(prayerRow.waitForExistence(timeout: 3))
+            XCTAssertTrue(app.buttons["other.ruqyah"].waitForExistence(timeout: 3))
             shot("03-other-\(themeName)")
-            for (number, section, ready) in [("04", "prayerTimes", "prayer.time.fajr"),
-                                             ("05", "qibla", "qibla.compass"),
-                                             ("06", "calendar", "")] {
-                app.buttons["other.\(section)"].tap()
-                if !ready.isEmpty {
-                    XCTAssertTrue(app.descendants(matching: .any)[ready].waitForExistence(timeout: 4), section)
-                }
-                shot("\(number)-\(section)-\(themeName)")
-                app.buttons["header.back"].tap()
-                XCTAssertTrue(prayerRow.waitForExistence(timeout: 3))
-            }
+            openRootTab("المواقيت")
+            XCTAssertTrue(app.descendants(matching: .any)["prayer.time.fajr"].waitForExistence(timeout: 4))
+            shot("04-prayerTimes-\(themeName)")
+            openRootTab("القبلة")
+            XCTAssertTrue(app.descendants(matching: .any)["qibla.compass"].waitForExistence(timeout: 4))
+            shot("05-qibla-\(themeName)")
+            openMoreSection("calendar")
+            XCTAssertTrue(app.buttons["calendar.previous"].waitForExistence(timeout: 4))
+            shot("06-calendar-\(themeName)")
+            openRootTab("الأذكار")
             selectTab("morning")
         }
     }

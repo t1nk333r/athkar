@@ -10,7 +10,7 @@ Info.plist entries in `ios/project.yml`.
 | `morning` | `athkar://morning` | `athkar.route.morning` | أذكار الصباح | the الصباح deck |
 | `evening` | `athkar://evening` | `athkar.route.evening` | أذكار المساء | the المساء deck |
 | `ruqyah` | `athkar://ruqyah` | `athkar.route.ruqyah` | رقية القرين | the رقية القرين deck in أخرى |
-| `prayers` | `athkar://prayers` | `athkar.route.prayers` | سجّل الصلاة | «اليوم» in أخرى, where a prayer is recorded |
+| `prayers` | `athkar://prayers` | `athkar.route.prayers` | سجّل الصلاة | «اليوم» in المزيد, where a prayer is recorded |
 
 ## URLs
 
@@ -41,9 +41,9 @@ is recorded.
 
 ## Opening a route
 
-Every route opens in the الأذكار tab, «اليوم» too: in أخرى, where it was before the tab bar. A route, and a tapped
-prayer or Ramadan reminder, opens over
-whatever was on screen. Every tab closes its sheets (الإعدادات and everything opened from it, the reset and completion
+A deck's route opens in the الأذكار tab, and the `prayers` route opens «اليوم» in المزيد. أخرى holds only what is read
+and counted; أوقات الصلاة, القبلة, «اليوم», «التقويم» and «رمضان» have their tabs or are in المزيد. A route, and a
+tapped prayer or Ramadan reminder, opens over whatever was on screen. Every tab closes its sheets (الإعدادات and everything opened from it, the reset and completion
 sheets, and the sheets of the other tabs) so the opened place shows. Opening a route writes nothing.
 
 ## First launch

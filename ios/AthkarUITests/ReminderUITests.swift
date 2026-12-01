@@ -15,10 +15,8 @@ final class ReminderUITests: DeckTestCase {
     }
 
     private func enterRiyadh() {
-        app.buttons["tab.other"].tap()
-        let row = app.buttons["other.prayerTimes"]
-        XCTAssertTrue(row.waitForExistence(timeout: 3))
-        row.tap()
+        openRootTab("المواقيت")
+        XCTAssertTrue(app.buttons["prayer.manual"].waitForExistence(timeout: 3))
         app.buttons["prayer.manual"].tap()
         let lat = app.textFields["prayer.manual.latitude"]
         XCTAssertTrue(lat.waitForExistence(timeout: 3))
@@ -45,6 +43,7 @@ final class ReminderUITests: DeckTestCase {
         XCTAssertTrue(nextReminderNote.label.contains("صلاة الفجر"), nextReminderNote.label)
         app.buttons["prayer.reminders.done"].tap()
 
+        openRootTab("الأذكار")
         openSettings()
         toggle("settings.reminder.morning", to: true)
         toggle("settings.reminder.evening", to: true)
@@ -73,8 +72,8 @@ final class ReminderUITests: DeckTestCase {
         app.buttons["prayer.reminders.done"].tap()
 
         launch(reset: false, answer: nil)
-        app.buttons["tab.other"].tap()
-        app.buttons["other.prayerTimes"].tap()
+        openRootTab("المواقيت")
+        XCTAssertTrue(app.buttons["prayer.reminders"].waitForExistence(timeout: 3))
         app.buttons["prayer.reminders"].tap()
         XCTAssertTrue(app.switches["prayer.reminder.fajr"].waitForExistence(timeout: 3))
         XCTAssertTrue(isOn(reveal(app.switches["prayer.reminder.exit.midnight"])))

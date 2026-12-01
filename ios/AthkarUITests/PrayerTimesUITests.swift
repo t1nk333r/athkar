@@ -1,12 +1,9 @@
 import XCTest
 
-/// أوقات الصلاة in أخرى, driven with manual coordinates so no permission prompt is involved.
+/// أوقات الصلاة in the المواقيت tab, driven with manual coordinates so no permission prompt is involved.
 final class PrayerTimesUITests: DeckTestCase {
     private func openPrayerTimes() {
-        app.buttons["tab.other"].tap()
-        let row = app.buttons["other.prayerTimes"]
-        XCTAssertTrue(row.waitForExistence(timeout: 3))
-        row.tap()
+        openRootTab("المواقيت")
     }
 
     private func enterLocation(_ latitude: String, _ longitude: String) {
@@ -25,17 +22,13 @@ final class PrayerTimesUITests: DeckTestCase {
         app.descendants(matching: .any).matching(identifier: "prayer.time.\(key)").firstMatch
     }
 
-    /// Without a location the section asks for one; manual coordinates (Arabic-Indic digits and «٫») give six times,
-    /// the five iqamas, a countdown and the location line; days move and return; the settings list the iqama delays;
-    /// the Asr school changes Asr; all of it survives a relaunch.
+    /// Without a location the tab asks for one; manual coordinates (Arabic-Indic digits and «٫») give six times, the
+    /// five iqamas, a countdown and the location line; days move and return; the settings list the iqama delays; the
+    /// Asr school changes Asr; all of it survives a relaunch.
     func testManualLocationScheduleDaysSettingsAndRelaunch() {
         launch()
-        app.buttons["tab.other"].tap()
-        XCTAssertTrue(app.buttons["other.prayerTimes"].waitForExistence(timeout: 3))
-        XCTAssertEqual(app.buttons["other.prayerTimes"].value as? String, "حدّد موقعك")
-        app.buttons["other.prayerTimes"].tap()
+        openPrayerTimes()
         XCTAssertTrue(app.buttons["prayer.locate"].waitForExistence(timeout: 3))
-        XCTAssertFalse(resetEnabled(), "nothing to reset here")
         XCTAssertFalse(time("fajr").exists)
 
         enterLocation("٢١٫٤٢", "٣٩٫٨٢")
@@ -83,19 +76,6 @@ final class PrayerTimesUITests: DeckTestCase {
         XCTAssertTrue(time("asr").waitForExistence(timeout: 4))
         XCTAssertEqual(time("asr").label, hanafiAsr)
         XCTAssertTrue(app.staticTexts["prayer.location"].label.contains("٢١٫٤٢، ٣٩٫٨٢"))
-    }
-
-    /// The header title leads back to the list, whose row then shows the next prayer.
-    func testBackToListShowsTheNextPrayer() {
-        launch()
-        openPrayerTimes()
-        enterLocation("24.71", "46.68")
-        XCTAssertTrue(time("fajr").waitForExistence(timeout: 4))
-        app.buttons["header.back"].tap()
-        let row = app.buttons["other.prayerTimes"]
-        XCTAssertTrue(row.waitForExistence(timeout: 3))
-        let value = row.value as? String ?? ""
-        XCTAssertTrue(["الفجر", "الظهر", "العصر", "المغرب", "العشاء"].contains { value.hasPrefix($0) }, value)
     }
 
     /// Manual location by city name: an Arabic spelling without «ال» or hamza finds Riyadh; picking it saves its

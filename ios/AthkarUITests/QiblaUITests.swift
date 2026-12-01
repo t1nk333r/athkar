@@ -1,20 +1,18 @@
 import XCTest
 
-/// القبلة in أخرى. The simulator has no compass, so the dial stays north-up and the bearing is given in degrees.
+/// القبلة in its tab. The simulator has no compass, so the dial stays north-up and the bearing is given in degrees.
 final class QiblaUITests: DeckTestCase {
     private func openQibla() {
-        app.buttons["tab.other"].tap()
-        let row = app.buttons["other.qibla"]
-        XCTAssertTrue(row.waitForExistence(timeout: 3))
-        row.tap()
+        openRootTab("القبلة")
     }
 
-    /// Enters Riyadh by hand through the section's own button, then returns to the أخرى list.
+    /// Enters Riyadh by hand through the tab's own button, which opens المواقيت, then comes back to القبلة.
     private func setRiyadh() {
         let setLocation = app.buttons["qibla.setLocation"]
         XCTAssertTrue(setLocation.waitForExistence(timeout: 3))
         setLocation.tap()
 
+        XCTAssertTrue(app.buttons["prayer.manual"].waitForExistence(timeout: 3), "المواقيت opens")
         app.buttons["prayer.manual"].tap()
         let lat = app.textFields["prayer.manual.latitude"]
         XCTAssertTrue(lat.waitForExistence(timeout: 3))
@@ -26,17 +24,14 @@ final class QiblaUITests: DeckTestCase {
         app.buttons["prayer.manual.save"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["prayer.time.fajr"].waitForExistence(timeout: 4))
 
-        app.buttons["header.back"].tap()
-        XCTAssertTrue(app.buttons["other.qibla"].waitForExistence(timeout: 3))
+        openQibla()
     }
 
-    /// Without a location the section sends the user to أوقات الصلاة; with Riyadh it gives about 244° and the distance.
+    /// Without a location the tab sends the user to أوقات الصلاة; with Riyadh it gives about 244° and the distance.
     func testBearingFromTheStoredLocation() {
         launch()
         openQibla()
         setRiyadh()
-        XCTAssertTrue((app.buttons["other.qibla"].value as? String ?? "").contains("من الشمال"))
-        app.buttons["other.qibla"].tap()
 
         let bearing = app.descendants(matching: .any)["qibla.bearing"]
         XCTAssertTrue(bearing.waitForExistence(timeout: 3))
@@ -55,15 +50,14 @@ final class QiblaUITests: DeckTestCase {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let status = app.staticTexts["qibla.status"]
         for _ in 0..<2 {
-            app.buttons["other.qibla"].tap()
             XCTAssertTrue(status.waitForExistence(timeout: 3))
             XCTAssertTrue(status.label.contains("من الشمال"), status.label)
             XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 2), "location permission alert")
-            app.buttons["header.back"].tap()
-            XCTAssertTrue(app.buttons["other.qibla"].waitForExistence(timeout: 3))
+            openRootTab("الأذكار")
+            XCTAssertTrue(app.buttons["header.more"].firstMatch.waitForExistence(timeout: 3))
+            openQibla()
         }
 
-        app.buttons["other.qibla"].tap()
         XCTAssertTrue(status.waitForExistence(timeout: 3))
         XCUIDevice.shared.press(.home)
         app.activate()

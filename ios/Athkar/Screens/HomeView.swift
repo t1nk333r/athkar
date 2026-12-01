@@ -62,21 +62,6 @@ struct HomeView: View {
                 .padding(.bottom, 8)
                 OtherSectionsView(app: app)
                     .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .prayerTimes {
-                PrayerTimesView(model: app.prayer, reminders: app.reminders) { app.otherSection = .today }
-                    .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .today {
-                TodayView(app: app)
-                    .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .calendar {
-                TrackerCalendarView(app: app)
-                    .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .ramadan {
-                RamadanView(ramadan: app.ramadan, prayer: app.prayer, reminders: app.reminders)
-                    .frame(maxHeight: .infinity, alignment: .top)
-            } else if app.tab == .other, app.otherSection == .qibla {
-                QiblaView(prayer: app.prayer, haptics: app.settings.haptics) { app.otherSection = .prayerTimes }
-                    .frame(maxHeight: .infinity, alignment: .top)
             } else if app.showsTasbih {
                 // The PWA hides the summary row here: the chips sit above the card.
                 TasbihView(model: app.tasbih, haptics: app.settings.haptics, ensureToday: { app.ensureTasbihDay() })
@@ -198,7 +183,7 @@ struct HomeView: View {
                     .accessibilityIdentifier("title")
             }
             // On the switch's three tabs the «⋯» menu sits at the end of the row under the switch (a deck's progress
-            // row); in a section without a deck («مسبحة», أوقات الصلاة) here.
+            // row); in a section without a deck («مسبحة») here.
             if !app.showsDeck, !app.showsOtherList {
                 Spacer(minLength: 0)
                 moreMenu(palette: palette)

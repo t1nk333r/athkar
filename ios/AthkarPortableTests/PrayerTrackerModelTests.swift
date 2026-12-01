@@ -190,8 +190,11 @@ final class PrayerTrackerModelTests: XCTestCase {
         XCTAssertEqual(TrackerText.dayDescription(quiet), "لا تسجيل للصلوات")
         XCTAssertEqual(TrackerText.dayDescription(month.days.last!), "لم يأتِ بعد")
         XCTAssertEqual(TrackerText.month("2026-10"), "أكتوبر ٢٠٢٦")
-        XCTAssertEqual(TrackerText.totals(month.totals),
-                       ["الصلوات المسجّلة: ١", "أذكار الصباح: يوم واحد", "أذكار المساء: ٠ أيام", "الرقية: يوم واحد"])
+        XCTAssertEqual(TrackerText.totals(month.totals).map { "\($0.label): \($0.value)" },
+                       ["الصلوات المسجّلة: ١", "أذكار الصباح: يوم واحد", "أذكار المساء: ٠ أيام",
+                        "الرقية: يوم واحد"])
+        XCTAssertEqual(TrackerText.totals(PrayerMonthTotals(prayed: 12, morning: 2, evening: 3, ruqyah: 11)).map(\.value),
+                       ["١٢", "يومين", "٣ أيام", "١١ يومًا"])
         XCTAssertTrue(try XCTUnwrap(model.month("2026-11")).days.allSatisfy(\.isFuture))
     }
 
@@ -221,7 +224,7 @@ final class PrayerTrackerModelTests: XCTestCase {
         words += NoonPrayer.allCases.map(TrackerText.noon)
         words += ObligatoryPrayer.allCases.map(TrackerText.prayer)
         words += TrackerText.weekdays.map(\.name)
-        words.append(TrackerText.todaySubtitle(prayed: 0, applicable: 5))
+        words += TrackerText.totals(PrayerMonthTotals(prayed: 0, morning: 0, evening: 0, ruqyah: 0)).map(\.label)
         words.append(TrackerText.dayDescription(PrayerDaySummary(
             date: "2026-10-29", weekday: 5, isFuture: false, prayed: 0, notApplicable: 0, morning: false,
             evening: false, ruqyah: false)))

@@ -1,7 +1,7 @@
 import XCTest
 
 /// Light and dark RTL screenshots of the adhkar deck, a ruqyah page (at the three text sizes), the completion dialog,
-/// الإعدادات and أوقات الصلاة, written to /tmp/slice4-shots/ and attached to the test result.
+/// الإعدادات, أوقات الصلاة, أخرى and «التقويم», written to /tmp/slice4-shots/ and attached to the test result.
 final class ScreenshotUITests: DeckTestCase {
     private let directory = URL(fileURLWithPath: "/tmp/slice4-shots", isDirectory: true)
 
@@ -74,14 +74,13 @@ final class ScreenshotUITests: DeckTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         launch()
         for (index, (theme, themeName)) in [("فاتح", "light"), ("داكن", "dark")].enumerated() {
+            openRootTab("الأذكار")
             openSettings()
             choose(theme, in: "settings.theme")
             closeSettings()
-            app.buttons["tab.other"].tap()
-            let row = app.buttons["other.prayerTimes"]
-            XCTAssertTrue(row.waitForExistence(timeout: 3))
-            row.tap()
+            openRootTab("المواقيت")
             if index == 0 {
+                XCTAssertTrue(app.buttons["prayer.manual"].waitForExistence(timeout: 3))
                 app.buttons["prayer.manual"].tap()
                 let latitude = app.textFields["prayer.manual.latitude"]
                 XCTAssertTrue(latitude.waitForExistence(timeout: 3))
@@ -94,9 +93,52 @@ final class ScreenshotUITests: DeckTestCase {
             }
             XCTAssertTrue(app.descendants(matching: .any)["prayer.time.fajr"].waitForExistence(timeout: 4))
             shot("prayer-times-\(themeName)")
-            app.buttons["header.back"].tap()
-            XCTAssertTrue(row.waitForExistence(timeout: 3))
         }
+    }
+
+    /// أخرى as a list and as a grid and «التقويم», in light and dark; «التقويم» again at the largest accessibility
+    /// text size.
+    func testCaptureOtherAndCalendar() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        launch()
+        for (theme, themeName) in [("فاتح", "light"), ("داكن", "dark")] {
+            openRootTab("الأذكار")
+            openSettings()
+            choose(theme, in: "settings.theme")
+            closeSettings()
+            selectTab("other")
+            for (layout, layoutName) in [("قائمة", "list"), ("شبكة", "grid")] {
+                app.buttons["header.more"].firstMatch.tap()
+                let option = app.buttons[layout]
+                XCTAssertTrue(option.waitForExistence(timeout: 3), layout)
+                option.tap()
+                XCTAssertTrue(wait { !option.exists }, "the menu closes")
+                XCTAssertTrue(app.buttons["other.tasbih"].waitForExistence(timeout: 3))
+                shot("other-\(layoutName)-\(themeName)")
+            }
+            openMoreSection("calendar")
+            XCTAssertTrue(app.buttons["calendar.previous"].waitForExistence(timeout: 3))
+            shot("calendar-\(themeName)")
+            // The months before, whose Hijri months start with two-word names («جمادى الآخرة», «جمادى الأولى»,
+            // «ربيع الآخر»).
+            for back in 1...2 {
+                app.buttons["calendar.previous"].tap()
+                shot("calendar-\(themeName)-previous\(back)")
+            }
+            app.buttons["calendar.next"].tap()
+            app.buttons["calendar.next"].tap()
+        }
+
+        launch(reset: false, answer: nil,
+               arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openMoreSection("calendar")
+        XCTAssertTrue(app.buttons["calendar.previous"].waitForExistence(timeout: 3))
+        shot("calendar-dark-ax5")
+        app.buttons["calendar.previous"].tap()
+        shot("calendar-dark-ax5-previous1")
+        app.buttons["calendar.next"].tap()
+        app.swipeUp()
+        shot("calendar-dark-ax5-totals")
     }
 
     /// Reads every card of the current adhkar deck to its target, choosing 1 where the reader may.

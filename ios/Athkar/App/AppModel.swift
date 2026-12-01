@@ -73,7 +73,7 @@ final class AppModel {
     var otherLayout: OtherLayout {
         didSet { flags.set(otherLayout.rawValue, forKey: Self.otherLayoutKey) }
     }
-    /// A deck is on screen (not the أخرى list, nor a section without a deck such as أوقات الصلاة).
+    /// A deck is on screen (not the أخرى list, nor «مسبحة»).
     var showsDeck: Bool { tab != .other || otherSection?.deck != nil }
     /// «مسبحة» is on screen.
     var showsTasbih: Bool { tab == .other && otherSection == .tasbih }
@@ -214,16 +214,15 @@ final class AppModel {
         }
     }
 
-    /// The one router (spec/routes.md): a URL, a quick action or an adhkar reminder opens its place in the الأذكار
-    /// tab, over whatever sheet was showing.
+    /// The one router (spec/routes.md): a URL, a quick action or an adhkar reminder opens its place, a deck in the
+    /// الأذكار tab or «اليوم» in المزيد, over whatever sheet was showing.
     func open(_ route: AppRoute) {
         routesOpened += 1
-        rootTab = .adhkar
         if let deck = route.deck {
-            selection = deck
+            showDeck(deck)
         } else {
-            tab = .other
-            otherSection = .today
+            rootTab = .more
+            moreSection = .today
         }
     }
 
@@ -297,13 +296,9 @@ final class AppModel {
         rootTab == .ramadan && !showsRamadanTab() ? .adhkar : rootTab
     }
 
-    /// أوقات الصلاة: in أخرى when «اليوم» was opened there, otherwise its tab.
+    /// أوقات الصلاة, in its tab.
     func showPrayerTimes() {
-        if shownRootTab == .adhkar, tab == .other, otherSection == .today {
-            otherSection = .prayerTimes
-        } else {
-            rootTab = .prayer
-        }
+        rootTab = .prayer
     }
 
     /// «رمضان»: its tab in season, otherwise its row in المزيد.
@@ -322,13 +317,10 @@ final class AppModel {
         selection = deck
     }
 
-    /// «التقويم» from «اليوم»: in المزيد, or in أخرى when «اليوم» was opened there.
+    /// «التقويم», in المزيد.
     func showCalendar() {
-        if shownRootTab == .more {
-            moreSection = .calendar
-        } else {
-            otherSection = .calendar
-        }
+        rootTab = .more
+        moreSection = .calendar
     }
 
     /// «ليلة الجمعة» or «يوم الجمعة» at `now`, on the prayer times' Maghrib and Fajr (spec/night/night.md): the salawat
