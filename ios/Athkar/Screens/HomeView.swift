@@ -255,8 +255,9 @@ struct HomeView: View {
     // MARK: Tabs (`.period-tabs`)
 
     /// A segmented control: a `surfaceRaised` track with the selected tab on `surface`, its title in ink. Each segment
-    /// is 44 pt tall. In light mode `surface` and `surfaceRaised` are nearly the same, so the selected segment takes a
-    /// `divider` edge and a shadow and the track a `border` edge; under Increase Contrast both take a 2 pt edge.
+    /// is 44 pt tall. `surface` and `surfaceRaised` are close in both themes, so the selected segment takes an edge: in
+    /// light `textSecondary` at 70% (3:1 on the track) with a shadow, in dark `border`; the light track takes a `border`
+    /// edge. Under Increase Contrast both take a 2 pt edge.
     private func tabs(palette: Palette) -> some View {
         let light = palette.colorScheme == .light
         return HStack(spacing: 0) {
@@ -289,7 +290,7 @@ struct HomeView: View {
                     .background {
                         if selected {
                             Corner.inner(gap: 3).fill(palette.surface)
-                                .overlay(Corner.inner(gap: 3).strokeBorder(light ? palette.divider : .clear))
+                                .overlay(Corner.inner(gap: 3).strokeBorder(light ? palette.textSecondary.opacity(0.7) : palette.border))
                                 .shadow(color: .black.opacity(light ? 0.1 : 0), radius: 2, y: 1)
                                 .contrastEdge(Corner.inner(gap: 3), lineWidth: 2)
                         }
