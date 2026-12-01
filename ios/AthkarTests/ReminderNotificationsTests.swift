@@ -59,6 +59,44 @@ final class ReminderNotificationsTests: XCTestCase {
         }
     }
 
+    /// «صوت الأذان»: the reminder at the adhan carries the whole adhan's flag only with «الأذان كاملًا» and not at Fajr;
+    /// a reminder before the adhan never does. Both sounds are in the app bundle, the takbeer at its root.
+    @MainActor
+    func testTheAdhanFlagAndTheBundledSounds() throws {
+        func content(_ key: ReminderRule.PrayerKey, offset: Int, _ sound: AdhanSound) -> UNNotificationContent {
+            let item = PlannedNotification(id: "prayer.\(key.rawValue).2100-01-01", target: .prayer(key),
+                                           localDate: "2100-01-01", fireAt: fajrReminder, offsetMinutes: offset,
+                                           isCatchUp: false)
+            return UserNotificationCenterAdapter.request(
+                ReminderRequest(item: item, ruleId: ReminderRule.prayerId(key),
+                                now: fajrReminder.addingTimeInterval(-86_400), zone: zone, adhanSound: sound)).content
+        }
+        func flag(_ content: UNNotificationContent) -> Bool { ReminderPayload(content.userInfo).playsAdhan }
+
+        XCTAssertTrue(flag(content(.isha, offset: 0, .full)))
+        XCTAssertFalse(flag(content(.fajr, offset: 0, .full)))
+        XCTAssertFalse(flag(content(.isha, offset: -5, .full)))
+        XCTAssertFalse(flag(content(.isha, offset: 0, .takbeer)))
+        XCTAssertFalse(flag(content(.isha, offset: 0, .system)))
+        XCTAssertNil(content(.isha, offset: 0, .takbeer).userInfo[ReminderModel.adhanKey])
+        for sound in AdhanSound.allCases {
+            XCTAssertNotNil(content(.fajr, offset: 0, sound).sound)
+        }
+        XCTAssertNotNil(Bundle.main.url(forResource: "adhan-takbeer", withExtension: "caf"))
+        XCTAssertNotNil(Bundle.main.url(forResource: "adhan-full", withExtension: "m4a"))
+    }
+
+    /// On screen, a reminder sounds unless it asks for the whole adhan and the adhan plays instead.
+    func testAReminderOnScreenIsSilentOnlyWhileTheWholeAdhanPlays() {
+        let adhan = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2100-01-01", playsAdhan: true)
+        let other = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2100-01-01")
+        XCTAssertEqual(ReminderNotificationDelegate.presentationOptions(for: adhan, playsAdhan: true), [.banner, .list])
+        XCTAssertEqual(ReminderNotificationDelegate.presentationOptions(for: adhan, playsAdhan: false),
+                       [.banner, .list, .sound])
+        XCTAssertEqual(ReminderNotificationDelegate.presentationOptions(for: other, playsAdhan: true),
+                       [.banner, .list, .sound])
+    }
+
     @MainActor
     func testPendingRequestReadsItsTitleAndNextFireDate() {
         let pending = UserNotificationCenterAdapter.pending(UserNotificationCenterAdapter.request(fajrRequest()))

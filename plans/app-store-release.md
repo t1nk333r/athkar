@@ -28,6 +28,7 @@ The App Store needs things that path never had:
 | Privacy policy and support URLs | None published. Both are required fields. | — |
 | Store screenshots | `ScreenshotUITests` captures deck, ruqyah, settings and prayer times in light and dark at three text sizes, to `/tmp/slice4-shots`, at whatever simulator runs it. | `ios/AthkarUITests/ScreenshotUITests.swift` |
 | Upload | None. | — |
+| Adhan recording rights | «صوت الأذان» bundles Sheikh Nasser Al-Qatami's adhan from archive.org, where no licence is stated. That is fine for sideloading. Clear the rights, or replace the recording, before an App Store release. | `audio/README.md` |
 
 Already in place: Arabic location and camera usage strings, the privacy screen (`PrivacyView.swift`), delete-all,
 backup export and PWA import, `content/REVIEW.md`, and font licences that permit free distribution but forbid
@@ -163,8 +164,8 @@ iPhone, the internal TestFlight build must pass these checks:
 
 - App Store Connect: category (Lifestyle or Reference), age rating questionnaire, privacy label «Data Not
   Collected», content-rights answer (the Quran text and fonts are KFGQPC's, used under their licence; the adhkar sources are
-  in `content/REVIEW.md`), price Free, availability, privacy and support URLs, screenshots from slice 2, copy from
-  `store/ar/`.
+  in `content/REVIEW.md`; the adhan recording only once its rights are cleared, `audio/README.md`), price Free,
+  availability, privacy and support URLs, screenshots from slice 2, copy from `store/ar/`.
 - External TestFlight group drawn from PWA users. Apple reviews the first external build. One tester completes S4
   (`NATIVE_APP_PLAN.md` §1.4).
 - Submit for review. Release manually, so the PWA install banner (`NATIVE_APP_PLAN.md` §3.4) and the first release

@@ -39,6 +39,8 @@ final class ReminderUITests: DeckTestCase {
         toggle("prayer.reminder.fajr", to: true)
         allowNotificationsIfAsked()
         XCTAssertTrue(app.buttons["prayer.reminder.fajr.offset"].waitForExistence(timeout: 3), "offset picker")
+        // The note is at the foot of the page, below «صوت الأذان» and «خروج الوقت».
+        reveal(app.descendants(matching: .any)["reminders.status"])
         XCTAssertTrue(nextReminderNote.waitForExistence(timeout: 5), "a pending prayer reminder")
         XCTAssertTrue(nextReminderNote.label.contains("صلاة الفجر"), nextReminderNote.label)
         app.buttons["prayer.reminders.done"].tap()

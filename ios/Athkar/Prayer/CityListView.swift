@@ -10,6 +10,7 @@ struct CityListView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
+    @Environment(AdhanPlayer.self) private var adhan: AdhanPlayer?
     @State private var showsAdd = false
     @State private var renaming: LocationProfile?
     @State private var showsRename = false
@@ -77,6 +78,7 @@ struct CityListView: View {
                 ManualLocationView(title: "إضافة مدينة") { latitude, longitude, label in
                     model.setManualLocation(latitude: latitude, longitude: longitude, label: label)
                 }
+                .adhanBar(adhan)
                 .environment(\.palette, palette)
             }
             // `presenting` holds the city for the buttons, whenever SwiftUI resets `showsRename`.

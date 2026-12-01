@@ -45,7 +45,7 @@ read format 2, because format 2 carries tables the PWAs never had.
 | `meta.app` | `"athkar-native"` | constant: the iOS app now, the Android app later |
 | `meta.exportedAt` | UTC instant | the export's time, `toISOString()` form |
 | `meta.timeZone` | IANA zone | the device's zone at export; every `date` is the local date its row was written on |
-| `preferences` | object | `settings` rows `theme`, `text_size` → `textSize`, `line_spacing` → `lineSpacing`, `haptics`, `long_order` → `longOrder`, `long_order_prompt_answered` → `longOrderPromptAnswered`, `home_prayer_row` → `homePrayerRow`, `colour_theme` → `colourTheme`, `advance_unfinished` → `advanceUnfinished`; the values of spec/schema.md. `colourTheme` is never written for `classic`, the default; a file with it is not readable by an app that predates it. `advanceUnfinished` is written only when it is `true` |
+| `preferences` | object | `settings` rows `theme`, `text_size` → `textSize`, `line_spacing` → `lineSpacing`, `haptics`, `long_order` → `longOrder`, `long_order_prompt_answered` → `longOrderPromptAnswered`, `home_prayer_row` → `homePrayerRow`, `colour_theme` → `colourTheme`, `advance_unfinished` → `advanceUnfinished`, `adhan_sound` → `adhanSound`; the values of spec/schema.md. `colourTheme` is never written for `classic`, the default; a file with it is not readable by an app that predates it. `advanceUnfinished` is written only when it is `true`. `adhanSound` is never written for `system`, the default; a file with it is not readable by an app that predates it |
 | `prayerSettings` | object | the calculation profile (§6.4 `prayerSettings`): `calculation_method` → `calculationMethod` (all 12 methods, native presets included), `asr_school` → `asrSchool`, `high_latitude_rule` → `highLatitudeRule`, `prayer_adjustments` → `adjustments` (`fajr` … `isha`, whole minutes −30 … 30), `hijri_offset` → `hijriOffset` (−2 … 2), `iqama_delays` → `iqamaDelays` (`fajr`, `dhuhr`, `asr`, `maghrib`, `isha`, whole minutes 0 … 60), `ramadan_isha` → `ramadanIsha` (`automatic`, `calculated`, `maghrib-90`, `maghrib-120`) |
 | `adhkar.days[]` | `{date, period, completedAt, origin}` | `adhkar_days`; `origin` is `completion_origin` (`counters`, `manual`, `import`) |
 | `adhkar.items[]` | `{date, period, itemId, count, target}` | `adhkar_item_progress`; `count` and `target` are integers 0 … 2^53 − 1, not both `null` |
@@ -70,7 +70,7 @@ read format 2, because format 2 carries tables the PWAs never had.
 What format 2 carries that format 1 does not: the whole adhkar and ruqyah history (format 1 keeps 7 and 365 days
 and only completion for past days), the ruqyah per-sura completions, «سور», «مسبحة», the reading decks «أذكار النوم»
 and «الصلاة على النبي ﷺ», the prayer tracker's records, every reminder rule with its weekdays, the full calculation
-profile and Hijri offset, `home_prayer_row`, the location's label and zone, and every saved city.
+profile and Hijri offset, `home_prayer_row`, `adhan_sound`, the location's label and zone, and every saved city.
 
 Not exported: `content_installs` (the installed pack versions are the app's, not the user's), diagnostics times, and
 the app's `UserDefaults` flags.

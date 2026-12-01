@@ -49,7 +49,8 @@ final class UserNotificationCenterAdapter: ReminderNotificationCenter {
 
     static func request(_ request: ReminderRequest) -> UNNotificationRequest {
         UNNotificationRequest(identifier: request.item.id,
-                              content: ReminderModel.content(request.item, ruleId: request.ruleId),
+                              content: ReminderModel.content(request.item, ruleId: request.ruleId,
+                                                             adhanSound: request.adhanSound),
                               trigger: ReminderModel.trigger(request.item, now: request.now, zone: request.zone))
     }
 
@@ -76,10 +77,17 @@ extension ReminderModel {
         return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
     }
 
-    static func content(_ item: PlannedNotification, ruleId: String) -> UNNotificationContent {
+    /// The takbeer, the clip `audio/adhan-takbeer.caf` bundled at the app's root, where iOS looks for a notification's
+    /// sound. Under 30 s: iOS plays the system sound instead of a longer one.
+    static let takbeerSound = UNNotificationSoundName("adhan-takbeer.caf")
+
+    static func content(_ item: PlannedNotification, ruleId: String,
+                        adhanSound: AdhanSound = .system) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
-        content.sound = .default
+        content.sound = adhanSound.notificationSound(for: item) == .takbeer
+            ? UNNotificationSound(named: takbeerSound) : .default
         content.userInfo = [ruleIdKey: ruleId, targetKey: item.id]
+        if adhanSound.playsFullAdhan(for: item) { content.userInfo[adhanKey] = true }
         switch item.target {
         case .adhkar(let period):
             // The PWA's `showReminder` wording.
@@ -106,48 +114,69 @@ extension ReminderModel {
     }
 }
 
-/// Receives notifications while the app runs and their taps. Set as the centre's delegate at launch, before the app
-/// finishes launching, so a tap that cold-launches the app is delivered.
+/// Receives notifications while the app runs and their taps, and hands them to ``ReminderTaps/shared``. Set as the
+/// centre's delegate at launch, before the app finishes launching, so a tap that cold-launches the app is delivered.
 final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
     static let shared = ReminderNotificationDelegate()
-
-    @MainActor private final class Handlers {
-        var onShown: ((ReminderPayload, Date) -> Void)?
-        var onOpen: ((ReminderPayload) -> Void)?
-        /// A tap that arrived before the app model existed.
-        var pendingOpen: ReminderPayload?
-    }
-
-    @MainActor private static let handlers = Handlers()
-
-    /// Called by the running app: a reminder was shown (with its delivery date), or tapped.
-    @MainActor func attach(onShown: @escaping (ReminderPayload, Date) -> Void,
-                           onOpen: @escaping (ReminderPayload) -> Void) {
-        let handlers = Self.handlers
-        handlers.onShown = onShown
-        handlers.onOpen = onOpen
-        if let pending = handlers.pendingOpen {
-            handlers.pendingOpen = nil
-            onOpen(pending)
-        }
-    }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification)
         async -> UNNotificationPresentationOptions {
         let payload = ReminderPayload(notification.request.content.userInfo)
         let date = notification.date
-        await MainActor.run { Self.handlers.onShown?(payload, date) }
-        return [.banner, .list, .sound]
+        let playsAdhan = await ReminderTaps.shared.present(payload, deliveredAt: date)
+        return Self.presentationOptions(for: payload, playsAdhan: playsAdhan)
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let payload = ReminderPayload(response.notification.request.content.userInfo)
         let date = response.notification.date
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-        await MainActor.run {
-            let handlers = Self.handlers
-            handlers.onShown?(payload, date)
-            if let onOpen = handlers.onOpen { onOpen(payload) } else { handlers.pendingOpen = payload }
+        await ReminderTaps.shared.open(payload, deliveredAt: date)
+    }
+
+    /// A reminder shown while the app is on screen sounds, unless it asks for the whole adhan and the adhan plays
+    /// (`playsAdhan`) instead of its takbeer.
+    static func presentationOptions(for payload: ReminderPayload,
+                                    playsAdhan: Bool) -> UNNotificationPresentationOptions {
+        payload.playsAdhan && playsAdhan ? [.banner, .list] : [.banner, .list, .sound]
+    }
+}
+
+/// The reminders shown and tapped, for the running app. A tap that arrives before the app has attached (the one that
+/// cold-launched it) waits, with its reminder's delivery date.
+@MainActor
+final class ReminderTaps {
+    static let shared = ReminderTaps()
+
+    private var onShown: ((ReminderPayload, Date) -> Void)?
+    private var onOpen: ((ReminderPayload, Date) -> Void)?
+    private var onAdhan: ((ReminderPayload) -> Bool)?
+    private var waiting: (payload: ReminderPayload, date: Date)?
+
+    /// Called by the running app: a reminder was shown or tapped (with its delivery date); `onAdhan` plays the whole
+    /// adhan for a reminder shown while the app is on screen, and returns whether it plays. A tap already waiting is
+    /// opened now.
+    func attach(onShown: @escaping (ReminderPayload, Date) -> Void,
+                onOpen: @escaping (ReminderPayload, Date) -> Void,
+                onAdhan: @escaping (ReminderPayload) -> Bool) {
+        self.onShown = onShown
+        self.onOpen = onOpen
+        self.onAdhan = onAdhan
+        if let tap = waiting {
+            waiting = nil
+            onOpen(tap.payload, tap.date)
         }
+    }
+
+    /// A reminder delivered at `date` was shown while the app is on screen. Returns whether the whole adhan plays.
+    func present(_ payload: ReminderPayload, deliveredAt date: Date) -> Bool {
+        onShown?(payload, date)
+        return payload.playsAdhan && onAdhan?(payload) == true
+    }
+
+    /// A reminder delivered at `date` was tapped: shown, then opened, or kept until the app attaches.
+    func open(_ payload: ReminderPayload, deliveredAt date: Date) {
+        onShown?(payload, date)
+        if let onOpen { onOpen(payload, date) } else { waiting = (payload, date) }
     }
 }

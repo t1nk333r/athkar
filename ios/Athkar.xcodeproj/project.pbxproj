@@ -10,6 +10,7 @@
 		000C2537D108015666A15547 /* suwar.v1.json in Resources */ = {isa = PBXBuildFile; fileRef = B2BFE9125316118DF1977A08 /* suwar.v1.json */; };
 		0066F20F0C23EEF0B5E5D4ED /* BackupExportModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CFB6DFBDC22E570FA2A3CD9 /* BackupExportModel.swift */; };
 		03535BE534BF0E273143EF43 /* DeviceLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 778CF9A6DFB10EB7642EBDB2 /* DeviceLocation.swift */; };
+		03D8E2AAB2049B5407AC348C /* AdhanPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BFCED586DDEEC95949676B8 /* AdhanPlayer.swift */; };
 		072E72FB38349278BD7C07BB /* TransferImportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0904A0D43180A3E3A708F0DA /* TransferImportUITests.swift */; };
 		099B747025E65087CA1EB57C /* RamadanModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21DBE04176A8C694691FDD4 /* RamadanModel.swift */; };
 		0AA6275784C3128B0DB4484C /* DeckIndexView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 862931C4AB08AB8FEB15BD4C /* DeckIndexView.swift */; };
@@ -26,6 +27,7 @@
 		2CE3D21BF31415C78FAFFF22 /* LaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFAF5DB1A7749351672C27D /* LaunchTests.swift */; };
 		31C4579D00ACA12576F06DA9 /* adhkar.v1.json in Resources */ = {isa = PBXBuildFile; fileRef = C91EA781FB90F2751708543C /* adhkar.v1.json */; };
 		331C903B842175A6D0DB58DC /* ArabicFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4AD34E1322C50C5A27E4EE /* ArabicFormat.swift */; };
+		33574830363D57CFB74ABA91 /* adhan-takbeer.caf in Resources */ = {isa = PBXBuildFile; fileRef = 9C843A65386AAFC498149F92 /* adhan-takbeer.caf */; };
 		37B7CFF6BEA627BDF70F5534 /* ReminderViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F334FF1145895D5E01B03C01 /* ReminderViews.swift */; };
 		393E5863E65F5FB131563FA4 /* QiblaUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D150FDEA907C03DC351639CA /* QiblaUITests.swift */; };
 		3B0D6C5A279DA3F7D9D178A6 /* ReminderNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51E500B0D3D703EAE93C102C /* ReminderNotifications.swift */; };
@@ -77,6 +79,7 @@
 		9BED9F3610BD83F8DC04E597 /* AppIconUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD9567A233D33470F12B70E /* AppIconUITests.swift */; };
 		9C1E61C79829055E1DA38114 /* AboutReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A82188372947D0F57D1F36 /* AboutReport.swift */; };
 		9C5098C24A1CC7340C43A1CF /* ReminderCompletionInputsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0BB3239231B360B479C37A /* ReminderCompletionInputsTests.swift */; };
+		9E3D7F320120E95AEB966E5A /* adhan-full.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C7EDBBE5B10AD2867D44E605 /* adhan-full.m4a */; };
 		9EDEC259F2ED5D842637F1BE /* TransferImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101F1AACC34A0C56BEE54F38 /* TransferImportView.swift */; };
 		A06DC5D44DC79BA41CF265A5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DEDDB713CE939FA556214E4E /* Assets.xcassets */; };
 		A07159CDBE18B815AED58E9F /* SettingsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F05E54F6F784321446FD2E9 /* SettingsModel.swift */; };
@@ -234,6 +237,7 @@
 		894646259C329A2B1EFB59EF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		894967E326786673B5F4981D /* ReminderNotificationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderNotificationsTests.swift; sourceTree = "<group>"; };
 		8B138053084A92E9AE9C6BE9 /* MigrationPrivacyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationPrivacyUITests.swift; sourceTree = "<group>"; };
+		8BFCED586DDEEC95949676B8 /* AdhanPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdhanPlayer.swift; sourceTree = "<group>"; };
 		90328F15D54AA3025C6C0943 /* SuwarDeckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuwarDeckModel.swift; sourceTree = "<group>"; };
 		91C4C2C86BC2CCAA54194818 /* AthkarUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AthkarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		92FCBB14F3662F48DB821753 /* PrayerWidgetStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerWidgetStoreTests.swift; sourceTree = "<group>"; };
@@ -241,6 +245,7 @@
 		97EF6950CC0A9B01F27DEDE2 /* RootTabsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabsUITests.swift; sourceTree = "<group>"; };
 		9902C526E04201EDE67E58AE /* AthkarWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AthkarWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9AE5744EDB5CB8589D6B2E4D /* TasbihSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasbihSheets.swift; sourceTree = "<group>"; };
+		9C843A65386AAFC498149F92 /* adhan-takbeer.caf */ = {isa = PBXFileReference; name = "adhan-takbeer.caf"; path = "../audio/adhan-takbeer.caf"; sourceTree = "<group>"; };
 		9E77ABE613735CFD9204EB27 /* TrackerText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerText.swift; sourceTree = "<group>"; };
 		A14E2AE94C0EABD5B7BF87A4 /* NativeTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTestSupport.swift; sourceTree = "<group>"; };
 		A1A056AC9F2B37B12DF33623 /* AppRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRoute.swift; sourceTree = "<group>"; };
@@ -261,6 +266,7 @@
 		BC6B8415B735D417C06F8195 /* StoreScreenshotUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreScreenshotUITests.swift; sourceTree = "<group>"; };
 		BFB58FFE726BCFBEEA1ED7E4 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		BFDF6FD1681C287E3D1B40CA /* SalawatUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalawatUITests.swift; sourceTree = "<group>"; };
+		C7EDBBE5B10AD2867D44E605 /* adhan-full.m4a */ = {isa = PBXFileReference; name = "adhan-full.m4a"; path = "../audio/adhan-full.m4a"; sourceTree = "<group>"; };
 		C91EA781FB90F2751708543C /* adhkar.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = adhkar.v1.json; path = ../content/adhkar.v1.json; sourceTree = "<group>"; };
 		CB093C7B73DF50B939CB0E4C /* PrayerTimesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerTimesModel.swift; sourceTree = "<group>"; };
 		CC0BB3239231B360B479C37A /* ReminderCompletionInputsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderCompletionInputsTests.swift; sourceTree = "<group>"; };
@@ -441,6 +447,8 @@
 		57A5B2411EE3787C36B17DEF /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				C7EDBBE5B10AD2867D44E605 /* adhan-full.m4a */,
+				9C843A65386AAFC498149F92 /* adhan-takbeer.caf */,
 				C91EA781FB90F2751708543C /* adhkar.v1.json */,
 				B70A4FE7DB61A178262341A0 /* cities.tsv */,
 				A82F0F70D83610DEBB048A9D /* kfgqpc-hafs-v30.ttf */,
@@ -619,6 +627,7 @@
 		FDD547B092311CE8B9BE90D7 /* Reminders */ = {
 			isa = PBXGroup;
 			children = (
+				8BFCED586DDEEC95949676B8 /* AdhanPlayer.swift */,
 				F3F0B23490B73AA7BDB81C0E /* BackgroundRefresh.swift */,
 				4CA5829C92066B2E935FB84C /* DiagnosticsReport.swift */,
 				CD7849DE2707DEDF2F1E57B6 /* DiagnosticsView.swift */,
@@ -773,6 +782,8 @@
 			files = (
 				A06DC5D44DC79BA41CF265A5 /* Assets.xcassets in Resources */,
 				BF97B81EE6262A3497A20F98 /* PrivacyInfo.xcprivacy in Resources */,
+				9E3D7F320120E95AEB966E5A /* adhan-full.m4a in Resources */,
+				33574830363D57CFB74ABA91 /* adhan-takbeer.caf in Resources */,
 				31C4579D00ACA12576F06DA9 /* adhkar.v1.json in Resources */,
 				7D215945F044DE54FD0AF17D /* cities.tsv in Resources */,
 				DFDF1111CCFA43A6D30C55BF /* kfgqpc-hafs-v30.ttf in Resources */,
@@ -802,6 +813,7 @@
 			files = (
 				9C1E61C79829055E1DA38114 /* AboutReport.swift in Sources */,
 				880975DAF02097F5D183D38D /* AboutView.swift in Sources */,
+				03D8E2AAB2049B5407AC348C /* AdhanPlayer.swift in Sources */,
 				BBB61F362C89406FBF1C96F5 /* AdhkarDeckModel.swift in Sources */,
 				E12B2A8215DBA945ABE328AC /* AppIcon.swift in Sources */,
 				F0AAB812DA5C4B29A62124C2 /* AppIconSection.swift in Sources */,

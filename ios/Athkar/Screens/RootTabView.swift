@@ -106,6 +106,8 @@ struct RootTabView: View {
             // A route (spec/routes.md) opens over whatever was on screen: the other tabs' sheets close with it (the
             // `.id`s above, MoreView), HomeView's in HomeView.
         }
+        // «إيقاف» for the whole adhan, over every tab; each sheet shows its own.
+        .adhanBar(app.adhan)
         .environment(\.palette, palette)
         .onChange(of: scenePhase) { if scenePhase == .active { now = Date() } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
@@ -199,6 +201,7 @@ private struct MoreView: View {
         .id(app.routesOpened)
         .sheet(isPresented: $showsSettings) {
             SettingsView(app: app)
+                .adhanBar(app.adhan)
                 .environment(\.palette, palette)
         }
         .onChange(of: app.routesOpened) { showsSettings = false }

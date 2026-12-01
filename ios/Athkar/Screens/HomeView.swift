@@ -87,14 +87,17 @@ struct HomeView: View {
                 chosenSearchEntry = entry
                 showsSearch = false
             }
+            .adhanBar(app.adhan)
             .environment(\.palette, palette)
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView(app: app)
+                .adhanBar(app.adhan)
                 .environment(\.palette, palette)
         }
         .sheet(item: $openedTransfer) { model in
             TransferImportView(model: model)
+                .adhanBar(app.adhan)
                 .environment(\.palette, palette)
         }
         .task(id: app.pendingTransferFile?.id) { await presentOpenedFile() }
@@ -112,6 +115,7 @@ struct HomeView: View {
                 }
                 showsResetScope = false
             }
+            .adhanBar(app.adhan)
             .environment(\.palette, palette)
         }
         .sheet(item: $completedDeck) { id in
@@ -124,6 +128,7 @@ struct HomeView: View {
                 case nil: break
                 }
             }
+            .adhanBar(app.adhan)
             .environment(\.palette, palette)
         }
         .alert(scopeConfirmation?.confirmation.title ?? "", isPresented: Binding(

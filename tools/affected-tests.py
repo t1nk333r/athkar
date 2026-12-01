@@ -87,7 +87,8 @@ MAC_RUNNER = ["tools/ios-mac-run.sh", ".github/workflows/ios-ipa.yml"]
 # Copied into the app bundle. tools/test-native-core.sh stages these for the SDK build, and
 # ios/project.yml bundles them; `check` compares all three.
 APP_RESOURCES = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
-                 "content/salawat.v1.json", "content/sleep.v1.json", "fonts/kfgqpc-uthman-taha-naskh.ttf", "fonts/kfgqpc-hafs-v30.ttf", "data/cities.tsv"]
+                 "content/salawat.v1.json", "content/sleep.v1.json", "fonts/kfgqpc-uthman-taha-naskh.ttf", "fonts/kfgqpc-hafs-v30.ttf", "data/cities.tsv",
+                 "audio/adhan-takbeer.caf", "audio/adhan-full.m4a"]
 # The manifest and the packs it lists, which the app bundles and the bundle tests read.
 BUNDLED_PACKS = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
                  "content/salawat.v1.json", "content/sleep.v1.json"]

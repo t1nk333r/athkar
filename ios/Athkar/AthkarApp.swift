@@ -56,12 +56,13 @@ private struct RootView: View {
         RootTabView(app: app)
             .preferredColorScheme(Self.colorScheme(app.settings.theme))
             .task {
-                ReminderNotificationDelegate.shared.attach(
+                ReminderTaps.shared.attach(
                     onShown: { payload, date in
                         app.reminders.markShown(payload, localDate: SessionCalendar.localDate(of: date,
                                                                                                in: app.prayer.zone))
                     },
-                    onOpen: { payload in app.open(payload) })
+                    onOpen: { payload, date in app.open(payload, deliveredAt: date) },
+                    onAdhan: { payload in app.playAdhan(for: payload) })
                 app.reminders.replan()
             }
             .task {

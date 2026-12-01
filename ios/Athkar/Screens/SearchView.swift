@@ -144,6 +144,7 @@ struct SearchView: View {
             }
             .sheet(item: $shown) { entry in
                 SearchResultView(entry: entry, canOpen: canOpen(entry)) { choose(entry) }
+                    .adhanBar(app.adhan)
                     .environment(\.palette, palette)
             }
         }

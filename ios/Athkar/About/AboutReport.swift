@@ -38,6 +38,8 @@ struct AboutReport: Equatable {
                 value: "خطّا مجمع الملك فهد لطباعة المصحف الشريف (fonts.qurancomplex.gov.sa): KFGQPC HAFS Uthmanic Script 3.0 لنص القرآن، وKFGQPC Uthman Taha Naskh 2.0 لعلامتي الآية ﴿ ﴾، دون تعديل."),
             Row(id: "prayerTimes", title: "مواقيت الصلاة",
                 value: "تُحسب على جهازك بمكتبة Adhan من Batoul Apps (رخصة MIT)، بالطريقة والمذهب المختارين في «أوقات الصلاة»."),
+            Row(id: "adhan", title: "صوت الأذان",
+                value: "الأذان بصوت الشيخ ناصر القطامي، في تنبيهات الصلاة عند اختياره في «تنبيهات الصلاة»."),
             Row(id: "prohibitedTimes", title: "أوقات النهي عن الصلاة",
                 value: "تتبع فتوى الشيخ عبد العزيز بن باز رقم ١٠٦٩٣ (binbaz.org.sa)."),
         ]

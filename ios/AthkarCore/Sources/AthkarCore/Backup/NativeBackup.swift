@@ -74,11 +74,13 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         public var homePrayerRow: Bool?
         public var advanceUnfinished: Bool?
         public var colourTheme: ColourTheme?
+        /// «صوت الأذان»: absent for «الافتراضي».
+        public var adhanSound: AdhanSound?
 
         public init(theme: Theme? = nil, textSize: TextSize? = nil, lineSpacing: LineSpacing? = nil,
                     haptics: Bool? = nil, longOrder: LongOrder? = nil, longOrderPromptAnswered: Bool? = nil,
                     homePrayerRow: Bool? = nil, colourTheme: ColourTheme? = nil,
-                    advanceUnfinished: Bool? = nil) {
+                    advanceUnfinished: Bool? = nil, adhanSound: AdhanSound? = nil) {
             self.theme = theme
             self.textSize = textSize
             self.lineSpacing = lineSpacing
@@ -88,6 +90,7 @@ public struct NativeBackup: Codable, Equatable, Sendable {
             self.homePrayerRow = homePrayerRow
             self.colourTheme = colourTheme
             self.advanceUnfinished = advanceUnfinished
+            self.adhanSound = adhanSound
         }
     }
 
@@ -673,7 +676,7 @@ extension KeyShape {
             "meta": object(["format", "app", "exportedAt", "timeZone"]),
             "preferences": object(["theme", "textSize", "lineSpacing", "haptics", "longOrder",
                                    "longOrderPromptAnswered", "homePrayerRow", "colourTheme",
-                                   "advanceUnfinished"]),
+                                   "advanceUnfinished", "adhanSound"]),
             "prayerSettings": .object([
                 "calculationMethod": .value, "asrSchool": .value, "highLatitudeRule": .value, "hijriOffset": .value,
                 "ramadanIsha": .value,

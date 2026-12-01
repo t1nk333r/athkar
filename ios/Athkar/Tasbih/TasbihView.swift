@@ -11,6 +11,7 @@ struct TasbihView: View {
     let ensureToday: () -> Bool
 
     @Environment(\.palette) private var palette
+    @Environment(AdhanPlayer.self) private var adhan: AdhanPlayer?
     @Environment(\.readingMetrics) private var metrics
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var surfaceFocused: Bool
@@ -69,9 +70,11 @@ struct TasbihView: View {
             switch presented {
             case .phrase:
                 TasbihPhraseSheet(model: model, apply: apply)
+                    .adhanBar(adhan)
                     .environment(\.palette, palette)
             case .target:
                 TasbihTargetSheet(model: model, apply: apply)
+                    .adhanBar(adhan)
                     .environment(\.palette, palette)
             }
         }

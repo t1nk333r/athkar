@@ -50,6 +50,8 @@ final class ReminderModel {
         /// The exit reminders turned on, and the Asr school, which decides whether Asr has a yellowing.
         var exits = ExitReminders()
         var asrSchool = AsrSchool.standard
+        /// «صوت الأذان», which the reminders at a prayer's adhan sound.
+        var adhanSound = AdhanSound.system
     }
 
     /// Counts and times for the diagnostics screen. A count is `nil` until a pass or a read sets it.
@@ -75,6 +77,8 @@ final class ReminderModel {
     private static let ownedPrefixes = ["adhkar.", "prayer.", "ramadan.", "exit."]
     nonisolated static let ruleIdKey = "ruleId"
     nonisolated static let targetKey = "target"
+    /// Set (`true`) on a reminder the app answers with the whole adhan (``AdhanSound/playsFullAdhan(for:)``).
+    nonisolated static let adhanKey = "adhan"
 
     init(repository: ReminderRepository, report: @escaping (any Error) -> Void,
          center: any ReminderNotificationCenter, clock: @escaping () -> Date = { Date() },
@@ -223,7 +227,8 @@ final class ReminderModel {
             guard isCurrent() else { return }
             guard let rule = ruleId(for: item) else { continue }
             do {
-                try await center.add(ReminderRequest(item: item, ruleId: rule, now: now, zone: zone))
+                try await center.add(ReminderRequest(item: item, ruleId: rule, now: now, zone: zone,
+                                                     adhanSound: inputs?.adhanSound ?? .system))
             } catch {
                 // An outdated pass leaves the failure to the newer one, which adds every wanted request again.
                 if isCurrent() { report(error) }
@@ -455,12 +460,13 @@ struct PendingReminder: Equatable, Sendable {
 }
 
 /// A planned notification to add, the rule it comes from, and the instant and zone it was planned in: a catch-up's
-/// delay and a calendar trigger's wall clock come from them.
+/// delay and a calendar trigger's wall clock come from them. «صوت الأذان» decides its sound.
 struct ReminderRequest: Equatable, Sendable {
     let item: PlannedNotification
     let ruleId: String
     let now: Date
     let zone: TimeZone
+    var adhanSound = AdhanSound.system
 }
 
 /// What the app reads from a reminder's `userInfo`.
@@ -468,15 +474,19 @@ struct ReminderPayload: Sendable, Equatable {
     let ruleId: String?
     /// The request ID (`PlannedNotification.id`).
     let requestId: String?
+    /// A reminder at a prayer's adhan that the app answers with the whole adhan («الأذان كاملًا»).
+    let playsAdhan: Bool
 
-    init(ruleId: String?, requestId: String?) {
+    init(ruleId: String?, requestId: String?, playsAdhan: Bool = false) {
         self.ruleId = ruleId
         self.requestId = requestId
+        self.playsAdhan = playsAdhan
     }
 
     init(_ userInfo: [AnyHashable: Any]) {
         ruleId = userInfo[ReminderModel.ruleIdKey] as? String
         requestId = userInfo[ReminderModel.targetKey] as? String
+        playsAdhan = userInfo[ReminderModel.adhanKey] as? Bool ?? false
     }
 
     /// The deck a tapped reminder opens; `nil` for a prayer reminder (it opens أوقات الصلاة).

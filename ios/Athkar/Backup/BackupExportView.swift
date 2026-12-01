@@ -11,6 +11,7 @@ struct BackupExportView: View {
     let hasCities: Bool
 
     @Environment(\.palette) private var palette
+    @Environment(AdhanPlayer.self) private var adhan: AdhanPlayer?
 
     init(app: AppModel) {
         _model = State(initialValue: app.makeBackupExport())
@@ -70,6 +71,7 @@ struct BackupExportView: View {
         .sheet(item: $model.file, onDismiss: { model.clear() }) { file in
             ShareSheet(url: file.url)
                 .ignoresSafeArea()
+                .adhanBar(adhan)
         }
         .onDisappear { if model.file == nil { model.clear() } }
     }

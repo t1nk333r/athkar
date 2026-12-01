@@ -411,6 +411,38 @@ final class ReminderReplanTests: XCTestCase {
         XCTAssertTrue(harness.world.reports.isEmpty)
     }
 
+    /// «صوت الأذان» reaches every request a pass adds, so the adapter gives the reminder at the adhan its sound; a
+    /// changed choice reaches the requests on the next pass, which replaces them under the same IDs.
+    @MainActor
+    func testTheAdhanSoundReachesEveryRequest() async throws {
+        let harness = try Harness([ishaRule, fajrRule])
+        harness.model.replan()
+        await harness.settle()
+        XCTAssertEqual(Set(harness.center.requests.map(\.adhanSound)), [.system])
+
+        harness.world.adhanSound = .full
+        harness.model.replan()
+        await harness.settle()
+        let requests = harness.center.requests
+        XCTAssertEqual(requests.count, 13, "today's Fajr reminder has passed")
+        XCTAssertEqual(Set(requests.map(\.adhanSound)), [.full])
+        let isha = requests.filter { $0.item.target == .prayer(.isha) }
+        XCTAssertEqual(isha.count, 7)
+        XCTAssertTrue(isha.allSatisfy { AdhanSound.full.playsFullAdhan(for: $0.item) })
+        // Fajr's reminder here is 10 minutes before the adhan: the system sound, and no adhan.
+        let fajr = requests.filter { $0.item.target == .prayer(.fajr) }
+        XCTAssertTrue(fajr.allSatisfy { AdhanSound.full.notificationSound(for: $0.item) == .standard })
+        XCTAssertTrue(harness.world.reports.isEmpty)
+    }
+
+    /// What a reminder's `userInfo` says about the whole adhan; absent is no.
+    func testThePayloadReadsTheAdhanFlag() {
+        let id = "prayer.isha.\(day(0))"
+        XCTAssertTrue(ReminderPayload([ReminderModel.targetKey: id, ReminderModel.adhanKey: true]).playsAdhan)
+        XCTAssertFalse(ReminderPayload([ReminderModel.targetKey: id]).playsAdhan)
+        XCTAssertFalse(ReminderPayload(ruleId: "prayer_isha", requestId: id).playsAdhan)
+    }
+
     /// The exit reminders' wording, with the minutes as «بقي …» says them.
     @MainActor
     func testTheExitReminderWording() {
@@ -588,6 +620,7 @@ private final class World {
     var tick: TimeInterval = 0
     var completeToday: Set<Period> = []
     var exits = ExitReminders()
+    var adhanSound = AdhanSound.system
     /// Moves every prayer time, as a location change does.
     var shift: TimeInterval = 0
     var reports: [any Error] = []
@@ -596,7 +629,7 @@ private final class World {
         let zone = self.zone
         let shift = self.shift
         return ReminderModel.PlanInputs(zone: zone, schedule: { schedule($0, zone: zone, shift: shift) },
-                                        completeToday: completeToday, exits: exits)
+                                        completeToday: completeToday, exits: exits, adhanSound: adhanSound)
     }
 
     /// The model's clock: `now`, which then moves on by `tick`.

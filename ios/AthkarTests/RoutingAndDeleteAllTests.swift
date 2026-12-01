@@ -28,10 +28,11 @@ final class RoutingAndDeleteAllTests: XCTestCase {
     private func makeApp(_ support: NativeTestSupport, center: RecordingReminderCenter = RecordingReminderCenter(),
                          diagnostics: MemoryDiagnosticsStore = MemoryDiagnosticsStore(),
                          widget: RecordingPrayerWidget = RecordingPrayerWidget(),
-                         clock: @escaping () -> Date = { Date() }, flags: UserDefaults? = nil) throws -> AppModel {
+                         clock: @escaping () -> Date = { Date() }, adhan: RecordingAdhanAudio = RecordingAdhanAudio(),
+                         flags: UserDefaults? = nil) throws -> AppModel {
         try AppModel(database: support.database, content: support.content, today: support.today,
                      notifications: center, reminderClock: clock, diagnosticsStore: diagnostics, widget: widget,
-                     flags: flags ?? self.flags())
+                     adhanAudio: adhan, flags: flags ?? self.flags())
     }
 
     // MARK: The أخرى layout
@@ -117,6 +118,100 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertEqual(app.rootTab, .adhkar)
         XCTAssertEqual(app.selection, .morning)
         XCTAssertEqual(app.routesOpened, 3)
+    }
+
+    /// A reminder planned with «الأذان كاملًا» plays the whole adhan when shown on screen or tapped, while that is still
+    /// the choice; once it plays, another tap does not start it again, and «إيقاف» stops it. Any other reminder, or
+    /// another choice, plays nothing.
+    @MainActor
+    func testAnAdhanReminderPlaysTheWholeAdhanWhileThatIsTheChoice() throws {
+        let audio = RecordingAdhanAudio()
+        let app = try makeApp(NativeTestSupport(), adhan: audio)
+        let adhan = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2026-10-14", playsAdhan: true)
+        XCTAssertFalse(app.playAdhan(for: adhan), "«الافتراضي» since it was planned")
+        XCTAssertTrue(app.prayer.setAdhanSound(.takbeer))
+        XCTAssertFalse(app.playAdhan(for: adhan))
+        XCTAssertEqual(audio.offsets, [])
+
+        XCTAssertTrue(app.prayer.setAdhanSound(.full))
+        XCTAssertFalse(app.playAdhan(for: ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2026-10-14")))
+        // Shown on screen: from the beginning, instead of the notification's takbeer.
+        XCTAssertTrue(app.playAdhan(for: adhan))
+        XCTAssertTrue(app.adhan.isPlaying)
+        let delivered = Date(timeIntervalSince1970: 1_760_450_000)
+        app.open(adhan, deliveredAt: delivered, openedAt: delivered.addingTimeInterval(5))
+        XCTAssertEqual(app.rootTab, .prayer)
+        XCTAssertEqual(audio.offsets, [0], "a tap while it plays does not start it again")
+        app.adhan.stop()
+        XCTAssertFalse(app.adhan.isPlaying)
+        XCTAssertEqual(audio.stops, 1)
+
+        // Ending by itself, or iOS stopping it, takes «إيقاف» away too.
+        XCTAssertTrue(app.playAdhan(for: adhan))
+        audio.end()
+        XCTAssertFalse(app.adhan.isPlaying)
+        XCTAssertEqual(audio.stops, 1)
+    }
+
+    /// A tapped reminder carries on from where the notification's takbeer has reached, starts from the beginning after
+    /// the takbeer, and only opens المواقيت once it is more than ten minutes old.
+    @MainActor
+    func testATappedAdhanStartsWhereTheTakbeerIsAndNotWhenStale() throws {
+        let audio = RecordingAdhanAudio()
+        let app = try makeApp(NativeTestSupport(), adhan: audio)
+        XCTAssertTrue(app.prayer.setAdhanSound(.full))
+        let adhan = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2026-10-14", playsAdhan: true)
+        let delivered = Date(timeIntervalSince1970: 1_760_450_000)
+        for (seconds, offset) in [(12.0, 12.0), (27.0, 0.0), (600.0, 0.0)] {
+            app.open(adhan, deliveredAt: delivered, openedAt: delivered.addingTimeInterval(seconds))
+            XCTAssertTrue(app.adhan.isPlaying, "\(seconds)")
+            XCTAssertEqual(audio.offsets.last, offset, "\(seconds)")
+            app.adhan.stop()
+        }
+        app.open(adhan, deliveredAt: delivered, openedAt: delivered.addingTimeInterval(601))
+        XCTAssertFalse(app.adhan.isPlaying)
+        app.open(adhan)
+        XCTAssertFalse(app.adhan.isPlaying, "a tap without its delivery date is not placed")
+        XCTAssertEqual(audio.offsets.count, 3)
+        XCTAssertEqual(app.rootTab, .prayer)
+    }
+
+    /// The tap that cold-launches the app waits for the app to attach, then plays the whole adhan; one shown while the
+    /// app is on screen plays it and silences the notification.
+    @MainActor
+    func testAColdLaunchTapPlaysTheAdhanOnceTheAppAttaches() throws {
+        let audio = RecordingAdhanAudio()
+        let app = try makeApp(NativeTestSupport(), adhan: audio)
+        XCTAssertTrue(app.prayer.setAdhanSound(.full))
+        let adhan = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2026-10-14", playsAdhan: true)
+        let taps = ReminderTaps()
+        taps.open(adhan, deliveredAt: Date().addingTimeInterval(-60))
+        XCTAssertFalse(app.adhan.isPlaying)
+        var shown: [ReminderPayload] = []
+        taps.attach(onShown: { payload, _ in shown.append(payload) },
+                    onOpen: { payload, date in app.open(payload, deliveredAt: date) },
+                    onAdhan: { payload in app.playAdhan(for: payload) })
+        XCTAssertTrue(app.adhan.isPlaying)
+        XCTAssertEqual(audio.offsets, [0])
+        XCTAssertEqual(app.rootTab, .prayer)
+        XCTAssertEqual(shown, [], "nothing was attached to mark it shown when it arrived")
+
+        app.adhan.stop()
+        XCTAssertTrue(taps.present(adhan, deliveredAt: Date()))
+        XCTAssertEqual(shown, [adhan])
+        XCTAssertTrue(app.adhan.isPlaying)
+        let other = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2026-10-15")
+        XCTAssertFalse(taps.present(other, deliveredAt: Date()))
+    }
+
+    /// The setting is stored, so the next launch plans with it.
+    @MainActor
+    func testTheAdhanSoundIsKeptForTheNextLaunch() throws {
+        let support = try NativeTestSupport()
+        XCTAssertEqual(try makeApp(support).prayer.adhanSound, .system)
+        XCTAssertTrue(try makeApp(support).prayer.setAdhanSound(.full))
+        XCTAssertEqual(try makeApp(support).prayer.adhanSound, .full)
+        XCTAssertEqual(try support.database.settings.value(for: .adhanSound), .full)
     }
 
     /// «رمضان» has its tab from 1 Sha'ban to the end of Shawwal (Umm al-Qura: Sha'ban 1448 from 2027-01-09, Shawwal
@@ -281,5 +376,31 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         // A replan afterwards still plans nothing.
         await app.reminders.replanAndWait()
         XCTAssertTrue(center.pendingIDs.isEmpty)
+    }
+}
+
+/// Plays nothing: records where each start begins and counts the stops, and ends the adhan when a test says.
+@MainActor
+final class RecordingAdhanAudio: AdhanAudio {
+    private(set) var offsets: [TimeInterval] = []
+    private(set) var stops = 0
+    private var onEnd: (@MainActor () -> Void)?
+
+    func start(at offset: TimeInterval, onEnd: @escaping @MainActor () -> Void) -> Bool {
+        offsets.append(offset)
+        self.onEnd = onEnd
+        return true
+    }
+
+    func stop() {
+        stops += 1
+        onEnd = nil
+    }
+
+    /// The adhan reaches its end.
+    func end() {
+        let onEnd = onEnd
+        self.onEnd = nil
+        onEnd?()
     }
 }

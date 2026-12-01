@@ -36,8 +36,8 @@ struct AdhkarReminderSection: View {
     }
 }
 
-/// «تنبيهات الصلاة»: a reminder per prayer, at the adhan or a few minutes before it, and the reminders before the
-/// yellowing and midnight, as cards on the page (``PageSection``), like الإعدادات.
+/// «تنبيهات الصلاة»: a reminder per prayer, at the adhan or a few minutes before it, the sound of the reminders at the
+/// adhan, and the reminders before the yellowing and midnight, as cards on the page (``PageSection``), like الإعدادات.
 struct PrayerRemindersView: View {
     let reminders: ReminderModel
     let prayer: PrayerTimesModel
@@ -55,6 +55,18 @@ struct PrayerRemindersView: View {
                     ForEach(Self.keys, id: \.self) { key in
                         row(key)
                     }
+                }
+                PageSection("صوت الأذان") {
+                    Picker("صوت الأذان", selection: Binding(get: { prayer.adhanSound }, set: { setAdhanSound($0) })) {
+                        ForEach(AdhanSound.allCases, id: \.self) { sound in
+                            Text(Self.adhanLabel(sound)).foregroundStyle(palette.textPrimary).tag(sound)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                    .accessibilityIdentifier("prayer.reminders.adhanSound")
+                } footer: {
+                    Text("بصوت الشيخ ناصر القطامي، في تنبيه «عند الأذان» وحده، وتبقى سائر التنبيهات بصوت الجهاز. لا يتجاوز صوت الإشعار ٣٠ ثانية، فيُسمع فيه التكبير، ويُرفع الأذان كاملًا إذا فتحت التنبيه أو وصل والتطبيق مفتوح. في الفجر يُكتفى بالتكبير لأن التسجيل بلا «الصلاة خير من النوم».")
                 }
                 PageSection("خروج الوقت") {
                     ForEach(ExitReminders.Kind.allCases, id: \.self) { kind in exitRow(kind) }
@@ -140,6 +152,20 @@ struct PrayerRemindersView: View {
         }
     }
 
+    /// A changed choice is stored, then the pending reminders are planned again with it.
+    private func setAdhanSound(_ sound: AdhanSound) {
+        guard sound != prayer.adhanSound, prayer.setAdhanSound(sound) else { return }
+        reminders.replan()
+    }
+
+    static func adhanLabel(_ sound: AdhanSound) -> String {
+        switch sound {
+        case .system: "الافتراضي"
+        case .takbeer: "التكبير — ناصر القطامي"
+        case .full: "الأذان كاملًا — ناصر القطامي"
+        }
+    }
+
     static func exitLabel(_ kind: ExitReminders.Kind) -> String {
         switch kind {
         case .asr: "قبل اصفرار الشمس"
@@ -199,5 +225,74 @@ struct ReminderStatusNote: View {
             guard let next = reminders.nextPending else { return base }
             return base + " التذكير القادم: \(next.title) \(Self.when(next.fireAt))."
         }
+    }
+}
+
+/// While the whole adhan plays (``AdhanPlayer``): what plays, and «إيقاف».
+struct AdhanBar: View {
+    let player: AdhanPlayer
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        if player.isPlaying {
+            HStack(spacing: 12) {
+                Image(systemName: "speaker.wave.2.fill")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(palette.accentStrong)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("الأذان").font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
+                    Text("بصوت الشيخ ناصر القطامي").font(.footnote).foregroundStyle(palette.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                Button { player.stop() } label: {
+                    Text("إيقاف")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(palette.onAccent)
+                        .padding(.horizontal, 18)
+                        .frame(minHeight: 44)
+                        .background(Capsule().fill(palette.accent))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("adhan.stop")
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 8)
+            .padding(.vertical, 8)
+            .background(Corner.box.fill(palette.surface))
+            .overlay(Corner.box.stroke(palette.border))
+            .padding(.horizontal, 13)
+            .padding(.vertical, 6)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .accessibilityIdentifier("adhan.bar")
+        }
+    }
+}
+
+extension View {
+    /// ``AdhanBar`` across the top while the whole adhan plays, so «إيقاف» is in reach wherever the user is. The root
+    /// takes it around the tab bar, and every sheet around its own root, the screens it pushes included; a sheet
+    /// covers the root's. The player goes into the environment, where a view that presents a sheet reads it
+    /// (`@Environment(AdhanPlayer.self)`) and hands it to the sheet.
+    func adhanBar(_ player: AdhanPlayer?) -> some View {
+        modifier(AdhanBarInset(player: player))
+    }
+}
+
+private struct AdhanBarInset: ViewModifier {
+    let player: AdhanPlayer?
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let player {
+                    AdhanBar(player: player)
+                        .animation(.default, value: player.isPlaying)
+                }
+            }
+            .environment(player)
     }
 }
