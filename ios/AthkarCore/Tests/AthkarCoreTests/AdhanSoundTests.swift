@@ -45,6 +45,25 @@ struct AdhanSoundTests {
         }
     }
 
+    /// A tap during the takbeer carries on from where it is, a later one starts from the beginning, and one more than
+    /// ten minutes after the delivery plays nothing.
+    @Test func whereTheWholeAdhanStartsAfterATap() {
+        let delivered = Date(timeIntervalSince1970: 1_000_000)
+        func offset(_ seconds: TimeInterval) -> TimeInterval? {
+            AdhanSound.startOffset(deliveredAt: delivered, openedAt: delivered.addingTimeInterval(seconds))
+        }
+        #expect(AdhanSound.takbeerDuration == 27)
+        #expect(offset(0) == 0)
+        #expect(offset(12.5) == 12.5)
+        #expect(offset(26.75) == 26.75)
+        #expect(offset(27) == 0)
+        #expect(offset(90) == 0)
+        #expect(offset(600) == 0)
+        #expect(offset(600.5) == nil)
+        #expect(offset(3600) == nil)
+        #expect(offset(-30) == 0, "a delivery after the tap, by the clock, is just delivered")
+    }
+
     @Test func storedValuesAreTheSchemaStrings() throws {
         #expect(AdhanSound.allCases.map(\.rawValue) == ["system", "takbeer", "full"])
         let database = try AppDatabase.inMemory()

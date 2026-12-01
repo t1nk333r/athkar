@@ -10,6 +10,7 @@ struct PrayerTimesView: View {
     let reminders: ReminderModel
 
     @Environment(\.palette) private var palette
+    @Environment(AdhanPlayer.self) private var adhan: AdhanPlayer?
     @State private var showsSettings = false
     @State private var showsReminders = false
     private let cities = CityDirectory.shared
@@ -43,10 +44,12 @@ struct PrayerTimesView: View {
         .task { await cities.load() }
         .sheet(isPresented: $showsReminders) {
             PrayerRemindersView(reminders: reminders, prayer: model)
+                .adhanBar(adhan)
                 .environment(\.palette, palette)
         }
         .sheet(isPresented: $showsSettings) {
             PrayerSettingsView(model: model)
+                .adhanBar(adhan)
                 .environment(\.palette, palette)
         }
         .sheet(isPresented: $showsManualLocation) {
@@ -55,6 +58,7 @@ struct PrayerTimesView: View {
                 latitude, longitude, label in
                 model.setManualLocation(latitude: latitude, longitude: longitude, label: label)
             }
+            .adhanBar(adhan)
             .environment(\.palette, palette)
         }
     }
@@ -470,6 +474,7 @@ struct LocationChip: View {
     let model: PrayerTimesModel
 
     @Environment(\.palette) private var palette
+    @Environment(AdhanPlayer.self) private var adhan: AdhanPlayer?
     @State private var showsCities = false
     private let cities = CityDirectory.shared
 
@@ -519,6 +524,7 @@ struct LocationChip: View {
             .onDisappear { showsCities = false }
             .sheet(isPresented: $showsCities) {
                 CityListView(model: model)
+                    .adhanBar(adhan)
                     .environment(\.palette, palette)
             }
         }

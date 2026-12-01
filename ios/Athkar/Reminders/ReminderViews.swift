@@ -265,19 +265,34 @@ struct AdhanBar: View {
             .background(Corner.box.fill(palette.surface))
             .overlay(Corner.box.stroke(palette.border))
             .padding(.horizontal, 13)
-            .padding(.bottom, 8)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .padding(.vertical, 6)
+            .transition(.move(edge: .top).combined(with: .opacity))
             .accessibilityIdentifier("adhan.bar")
         }
     }
 }
 
 extension View {
-    /// ``AdhanBar`` under a tab's content, above the tab bar, while the whole adhan plays.
-    func adhanBar(_ player: AdhanPlayer) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            AdhanBar(player: player)
-                .animation(.default, value: player.isPlaying)
-        }
+    /// ``AdhanBar`` across the top while the whole adhan plays, so «إيقاف» is in reach wherever the user is. The root
+    /// takes it around the tab bar, and every sheet around its own root, the screens it pushes included; a sheet
+    /// covers the root's. The player goes into the environment, where a view that presents a sheet reads it
+    /// (`@Environment(AdhanPlayer.self)`) and hands it to the sheet.
+    func adhanBar(_ player: AdhanPlayer?) -> some View {
+        modifier(AdhanBarInset(player: player))
+    }
+}
+
+private struct AdhanBarInset: ViewModifier {
+    let player: AdhanPlayer?
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let player {
+                    AdhanBar(player: player)
+                        .animation(.default, value: player.isPlaying)
+                }
+            }
+            .environment(player)
     }
 }

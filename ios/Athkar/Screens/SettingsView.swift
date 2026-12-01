@@ -144,6 +144,7 @@ struct SettingsView: View {
         .tint(palette.accentStrong)
         .sheet(item: $transfer) { model in
             TransferImportView(model: model)
+                .adhanBar(app.adhan)
                 .environment(\.palette, palette)
         }
         .fileImporter(isPresented: $choosesBackup, allowedContentTypes: TransferImportView.fileTypes) { picked in

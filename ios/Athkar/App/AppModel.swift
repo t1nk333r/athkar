@@ -19,7 +19,7 @@ final class AppModel {
     let tasbih: TasbihModel
     let prayer: PrayerTimesModel
     let reminders: ReminderModel
-    /// «الأذان كاملًا»: the whole adhan, played for its reminder (``playAdhan(for:)``).
+    /// «الأذان كاملًا»: the whole adhan, played for its reminder (``playAdhan(for:from:)``).
     let adhan: AdhanPlayer
     /// «التقويم».
     let calendar: CalendarModel
@@ -186,9 +186,12 @@ final class AppModel {
     }
 
     /// A tapped reminder: an adhkar reminder opens its deck (its route), a prayer reminder the المواقيت tab, a Ramadan
-    /// reminder رمضان. A reminder at the adhan with «الأذان كاملًا» plays the whole adhan too.
-    func open(_ payload: ReminderPayload) {
-        playAdhan(for: payload)
+    /// reminder رمضان. A reminder at the adhan with «الأذان كاملًا», delivered at `deliveredAt`, plays the whole adhan
+    /// too while it is recent: from where the notification's takbeer has reached, or from the beginning after it.
+    func open(_ payload: ReminderPayload, deliveredAt: Date? = nil, openedAt: Date = Date()) {
+        if let deliveredAt, let offset = AdhanSound.startOffset(deliveredAt: deliveredAt, openedAt: openedAt) {
+            playAdhan(for: payload, from: offset)
+        }
         if let route = AppRoute(reminder: payload) {
             open(route)
         } else if payload.isPrayer || payload.isExit {
@@ -200,12 +203,12 @@ final class AppModel {
         }
     }
 
-    /// Plays the whole adhan for a reminder planned with «الأذان كاملًا» (``ReminderPayload/playsAdhan``), unless the
-    /// choice has changed since. Returns whether it plays.
+    /// Plays the whole adhan, `offset` seconds in, for a reminder planned with «الأذان كاملًا»
+    /// (``ReminderPayload/playsAdhan``), unless the choice has changed since. Returns whether it plays.
     @discardableResult
-    func playAdhan(for payload: ReminderPayload) -> Bool {
+    func playAdhan(for payload: ReminderPayload, from offset: TimeInterval = 0) -> Bool {
         guard payload.playsAdhan, prayer.adhanSound == .full else { return false }
-        adhan.play()
+        adhan.play(from: offset)
         return adhan.isPlaying
     }
 

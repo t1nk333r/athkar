@@ -13,6 +13,7 @@ struct DeckView<Model: DeckModel>: View {
     let onDeckCompleted: () -> Void
 
     @Environment(\.palette) private var palette
+    @Environment(AdhanPlayer.self) private var adhan: AdhanPlayer?
     @Environment(\.readingMetrics) private var metrics
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -106,8 +107,10 @@ struct DeckView<Model: DeckModel>: View {
             switch presented {
             case let .source(source):
                 SourceSheet(number: source.number, item: source.item)
+                    .adhanBar(adhan)
             case .index:
                 DeckIndexView(model: model) { indexChoice = model.indexChoice(of: $0) }
+                    .adhanBar(adhan)
                     .environment(\.palette, palette)
                     .environment(\.readingMetrics, metrics)
             }

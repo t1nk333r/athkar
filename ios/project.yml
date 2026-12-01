@@ -131,7 +131,8 @@ targets:
             UIApplicationShortcutItemIconSymbolName: clock
         # The opportunistic reminder refresh (NATIVE_APP_PLAN.md §7.5): iOS decides whether and when it runs.
         BGTaskSchedulerPermittedIdentifiers: [$(ATHKAR_BUNDLE_ID).reminders.refresh]
-        UIBackgroundModes: [fetch]
+        # audio: «الأذان كاملًا» (AdhanPlayer) keeps playing once the phone is locked.
+        UIBackgroundModes: [fetch, audio]
         UILaunchScreen: {}
         UIAppFonts: [kfgqpc-uthman-taha-naskh.ttf, kfgqpc-hafs-v30.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

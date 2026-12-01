@@ -29,6 +29,21 @@ public enum AdhanSound: String, Codable, Sendable, CaseIterable {
         return key != .fajr
     }
 
+    /// How long the notification's takbeer plays: the opening of `adhan-full.m4a`, cut where the takbeer ends.
+    public static let takbeerDuration: TimeInterval = 27
+    /// How long after its delivery a tapped reminder still plays the whole adhan: a later tap only opens the app.
+    public static let openWindow: TimeInterval = 10 * 60
+
+    /// Where the whole adhan starts for a reminder opened `openedAt`, delivered `deliveredAt`, or `nil` past
+    /// ``openWindow``. Within ``takbeerDuration`` the notification is still playing the takbeer, so the adhan carries on
+    /// from the same instant; after it, the adhan starts from the beginning. A delivery in the future (a clock moved
+    /// back) counts as just delivered.
+    public static func startOffset(deliveredAt: Date, openedAt: Date) -> TimeInterval? {
+        let elapsed = max(0, openedAt.timeIntervalSince(deliveredAt))
+        guard elapsed <= openWindow else { return nil }
+        return elapsed < takbeerDuration ? elapsed : 0
+    }
+
     /// A prayer's reminder at its adhan, planned on time.
     private static func isAdhan(_ item: PlannedNotification) -> Bool {
         guard case .prayer = item.target else { return false }

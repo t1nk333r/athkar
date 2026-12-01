@@ -102,6 +102,7 @@ struct OtherSectionsView: View {
         }
         .sheet(item: $transfer) { model in
             TransferImportView(model: model)
+                .adhanBar(app.adhan)
                 .environment(\.palette, palette)
         }
     }

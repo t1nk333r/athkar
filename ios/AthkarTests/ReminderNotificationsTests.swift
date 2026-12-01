@@ -86,6 +86,17 @@ final class ReminderNotificationsTests: XCTestCase {
         XCTAssertNotNil(Bundle.main.url(forResource: "adhan-full", withExtension: "m4a"))
     }
 
+    /// On screen, a reminder sounds unless it asks for the whole adhan and the adhan plays instead.
+    func testAReminderOnScreenIsSilentOnlyWhileTheWholeAdhanPlays() {
+        let adhan = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2100-01-01", playsAdhan: true)
+        let other = ReminderPayload(ruleId: "prayer_isha", requestId: "prayer.isha.2100-01-01")
+        XCTAssertEqual(ReminderNotificationDelegate.presentationOptions(for: adhan, playsAdhan: true), [.banner, .list])
+        XCTAssertEqual(ReminderNotificationDelegate.presentationOptions(for: adhan, playsAdhan: false),
+                       [.banner, .list, .sound])
+        XCTAssertEqual(ReminderNotificationDelegate.presentationOptions(for: other, playsAdhan: true),
+                       [.banner, .list, .sound])
+    }
+
     @MainActor
     func testPendingRequestReadsItsTitleAndNextFireDate() {
         let pending = UserNotificationCenterAdapter.pending(UserNotificationCenterAdapter.request(fajrRequest()))
