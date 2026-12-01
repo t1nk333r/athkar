@@ -469,8 +469,9 @@ struct DhikrCardBody: View {
                 .cssLineHeight(size.textLineHeight, size: size.text,
                                face: item.isMushafText ? .mushaf : item.isQuran ? .quran : .system)
                 .foregroundStyle(palette.textPrimary)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // Ayat are centred under their basmala, as in a mushaf; other adhkar start at the leading edge.
+                .multilineTextAlignment(item.isQuran ? .center : .leading)
+                .frame(maxWidth: .infinity, alignment: item.isQuran ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .allowsHitTesting(false)
                 .accessibilityIdentifier("deck.card.text.fit-\(step)")
