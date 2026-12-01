@@ -68,7 +68,8 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(picked(sel)["content"],
                          {"content-validate", "content-review-test", "content-export-pwa", "fixtures"})
         self.assertEqual(picked(sel)["models"], {
-            "AdhkarCardSourceTests", "AdhkarPersistenceTests", "BundledIntegrityTests", "CalendarModelTests", "DayRolloverTests",
+            "AdhkarCardSourceTests", "AdhkarPersistenceTests", "AdvanceUnfinishedTests", "BundledIntegrityTests",
+            "CalendarModelTests", "DayRolloverTests",
             "DeckIndexReachabilityTests",
             "DiagnosticsReportTests", "MigrationPrivacyTests", "PortableModelTests",
             "ReadingDeckModelTests", "ReadingPersistenceTests", "ReminderReplanTests", "RuqyahPersistenceTests",
