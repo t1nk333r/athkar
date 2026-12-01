@@ -315,11 +315,12 @@ struct TransferImporterTests {
         let database = try AppDatabase.inMemory()
         try database.settings.set(TextSize.large, for: .textSize)
         let code = TransferSamples.code(envelope: TransferSamples.envelope(
-            preferences: #"{"theme":"dark","textSize":"small","lineSpacing":"comfortable","haptics":false,"longOrder":"last","longOrderPromptAnswered":true}"#,
+            preferences: #"{"theme":"dark","textSize":"small","lineSpacing":"comfortable","haptics":false,"longOrder":"last","longOrderPromptAnswered":true,"colourTheme":"amoled"}"#,
             calculation: #""calculationMethod":"umm-al-qura","asrSchool":"standard""#))
         let plan = try transfer(try TransferSamples.container(code), into: database)
-        #expect(plan.settings == [.theme, .haptics, .longOrder, .longOrderPromptAnswered, .calculation])
+        #expect(plan.settings == [.theme, .colourTheme, .haptics, .longOrder, .longOrderPromptAnswered, .calculation])
         #expect(try database.settings.value(for: .theme) == .dark)
+        #expect(try database.settings.value(for: .colourTheme) == .amoled)
         #expect(try database.settings.value(for: .textSize) == .large)
         #expect(try database.settings.value(for: .haptics) == false)
         #expect(try database.settings.value(for: .calculationMethod) == .ummAlQura)
@@ -327,6 +328,19 @@ struct TransferImporterTests {
         // Reminders and location never transfer.
         #expect(try database.reader.read { try ReminderRule.fetchCount($0) } == 0)
         #expect(try database.reader.read { try LocationProfile.fetchCount($0) } == 0)
+    }
+
+    /// `colourTheme` is optional: a code without it (every code before the colours, and every classic one) plans no
+    /// colours, «الكلاسيكي» plans nothing, and a value the app does not know rejects the code.
+    @Test func colourThemeIsOptionalAndChecked() throws {
+        let without = try transfer(try TransferSamples.container(TransferSamples.code()), into: try AppDatabase.inMemory())
+        #expect(!without.settings.contains(.colourTheme))
+        let classic = TransferSamples.code(envelope: TransferSamples.envelope(
+            preferences: #"{"theme":"system","textSize":"medium","lineSpacing":"comfortable","haptics":true,"longOrder":"original","longOrderPromptAnswered":false,"colourTheme":"classic"}"#))
+        #expect(try transfer(try TransferSamples.container(classic), into: try AppDatabase.inMemory()).settings.isEmpty)
+        let unknown = TransferSamples.code(envelope: TransferSamples.envelope(
+            preferences: #"{"theme":"system","textSize":"medium","lineSpacing":"comfortable","haptics":true,"longOrder":"original","longOrderPromptAnswered":false,"colourTheme":"sepia"}"#))
+        #expect(throws: (any Error).self) { try TransferSamples.container(unknown) }
     }
 
     @Test func somethingRecordedAfterThePreviewStopsTheWrite() throws {

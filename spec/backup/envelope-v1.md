@@ -59,6 +59,7 @@ made before its export moved into the transfer code. The native app's own export
 | `preferences.haptics` | boolean | `athkar-haptics` / `ruqyah-haptics` ≠ `"off"` |
 | `preferences.longOrder` | `last` \| `original` | athkar only: `athkar-long-order-v1` (absent key = `original`) |
 | `preferences.longOrderPromptAnswered` | boolean | athkar only: `athkar-long-order-prompt-v1 === "answered"` |
+| `preferences.colourTheme` | `classic` \| `navy` \| `amoled`, optional | athkar only: `athkar-colour-theme`, written only when it is not `classic` (absent = `classic`). A file with it is not readable by an app that predates it |
 
 Not exported: `athkar-install-onboarding-v1`.
 

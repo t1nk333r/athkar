@@ -40,7 +40,8 @@ private enum Tables {
             haptics: try stored(.haptics, in: db),
             longOrder: try stored(.longOrder, in: db),
             longOrderPromptAnswered: try stored(.longOrderPromptAnswered, in: db),
-            homePrayerRow: try stored(.homePrayerRow, in: db))
+            homePrayerRow: try stored(.homePrayerRow, in: db),
+            colourTheme: try stored(.colourTheme, in: db))
     }
 
     static func prayerSettings(in db: Database) throws -> NativeBackup.PrayerSettings {
