@@ -12,6 +12,9 @@ locale; 1.0 lists Arabic only. Each file is pasted into App Store Connect as it 
 | `description.txt` | Description | 4,000 characters |
 | `whats_new.txt` | What's New in this version | 4,000 characters |
 
+`listing.md` holds the other answers App Store Connect asks for: category, age rating, privacy, URLs and the notes for
+App Review.
+
 The copy names only what the app does on `main`. Update it in the same change that adds or removes a feature it
 mentions. The privacy label is «Data Not Collected», as `privacy.html` explains.
 

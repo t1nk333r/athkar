@@ -37,6 +37,7 @@ from pathlib import Path
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
+from PIL import Image
 
 REPO = Path(__file__).resolve().parent.parent
 FONT = REPO / "fonts" / "kfgqpc-uthman-taha-naskh.ttf"
@@ -117,6 +118,9 @@ def icon_set(name: str, drawings: dict, work: Path) -> None:
     for appearance, source in drawings.items():
         filename = f"{name}-1024{'' if appearance == 'any' else '-' + appearance}.png"
         render(source, folder / filename, SIDE, work)
+        if appearance == "any":
+            # App Store validation rejects a marketing icon with an alpha channel (ITMS-90717), even an opaque one.
+            Image.open(folder / filename).convert("RGB").save(folder / filename)
         image = {"idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": filename}
         if appearance != "any":
             image["appearances"] = [{"appearance": "luminosity", "value": appearance}]
