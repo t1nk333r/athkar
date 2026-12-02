@@ -10,7 +10,7 @@ final class DeviceHeading: NSObject {
     /// The heading the screen may use: empty while stopped and after an invalid heading or a heading failure.
     private(set) var reading = HeadingReading()
 
-    let isAvailable = CLLocationManager.headingAvailable()
+    let isAvailable = TestHooks.heading != nil || CLLocationManager.headingAvailable()
 
     @ObservationIgnored private let manager = CLLocationManager()
 
@@ -24,6 +24,10 @@ final class DeviceHeading: NSObject {
 
     func start() {
         reading.start()
+        if let fixed = TestHooks.heading {
+            reading.update(trueHeading: fixed, magneticHeading: fixed, accuracy: 5)
+            return
+        }
         guard isAvailable else { return }
         switch manager.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways: manager.startUpdatingLocation()

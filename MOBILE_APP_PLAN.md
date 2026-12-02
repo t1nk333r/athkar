@@ -666,6 +666,10 @@ Proceed only after a threat model and product decision confirm demand.
 
 ### iOS public identity: remove the Account Holder's personal name
 
+> **Amended 2026-12-02.** The owner chose to publish 1.0 with their existing Apple Developer membership, without first
+> converting to an organization (`plans/app-store-release.md`, D1). If that membership is an individual one, the App
+> Store shows the owner's legal name as seller and developer. The steps below remain the path to a brand name later.
+
 #### What can and cannot be hidden
 
 Apple must know the real Account Holder and legal entity. The goal is to remove the person's name from everything the App Store shows publicly, not to give Apple false information.

@@ -23,8 +23,8 @@ settings:
     PRODUCT_BUNDLE_IDENTIFIER: $(ATHKAR_BUNDLE_ID)
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
-    # iPhone and iPad, Xcode's default, written out: the App Store's device scope is the owner's decision D3.
-    TARGETED_DEVICE_FAMILY: "1,2"
+    # iPhone only (plans/app-store-release.md, D3): no iPad layout or iPad screenshot set for 1.0.
+    TARGETED_DEVICE_FAMILY: "1"
 targets:
   Athkar:
     type: application

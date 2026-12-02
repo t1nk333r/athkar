@@ -22,7 +22,7 @@ whole adhan.
 
 ## Licence
 
-No licence is stated for the recording. That is acceptable for the sideloaded build. Before an App Store release, the
-rights must be cleared or the files replaced (plans/app-store-release.md).
+No licence is stated for the recording. On 2026-12-02 the owner chose to keep it in the App Store build too, because
+the other adhan apps carry the same recording (plans/app-store-release.md, "Decided on 2026-12-02").
 
 Do not re-encode the files. Their hashes are recorded above.

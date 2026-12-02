@@ -7,6 +7,22 @@ touch them, and each waits behind a placeholder or a default: the device family 
 and the contact address on the support page (an owner choice that depends on D1). Slice 4 onwards waits for the
 identity gate.
 
+## Decided on 2026-12-02
+
+The owner asked to launch on the App Store and answered:
+
+- **D1:** publish with the owner's existing Apple Developer membership, with no organization conversion first. This
+  overrides the organization gate in `NATIVE_APP_PLAN.md` §8.1 and `MOBILE_APP_PLAN.md` §20, and both now say so. The
+  EU trader-status answer is still the owner's to give in App Store Connect.
+- **D2:** the store name is «بكرة وأصيلا», with the Arabic subtitle and Arabic-only metadata in `store/ar/`.
+- **D3:** iPhone only. `TARGETED_DEVICE_FAMILY` is `1`.
+- **D4:** submit `main` as it is at release time. Nothing in the app is marked «قريبًا» any more, and the restyle (B) and
+  the tab bar (C) have merged.
+- **Adhan recording:** keep «صوت الأذان» in the store build. The owner notes that the other adhan apps all carry this
+  recording (`audio/README.md`).
+
+D5 (the bundle ID) and D6 (Feather after launch) are still open. Slice 4 sets D5 when the App IDs are registered.
+
 This plan does not replace `NATIVE_APP_PLAN.md` §8 or `MOBILE_APP_PLAN.md` §20. It turns them into work against
 the code as it is today. Where it departs from them, the departure is listed as a decision.
 
@@ -28,7 +44,7 @@ The App Store needs things that path never had:
 | Privacy policy and support URLs | None published. Both are required fields. | — |
 | Store screenshots | `ScreenshotUITests` captures deck, ruqyah, settings and prayer times in light and dark at three text sizes, to `/tmp/slice4-shots`, at whatever simulator runs it. | `ios/AthkarUITests/ScreenshotUITests.swift` |
 | Upload | None. | — |
-| Adhan recording rights | «صوت الأذان» bundles Sheikh Nasser Al-Qatami's adhan from archive.org, where no licence is stated. That is fine for sideloading. Clear the rights, or replace the recording, before an App Store release. | `audio/README.md` |
+| Adhan recording rights | «صوت الأذان» bundles Sheikh Nasser Al-Qatami's adhan from archive.org, where no licence is stated. The owner chose to keep it in the store build (decided 2026-12-02). | `audio/README.md` |
 
 Already in place: Arabic location and camera usage strings, the privacy screen (`PrivacyView.swift`), delete-all,
 backup export and PWA import, `content/REVIEW.md`, and font licences that permit free distribution but forbid
@@ -143,7 +159,8 @@ the owner's separate authorisation, and stays open in the PR until then.
 
 Owner steps (an agent cannot do these): enrol or convert the membership, accept the agreements (a free app needs
 no Paid Apps agreement, tax or banking details), answer the EU trader-status question from D1, register the App IDs, create the App Store Connect record
-with the chosen developer name, create an App Store Connect API key with the App Manager role, and add the secrets and
+with the chosen developer name, create a team App Store Connect API key with the Admin role (automatic signing needs it to create the
+cloud-managed distribution certificate), and add the secrets and
 variables from slice 3. Record the Team ID, bundle ID and Apple ID of the app privately, never in this repository
 (`MOBILE_APP_PLAN.md` §20).
 
@@ -164,7 +181,7 @@ iPhone, the internal TestFlight build must pass these checks:
 
 - App Store Connect: category (Lifestyle or Reference), age rating questionnaire, privacy label «Data Not
   Collected», content-rights answer (the Quran text and fonts are KFGQPC's, used under their licence; the adhkar sources are
-  in `content/REVIEW.md`; the adhan recording only once its rights are cleared, `audio/README.md`), price Free,
+  in `content/REVIEW.md`; the adhan recording as `audio/README.md` records it), price Free,
   availability, privacy and support URLs, screenshots from slice 2, copy from `store/ar/`.
 - External TestFlight group drawn from PWA users. Apple reviews the first external build. One tester completes S4
   (`NATIVE_APP_PLAN.md` §1.4).

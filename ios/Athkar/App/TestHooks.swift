@@ -45,6 +45,16 @@ enum TestHooks {
         #endif
     }
 
+    /// A fixed compass heading in degrees (`ATHKAR_UITEST_HEADING`), so the القبلة screen has a heading on a simulator,
+    /// which has no compass.
+    static var heading: Double? {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["ATHKAR_UITEST_HEADING"].flatMap { Double($0) }
+        #else
+        nil
+        #endif
+    }
+
     /// A UI test that starts from an empty database (`--reset-data`) is offered the first-launch import only with
     /// `ATHKAR_UITEST_IMPORT_OFFER=1`; otherwise the offer is closed for good, so the أخرى list keeps its layout in
     /// every other test and its relaunches.
