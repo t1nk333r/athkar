@@ -386,6 +386,10 @@ Capture all of these requirements in fixtures under `spec/reminders/fixtures/` b
 
 ### 8.1 Hard prerequisite gate: organization publisher identity
 
+> **Amended 2026-12-02.** The owner chose to publish with their existing Apple Developer membership, without first
+> converting to an organization (`plans/app-store-release.md`, D1). The organization condition below no longer
+> applies. The developer-name and private-Team-ID conditions still do.
+
 Section 20 of `MOBILE_APP_PLAN.md` is authoritative and is restated here, not summarised. Until the following conditions are met, there must be **no App Store Connect app record, no TestFlight upload, and no bundle ID reservation for the product**:
 
 - An Apple Developer Program **organization** membership exists (or an individual membership has been converted), with the legal entity, D-U-N-S, domain, and domain email in place.
@@ -449,11 +453,11 @@ Slices 2–4 may proceed while the identity gate is pending; nothing in them dep
 
 ### 8.5 Contents of the first App Store submission
 
-- iOS 1.0 scope exactly as the 1.0 column of section 3.3, nothing from 1.1.
+- iOS 1.0 scope: the app as it is on `main` at release time (amended 2026-12-02, `plans/app-store-release.md` D4).
 - Packs `adhkar.v1`, `ruqyah.v1` with a completed `REVIEW.md` entry each.
 - Privacy nutrition label: no data collected. Location permission string in Arabic explaining one-shot use for prayer times only. Notification permission requested contextually.
 - App Store copy in Arabic (primary) with English metadata secondary if the user chooses (decision 11.7).
-- Support URL and privacy-policy URL on the organization domain (identity gate).
+- Support URL and privacy-policy URL: `privacy.html` and `support.html` on the GitHub Pages site.
 - Screenshots: RTL, light and dark, deck, prayer times, Today, calendar.
 - Release notes state the PWA import path in one sentence.
 

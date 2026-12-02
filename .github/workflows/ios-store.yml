@@ -2,8 +2,9 @@
 # build (plans/app-store-release.md, slice 3). Dormant until the account exists: while any secret or variable below is
 # missing it writes a notice and succeeds, and does nothing else. See docs/agents/ios-linux.md, "GitHub workflow".
 #
-# Secrets: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (an App Store Connect API key with the App Manager role, the .p8
-# file's text). Variables: ATHKAR_BUNDLE_ID (the final bundle ID, kept out of the repository) and APPLE_TEAM_ID.
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the .p8 file's text). The key is a team App Store Connect API key
+# with the Admin role, which automatic signing needs to create the cloud-managed distribution certificate. Variables:
+# ATHKAR_BUNDLE_ID (the final bundle ID, kept out of the repository) and APPLE_TEAM_ID.
 name: iOS App Store
 
 on:
