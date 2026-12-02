@@ -33,6 +33,10 @@ final class StoreScreenshotUITests: DeckTestCase {
             app.activate()
             selectTab("morning")
             readMorning(through: 26)
+            // The completion sheet covers the tab bar until it is closed.
+            XCTAssertTrue(app.buttons["completion.dismiss"].waitForExistence(timeout: 4), "the completion sheet")
+            app.buttons["completion.dismiss"].tap()
+            XCTAssertTrue(wait { !app.buttons["completion.dismiss"].exists })
         }
         XCUIDevice.shared.press(.home)
         try setDayOffset(0, clock)
