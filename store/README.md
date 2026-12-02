@@ -5,7 +5,7 @@ locale; 1.0 lists Arabic only. Each file is pasted into App Store Connect as it 
 
 | File | Field | Limit |
 | --- | --- | --- |
-| `name.txt` | Name | 30 characters, unique on the store. A placeholder until the owner chooses the name (decision D2, #13) |
+| `name.txt` | Name | 30 characters, unique on the store (decision D2). The store searches it with the subtitle and keywords, so the three don't repeat a word |
 | `subtitle.txt` | Subtitle | 30 characters |
 | `promotional_text.txt` | Promotional text, changeable without a review | 170 characters |
 | `keywords.txt` | Keywords, comma-separated, no spaces after commas | 100 characters |

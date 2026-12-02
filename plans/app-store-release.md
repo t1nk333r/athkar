@@ -14,7 +14,10 @@ The owner asked to launch on the App Store and answered:
 - **D1:** publish with the owner's existing Apple Developer membership, with no organization conversion first. This
   overrides the organization gate in `NATIVE_APP_PLAN.md` §8.1 and `MOBILE_APP_PLAN.md` §20, and both now say so. The
   EU trader-status answer is still the owner's to give in App Store Connect.
-- **D2:** the store name is «بكرة وأصيلا», with the Arabic subtitle and Arabic-only metadata in `store/ar/`.
+- **D2:** the store name is «بكرة وأصيلا - أذكار ومواقيت», with the Arabic subtitle and Arabic-only metadata in
+  `store/ar/`. The owner first chose «بكرة وأصيلا» alone, then heard that the public would not understand it, so
+  the store name now says what the app is. The home-screen name (`CFBundleDisplayName`, app and widget) is «أذكار».
+  The app's own title and the privacy and support pages keep «بكرة وأصيلا».
 - **D3:** iPhone only. `TARGETED_DEVICE_FAMILY` is `1`.
 - **D4:** submit `main` as it is at release time. Nothing in the app is marked «قريبًا» any more, and the restyle (B) and
   the tab bar (C) have merged.
