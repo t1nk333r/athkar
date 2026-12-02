@@ -62,7 +62,9 @@ The copy itself is in `ar/`. Fields marked *owner* hold the owner's own details,
 - Location is optional. On the المواقيت tab, «تحديد الموقع» asks for location once; «إدخال يدوي» takes a place without it.
 - Reminders are local notifications, asked for only when a reminder is turned on.
 - On the الأذكار tab, tap the card to count each dhikr; the deck moves on when its count is reached.
-- The adhan sound is optional: «صوت الأذان» in «تنبيهات الصلاة».
+- The adhan sound is optional: «صوت الأذان» in «تنبيهات الصلاة». With «الأذان كاملًا» chosen, opening a prayer
+  reminder plays the whole adhan (about two minutes), with «إيقاف» on screen; the audio background mode keeps it
+  playing when the phone locks. Nothing else plays in the background.
 ```
 
 ## Export compliance
