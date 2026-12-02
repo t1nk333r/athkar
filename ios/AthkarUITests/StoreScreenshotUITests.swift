@@ -6,7 +6,8 @@ import XCTest
 /// `store_screenshots` input of ios-ipa.yml), and writes `/tmp/store-shots/<device>/NN-<screen>-<theme>.png`; the
 /// workflow drops the alpha channel and uploads them. The date and the times follow the day it runs, in Riyadh's time
 /// zone (`TZ`); the compass faces the Qibla (`ATHKAR_UITEST_HEADING`), and three earlier days with the morning adhkar
-/// read in full give «التقويم» days to show.
+/// read in full give «التقويم» days to show. In the first three days of a month the app's date moves on to the 4th,
+/// so those days are in the month the calendar shows.
 final class StoreScreenshotUITests: DeckTestCase {
     private var directory: URL!
 
@@ -26,8 +27,11 @@ final class StoreScreenshotUITests: DeckTestCase {
         launch(environment: ["ATHKAR_UITEST_DAY_OFFSET_FILE": clock.path, "TZ": "Asia/Riyadh",
                              "ATHKAR_UITEST_HEADING": "244"])
 
-        // The morning adhkar read in full on the three days before today, for the calendar.
-        for day in [-3, -2, -1] {
+        // The morning adhkar read in full on the three days before the app's date, for the calendar.
+        var riyadh = Calendar(identifier: .gregorian)
+        riyadh.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Riyadh"))
+        let shown = max(0, 4 - riyadh.component(.day, from: Date()))
+        for day in shown - 3 ..< shown {
             XCUIDevice.shared.press(.home)
             try setDayOffset(day, clock)
             app.activate()
@@ -39,7 +43,7 @@ final class StoreScreenshotUITests: DeckTestCase {
             XCTAssertTrue(wait { !app.buttons["completion.dismiss"].exists })
         }
         XCUIDevice.shared.press(.home)
-        try setDayOffset(0, clock)
+        try setDayOffset(shown, clock)
         app.activate()
 
         // Riyadh, entered by hand, so the prayer times, qibla and calendar have a place.
