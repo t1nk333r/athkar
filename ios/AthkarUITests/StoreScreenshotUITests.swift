@@ -4,7 +4,9 @@ import XCTest
 /// أخرى list, the المواقيت and القبلة tabs and «التقويم» in المزيد, in light and dark, for Riyadh entered by hand so no
 /// shot shows where it was taken. It runs only when the workflow asks for it (`TEST_RUNNER_ATHKAR_STORE_SHOTS=1`, the
 /// `store_screenshots` input of ios-ipa.yml), and writes `/tmp/store-shots/<device>/NN-<screen>-<theme>.png`; the
-/// workflow drops the alpha channel and uploads them. The date and the times follow the day it runs.
+/// workflow drops the alpha channel and uploads them. The date and the times follow the day it runs, in Riyadh's time
+/// zone (`TZ`); the compass faces the Qibla (`ATHKAR_UITEST_HEADING`), and three earlier days with the morning adhkar
+/// read in full give «التقويم» days to show.
 final class StoreScreenshotUITests: DeckTestCase {
     private var directory: URL!
 
@@ -19,8 +21,23 @@ final class StoreScreenshotUITests: DeckTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
-    func testCaptureTheStoreSet() {
-        launch()
+    func testCaptureTheStoreSet() throws {
+        let clock = try makeDayClock()
+        launch(environment: ["ATHKAR_UITEST_DAY_OFFSET_FILE": clock.path, "TZ": "Asia/Riyadh",
+                             "ATHKAR_UITEST_HEADING": "244"])
+
+        // The morning adhkar read in full on the three days before today, for the calendar.
+        for day in [-3, -2, -1] {
+            XCUIDevice.shared.press(.home)
+            try setDayOffset(day, clock)
+            app.activate()
+            selectTab("morning")
+            readMorning(through: 26)
+        }
+        XCUIDevice.shared.press(.home)
+        try setDayOffset(0, clock)
+        app.activate()
+
         // Riyadh, entered by hand, so the prayer times, qibla and calendar have a place.
         openRootTab("المواقيت")
         XCTAssertTrue(app.buttons["prayer.manual"].waitForExistence(timeout: 3))
@@ -38,11 +55,7 @@ final class StoreScreenshotUITests: DeckTestCase {
         // Progress to show: the first five morning adhkar read, and three ruqyah segments.
         openRootTab("الأذكار")
         selectTab("morning")
-        for index in 1...5 {
-            expectPosition(index, of: 26)
-            if app.buttons["deck.card.target"].exists { chooseTarget(1) }
-            tapCard(remainingTaps())
-        }
+        readMorning(through: 5)
         selectTab("ruqyah")
         for segment in 1...3 {
             expectPosition(segment, of: 6, noun: "المقطع")
@@ -74,6 +87,15 @@ final class StoreScreenshotUITests: DeckTestCase {
             shot("06-calendar-\(themeName)")
             openRootTab("الأذكار")
             selectTab("morning")
+        }
+    }
+
+    /// Reads the morning adhkar from the first through `last`, a target of one where an item offers a choice.
+    private func readMorning(through last: Int) {
+        for index in 1...last {
+            expectPosition(index, of: 26)
+            if app.buttons["deck.card.target"].exists { chooseTarget(1) }
+            tapCard(remainingTaps())
         }
     }
 
