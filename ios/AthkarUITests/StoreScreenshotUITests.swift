@@ -94,12 +94,19 @@ final class StoreScreenshotUITests: DeckTestCase {
         }
     }
 
-    /// Reads the morning adhkar from the first through `last`, a target of one where an item offers a choice.
+    /// Reads the morning adhkar from the first through `last`, a target of one where an item offers a choice. A run of a
+    /// hundred taps can lose one, so an item still unfinished after its taps gets the taps it still lacks.
     private func readMorning(through last: Int) {
         for index in 1...last {
             expectPosition(index, of: 26)
             if app.buttons["deck.card.target"].exists { chooseTarget(1) }
-            tapCard(remainingTaps())
+            for _ in 0..<3 {
+                tapCard(remainingTaps())
+                let finished = index == 26
+                    ? app.buttons["completion.dismiss"].waitForExistence(timeout: 2)
+                    : wait(timeout: 2) { position.label == "الذكر \(ar(index + 1)) من \(ar(26))" }
+                if finished { break }
+            }
         }
     }
 
