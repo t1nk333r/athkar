@@ -1,0 +1,69 @@
+# Temporary: reads the TestFlight state of the app from the App Store Connect API, to find why App Store Connect
+# answers "There was an error processing your request". Read-only. Prints states and whether fields are filled,
+# never their values: this repository's logs are public. Runs only on pushes to diag/asc-beta.
+name: ASC beta status
+on:
+  push:
+    branches: [diag/asc-beta]
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      ATHKAR_BUNDLE_ID: ${{ vars.ATHKAR_BUNDLE_ID }}
+    steps:
+      - run: pip install --quiet pyjwt==2.10.1 cryptography==44.0.0 requests==2.32.3
+      - shell: python
+        run: |
+          import os, time, jwt, requests
+          token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 900,
+                              "aud": "appstoreconnect-v1"}, os.environ["ASC_KEY_P8"], algorithm="ES256",
+                             headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          H = {"Authorization": f"Bearer {token}"}
+          def get(path, **params):
+              r = requests.get("https://api.appstoreconnect.apple.com" + path, headers=H, params=params, timeout=30)
+              if r.status_code >= 400:
+                  print(f"{path}: HTTP {r.status_code} {[e.get('code') + ': ' + e.get('detail', '') for e in r.json().get('errors', [])]}")
+                  return {"data": []}
+              return r.json()
+          filled = lambda v: "filled" if v else "EMPTY"
+          apps = get("/v1/apps", **{"filter[bundleId]": os.environ["ATHKAR_BUNDLE_ID"]})["data"]
+          print("apps found:", len(apps))
+          if not apps: raise SystemExit
+          app = apps[0]["id"]
+          print("app name:", apps[0]["attributes"]["name"], "| primary locale:", apps[0]["attributes"]["primaryLocale"])
+          for b in get("/v1/builds", **{"filter[app]": app, "include": "buildBetaDetail,preReleaseVersion"})["data"]:
+              a = b["attributes"]
+              print(f"build {a['version']}: processing={a['processingState']} expired={a['expired']} "
+                    f"usesNonExemptEncryption={a.get('usesNonExemptEncryption')} minOS={a.get('minOsVersion')}")
+              d = get(f"/v1/builds/{b['id']}/buildBetaDetail")["data"]
+              if d: print("  internal:", d["attributes"].get("internalBuildState"), "| external:", d["attributes"].get("externalBuildState"),
+                          "| autoNotify:", d["attributes"].get("autoNotifyEnabled"))
+              for s in get(f"/v1/builds/{b['id']}/betaAppReviewSubmission")["data"] and [get(f"/v1/builds/{b['id']}/betaAppReviewSubmission")["data"]] or []:
+                  print("  beta review submission:", s["attributes"].get("betaReviewState"))
+              for l in get(f"/v1/builds/{b['id']}/betaBuildLocalizations")["data"]:
+                  print(f"  what-to-test [{l['attributes']['locale']}]:", filled(l["attributes"].get("whatsNew")))
+          rd = get(f"/v1/apps/{app}/betaAppReviewDetail")["data"]
+          if rd:
+              a = rd["attributes"]
+              print("beta review detail:", {k: filled(a.get(k)) for k in ["contactFirstName", "contactLastName", "contactPhone", "contactEmail", "notes"]},
+                    "demoAccountRequired:", a.get("demoAccountRequired"))
+          for l in get(f"/v1/apps/{app}/betaAppLocalizations")["data"]:
+              a = l["attributes"]
+              print(f"beta app localization [{a['locale']}]:", {k: filled(a.get(k)) for k in ["description", "feedbackEmail", "privacyPolicyUrl", "marketingUrl"]})
+          bl = get(f"/v1/apps/{app}/betaLicenseAgreement")["data"]
+          print("beta licence agreement:", filled(bl and bl["attributes"].get("agreementText")))
+          for g in get(f"/v1/apps/{app}/betaGroups")["data"]:
+              a = g["attributes"]
+              builds = [x["attributes"]["version"] for x in get(f"/v1/betaGroups/{g['id']}/builds")["data"]]
+              testers = get(f"/v1/betaGroups/{g['id']}/betaTesters")["data"]
+              print(f"group {a['name']!r}: internal={a['isInternalGroup']} publicLinkEnabled={a.get('publicLinkEnabled')} "
+                    f"publicLink={'set' if a.get('publicLink') else 'none'} builds={builds} testers={len(testers)} "
+                    f"states={[t['attributes'].get('state') for t in testers]} inviteTypes={[t['attributes'].get('inviteType') for t in testers]}")
+          users = get("/v1/users")["data"]
+          print("App Store Connect users:", len(users), "roles:", [u["attributes"]["roles"] for u in users])
