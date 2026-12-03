@@ -51,6 +51,7 @@ jobs:
                   la = l["attributes"]
                   print(f"  localization [{la['locale']}]: name={'set' if la.get('name') else 'EMPTY'} subtitle={'set' if la.get('subtitle') else 'EMPTY'} privacyPolicyUrl={'set' if la.get('privacyPolicyUrl') else 'EMPTY'}")
           rd = get(f"/v1/apps/{aid}/betaAppReviewDetail")["data"]["attributes"]
+          print("beta review sign-in:", {k: rd.get(k) for k in ["demoAccountRequired"]}, "demo name:", shape(rd.get("demoAccountName")))
           print("beta review contact shapes:", {k: shape(rd.get(k)) for k in ["contactFirstName", "contactLastName", "contactPhone", "contactEmail"]},
                 "notes:", "set" if rd.get("notes") else "EMPTY")
           for l in get(f"/v1/apps/{aid}/betaAppLocalizations")["data"]:
@@ -65,3 +66,20 @@ jobs:
           print("app store versions:", [(v["attributes"]["versionString"], v["attributes"]["appStoreState"]) for v in get(f"/v1/apps/{aid}/appStoreVersions")["data"]])
           av = get(f"/v2/appAvailabilities/{aid}")
           print("availability:", av.get("data", {}).get("attributes") if av.get("data") else "not set")
+          bla = get(f"/v1/apps/{aid}/betaLicenseAgreement").get("data")
+          print("beta license agreement:", f"{len((bla or {}).get('attributes', {}).get('agreementText') or '')} chars" if bla else "not found")
+          ba = b["attributes"]
+          print("build 19 attrs:", {k: ba.get(k) for k in ["processingState", "expired", "usesNonExemptEncryption", "minOsVersion", "buildAudienceType", "computedMinMacOsVersion"]})
+          print("build 19 app encryption declaration:", get(f"/v1/builds/{b['id']}/appEncryptionDeclaration").get("data") and "linked" or "none")
+          ta = get(f"/v2/appAvailabilities/{aid}/territoryAvailabilities", limit=200)
+          states = {}
+          for t in ta.get("data", []):
+              k = (t["attributes"].get("available"), t["attributes"].get("contentStatuses") and tuple(t["attributes"]["contentStatuses"]))
+              states[k] = states.get(k, 0) + 1
+          print("territories (available, contentStatuses): count", states, "| more pages:", bool(ta.get("links", {}).get("next")))
+          for g in get(f"/v1/apps/{aid}/betaGroups")["data"]:
+              ga = g["attributes"]
+              print("group:", {k: ga.get(k) for k in ["isInternalGroup", "publicLinkEnabled", "publicLinkLimitEnabled", "feedbackEnabled", "hasAccessToAllBuilds"]},
+                    "builds:", [x["attributes"]["version"] for x in get(f"/v1/betaGroups/{g['id']}/builds")["data"]])
+          print("review submissions:", [(s["attributes"].get("state"), s["attributes"].get("platform")) for s in get("/v1/reviewSubmissions", **{"filter[app]": aid})["data"]])
+          print("all builds:", [(x["attributes"]["version"], x["attributes"]["processingState"], x["attributes"].get("expired")) for x in get("/v1/builds", **{"filter[app]": aid})["data"]])
