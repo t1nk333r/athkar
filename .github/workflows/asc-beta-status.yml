@@ -1,5 +1,7 @@
 # Temporary: reads the TestFlight state of the app from the App Store Connect API, to find why App Store Connect
-# answers "There was an error processing your request". Read-only. Prints states and whether fields are filled,
+# answers "There was an error processing your request", then, as the owner approved on 2026-12-03, puts build 19
+# into external testing: adds it to the external group, fills the review notes, submits it for Beta App Review and
+# resends the internal invitations. Prints states and whether fields are filled,
 # never their values: this repository's logs are public. Runs only on pushes to diag/asc-beta.
 name: ASC beta status
 on:
@@ -17,6 +19,9 @@ jobs:
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       ATHKAR_BUNDLE_ID: ${{ vars.ATHKAR_BUNDLE_ID }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: pip install --quiet pyjwt==2.10.1 cryptography==44.0.0 requests==2.32.3
       - shell: python
         run: |
@@ -67,3 +72,26 @@ jobs:
                     f"states={[t['attributes'].get('state') for t in testers]} inviteTypes={[t['attributes'].get('inviteType') for t in testers]}")
           users = get("/v1/users")["data"]
           print("App Store Connect users:", len(users), "roles:", [u["attributes"]["roles"] for u in users])
+          def call(method, path, body):
+              r = requests.request(method, "https://api.appstoreconnect.apple.com" + path, headers=H, json=body, timeout=30)
+              errs = [e.get("code", "") + ": " + e.get("detail", "") for e in (r.json().get("errors", []) if r.content else [])]
+              print(f"{method} {path.split('/')[2]}: HTTP {r.status_code}", errs or "")
+              return r
+          build = get("/v1/builds", **{"filter[app]": app, "filter[version]": "19"})["data"][0]["id"]
+          groups = get(f"/v1/apps/{app}/betaGroups")["data"]
+          external = next(g for g in groups if not g["attributes"]["isInternalGroup"])
+          internal = next(g for g in groups if g["attributes"]["isInternalGroup"])
+          call("POST", f"/v1/betaGroups/{external['id']}/relationships/builds", {"data": [{"type": "builds", "id": build}]})
+          if rd:
+              notes = open(".github/asc-review-notes.txt", encoding="utf-8").read().strip()
+              call("PATCH", f"/v1/betaAppReviewDetails/{rd['id']}",
+                   {"data": {"type": "betaAppReviewDetails", "id": rd["id"], "attributes": {"notes": notes}}})
+          call("POST", "/v1/betaAppReviewSubmissions",
+               {"data": {"type": "betaAppReviewSubmissions", "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
+          for t in get(f"/v1/betaGroups/{internal['id']}/betaTesters")["data"]:
+              call("POST", "/v1/betaTesterInvitations", {"data": {"type": "betaTesterInvitations", "relationships": {
+                  "app": {"data": {"type": "apps", "id": app}}, "betaTester": {"data": {"type": "betaTesters", "id": t["id"]}}}}})
+          time.sleep(5)
+          d = get(f"/v1/builds/{build}/buildBetaDetail")["data"]["attributes"]
+          print("after: external:", d.get("externalBuildState"), "| external group builds:",
+                [x["attributes"]["version"] for x in get(f"/v1/betaGroups/{external['id']}/builds")["data"]])
