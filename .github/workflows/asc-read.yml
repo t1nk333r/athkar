@@ -1,0 +1,67 @@
+# Temporary, read-only: the App Store Connect fields Apple checks before external TestFlight review, to find why
+# submitting build 19 answers "Please try again later". Prints states and shapes, never personal values: this
+# repository's logs are public. Runs only on pushes to diag/asc-read.
+name: ASC read
+on:
+  push:
+    branches: [diag/asc-read]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      ATHKAR_BUNDLE_ID: ${{ vars.ATHKAR_BUNDLE_ID }}
+    steps:
+      - run: pip install --quiet pyjwt==2.10.1 cryptography==44.0.0 requests==2.32.3
+      - shell: python
+        run: |
+          import os, re, time, jwt, requests
+          token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 900,
+                              "aud": "appstoreconnect-v1"}, os.environ["ASC_KEY_P8"], algorithm="ES256",
+                             headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          H = {"Authorization": f"Bearer {token}"}
+          def get(path, **params):
+              r = requests.get("https://api.appstoreconnect.apple.com" + path, headers=H, params=params, timeout=30)
+              if r.status_code >= 400:
+                  print(f"{path}: HTTP {r.status_code}", [e.get("code", "") + ": " + e.get("detail", "") for e in r.json().get("errors", [])])
+                  return {"data": []}
+              return r.json()
+          def shape(v):
+              if not v: return "EMPTY"
+              return re.sub(r"[0-9]", "9", re.sub(r"[A-Za-z]", "a", re.sub(r"[^\x00-\x7f]", "ع", v)))[:40]
+          app = get("/v1/apps", **{"filter[bundleId]": os.environ["ATHKAR_BUNDLE_ID"]})["data"][0]
+          aid = app["id"]; a = app["attributes"]
+          print("app:", {k: a.get(k) for k in ["primaryLocale", "contentRightsDeclaration", "isOrEverWasMadeForKids", "subscriptionStatusUrl"]})
+          for info in get(f"/v1/apps/{aid}/appInfos")["data"]:
+              ia = info["attributes"]
+              print("appInfo:", {k: ia.get(k) for k in ["appStoreState", "state", "appStoreAgeRating", "kidsAgeBand"]})
+              for rel in ["primaryCategory", "secondaryCategory"]:
+                  d = get(f"/v1/appInfos/{info['id']}/{rel}")["data"]
+                  print(f"  {rel}:", d and d["id"])
+              ar = get(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]
+              if ar:
+                  unset = [k for k, v in ar["attributes"].items() if v is None]
+                  print("  ageRatingDeclaration: set; unanswered:", unset or "none")
+              for l in get(f"/v1/appInfos/{info['id']}/appInfoLocalizations")["data"]:
+                  la = l["attributes"]
+                  print(f"  localization [{la['locale']}]: name={'set' if la.get('name') else 'EMPTY'} subtitle={'set' if la.get('subtitle') else 'EMPTY'} privacyPolicyUrl={'set' if la.get('privacyPolicyUrl') else 'EMPTY'}")
+          rd = get(f"/v1/apps/{aid}/betaAppReviewDetail")["data"]["attributes"]
+          print("beta review contact shapes:", {k: shape(rd.get(k)) for k in ["contactFirstName", "contactLastName", "contactPhone", "contactEmail"]},
+                "notes:", "set" if rd.get("notes") else "EMPTY")
+          for l in get(f"/v1/apps/{aid}/betaAppLocalizations")["data"]:
+              la = l["attributes"]
+              print(f"beta app localization [{la['locale']}]: description={len(la.get('description') or '')} chars, feedbackEmail shape={shape(la.get('feedbackEmail'))}, privacyPolicyUrl={la.get('privacyPolicyUrl')}")
+          b = get("/v1/builds", **{"filter[app]": aid, "filter[version]": "19"})["data"][0]
+          d = get(f"/v1/builds/{b['id']}/buildBetaDetail")["data"]["attributes"]
+          print("build 19: internal", d.get("internalBuildState"), "| external", d.get("externalBuildState"))
+          for l in get(f"/v1/builds/{b['id']}/betaBuildLocalizations")["data"]:
+              print(f"  what to test [{l['attributes']['locale']}]: {len(l['attributes'].get('whatsNew') or '')} chars")
+          print("submissions:", [s["attributes"].get("betaReviewState") for s in get("/v1/betaAppReviewSubmissions", **{"filter[build]": b["id"]})["data"]])
+          print("app store versions:", [(v["attributes"]["versionString"], v["attributes"]["appStoreState"]) for v in get(f"/v1/apps/{aid}/appStoreVersions")["data"]])
+          av = get(f"/v2/appAvailabilities/{aid}")
+          print("availability:", av.get("data", {}).get("attributes") if av.get("data") else "not set")
