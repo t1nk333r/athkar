@@ -276,9 +276,9 @@ not read the Feather token, publish or install anything.
 
 ## GitHub workflow
 
-`.github/workflows/ios-ipa.yml` builds the app with Xcode on GitHub's macOS 26 runner. Hosted
-runners cost nothing for this public repository, and the workflow needs no lane lock or native
-grant. It runs on three events:
+`.github/workflows/ios-ipa.yml` builds the app with Xcode 27.1 (the iOS 27.1 SDK) on GitHub's
+`xcode-27` runner. Hosted runners cost nothing for this public repository, and the workflow
+needs no lane lock or native grant. It runs on three events:
 
 - A pushed version tag, `ios-<CFBundleShortVersionString>-build-<CFBundleVersion>`, such as
   `ios-1.4-build-5`. The tag must name the version in `ios/Athkar/Info.plist`. When the IPA
