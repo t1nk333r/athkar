@@ -31,7 +31,7 @@ the code as it is today. Where it departs from them, the departure is listed as 
 
 ## Where the app stands
 
-The app ships through `.github/workflows/ios-ipa.yml`. It builds unsigned with Xcode 26.6 (iOS SDK 26.5), ad hoc
+The app ships through `.github/workflows/ios-ipa.yml`. It builds unsigned with Xcode 27.1 (iOS SDK 27.1), ad hoc
 signs the bundle, and attaches the IPA to the tag's GitHub release, which Feather imports and re-signs per device.
 The App Store needs things that path never had:
 
@@ -197,14 +197,14 @@ Apple's rules (developer.apple.com/iphone-duo/prepare, and the App Store Connect
 
 | SDK | On the Duo |
 | --- | --- |
-| iOS 26 or earlier (today) | The app runs at its usual size in the centre of the inner display, with empty space around it. On the closed outer display it sits left of the status bar and camera. |
+| iOS 26 or earlier | The app runs at its usual size in the centre of the inner display, with empty space around it. On the closed outer display it sits left of the status bar and camera. |
 | iOS 27 | The app resizes to fill most of the inner display. |
-| iOS 27.1 or later | The app fills the display, and tab bars and toolbars become vertical below the status bar. Duo screenshots are required from April 2027: outer 1398 × 2034, inner 2007 × 2853, as two separate sets. |
+| iOS 27.1 or later (today) | The app fills the display, and tab bars and toolbars become vertical below the status bar. Duo screenshots are required from April 2027: outer 1398 × 2034, inner 2007 × 2853, as two separate sets. |
 
 Apple usually raises the minimum SDK for submissions each April, so expect this slice to become mandatory around
 April 2027.
-- Build with Xcode 27.1 in the workflow, and run the UI tests and `ScreenshotUITests` on the iPhone Duo simulator for
-  both displays.
+- The workflow builds with Xcode 27.1. Run the UI tests and `ScreenshotUITests` on the iPhone Duo simulator for both
+  displays.
 - Check the layout risks Apple lists: `UIScreen.main.bounds`, `userInterfaceIdiom`, treating `horizontalSizeClass ==
   .regular` as iPad, and orientation reads. None appear in the app's Swift today. Recheck after the reference-app
   slices.
@@ -237,7 +237,7 @@ real data. The release note says so in one sentence.
 | Dormant App Store upload job | 3 | slice 1 |
 | Account, App Store Connect record, internal TestFlight | 4 | D1, D2, D5 (#2, #3, #13) |
 | Listing, external TestFlight, submission | 5 | slice 4 |
-| iPhone Duo: Xcode 27.1, layouts, Duo screenshots | 6 | Xcode 27.1 on the runner; after reference-app slice C |
+| iPhone Duo: layouts, Duo screenshots | 6 | — (Xcode 27.1 is on the runner; reference-app slice C has merged) |
 
 ## Sources
 
