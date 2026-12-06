@@ -37,10 +37,15 @@ defaults:
   run:
     shell: bash
 
+# The app builds with the iOS 27 SDK. The xcode-27 image holds Xcode 27.0, 27.1 and 27.2; naming one keeps a change
+# of the image's default from changing the SDK. Xcode 27.1 has the iOS 27.1 SDK.
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+
 jobs:
   ipa:
     name: Build the IPA
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -160,7 +165,7 @@ jobs:
 
   tests:
     name: Mac tests the changes reach
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
@@ -226,26 +231,33 @@ jobs:
         run: |
           set -euo pipefail
           xcrun simctl list devices available --json > "$RUNNER_TEMP/devices.json"
-          # An iPhone 17 Pro on the newest iOS runtime, else that runtime's first iPhone.
+          # An iPhone Pro on the newest iOS runtime the SDK can run, else another of that runtime's iPhones, chosen by
+          # name so the choice is stable. The iPhone Duo is left out: its two displays need their own runs
+          # (plans/app-store-release.md, slice 6).
           cat > "$RUNNER_TEMP/pick-simulator.py" <<'EOF'
           import json, re, sys
+          sdk = tuple(int(part) for part in sys.argv[2].split("."))
           best = None
           for runtime, devices in json.load(open(sys.argv[1]))["devices"].items():
               match = re.search(r"SimRuntime\.iOS-([0-9-]+)$", runtime)
               if not match:
                   continue
               version = tuple(int(part) for part in match.group(1).split("-"))
+              if version > sdk:
+                  continue
               for device in devices:
-                  if device["name"].startswith("iPhone"):
-                      key = (version, device["name"] == "iPhone 17 Pro")
+                  name = device["name"]
+                  if name.startswith("iPhone") and name != "iPhone Duo":
+                      key = (version, re.fullmatch(r"iPhone \d+ Pro", name) is not None, name)
                       if best is None or key > best[0]:
-                          best = (key, device["udid"], f"{device['name']}, iOS {'.'.join(map(str, version))}")
+                          best = (key, device["udid"], f"{name}, iOS {'.'.join(map(str, version))}")
           if best is None:
-              sys.exit("No available iPhone simulator")
+              sys.exit(f"No available iPhone simulator on iOS {sys.argv[2]} or earlier")
           print(best[2], file=sys.stderr)
           print(best[1])
           EOF
-          device=$(python3 "$RUNNER_TEMP/pick-simulator.py" "$RUNNER_TEMP/devices.json")
+          device=$(python3 "$RUNNER_TEMP/pick-simulator.py" "$RUNNER_TEMP/devices.json" \
+            "$(xcrun --sdk iphonesimulator --show-sdk-version)")
           # Boot it and wait here, so its startup does not count against the first test's launch
           # timeout.
           xcrun simctl bootstatus "$device" -b
@@ -362,40 +374,49 @@ jobs:
   store-screenshots:
     name: App Store screenshots
     if: github.event_name == 'workflow_dispatch' && inputs.store_screenshots
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      # One simulator per required size on the newest iOS runtime: the 6.3-inch iPhone 17 (1206 x 2622, the set App
-      # Store Connect requires) and the 6.9-inch iPhone 17 Pro Max (1320 x 2868). The status bar shows 9:41 and a full
-      # battery. StoreScreenshotUITests writes /tmp/store-shots/<device>/; App Store Connect refuses an alpha channel,
-      # so each PNG is rewritten as JPEG.
+      # One simulator per required size on the newest iOS runtime the SDK can run: the 6.3-inch iPhone 17 (1206 x
+      # 2622, the set App Store Connect requires) and the 6.9-inch iPhone 17 Pro Max (1320 x 2868), or the iPhone 18
+      # Pro Max where a runtime has no 17 Pro Max; the summary lists each set's pixel size. The status bar shows 9:41
+      # and a full battery. StoreScreenshotUITests writes /tmp/store-shots/<device>/; App Store Connect refuses an
+      # alpha channel, so each PNG is rewritten as JPEG.
       - name: Take the screenshots
         run: |
           set -euo pipefail
           xcrun simctl list devices available --json > "$RUNNER_TEMP/devices.json"
+          # Prints the UDID and name of the first of the named models with a simulator, on its newest runtime.
           cat > "$RUNNER_TEMP/pick.py" <<'EOF'
           import json, re, sys
+          sdk = tuple(int(part) for part in sys.argv[2].split("."))
+          names = sys.argv[3].split(",")
           best = None
           for runtime, devices in json.load(open(sys.argv[1]))["devices"].items():
               match = re.search(r"SimRuntime\.iOS-([0-9-]+)$", runtime)
               if not match:
                   continue
               version = tuple(int(part) for part in match.group(1).split("-"))
+              if version > sdk:
+                  continue
               for device in devices:
-                  if device["name"] == sys.argv[2] and (best is None or version > best[0]):
-                      best = (version, device["udid"])
+                  if device["name"] in names:
+                      key = (-names.index(device["name"]), version)
+                      if best is None or key > best[0]:
+                          best = (key, device["udid"], device["name"])
           if best is None:
-              sys.exit(f"No available {sys.argv[2]} simulator")
-          print(best[1])
+              sys.exit(f"No available {' or '.join(names)} simulator on iOS {sys.argv[2]} or earlier")
+          print(best[1], best[2])
           EOF
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
           out=$RUNNER_TEMP/store-shots
           mkdir -p "$out"
-          for name in "iPhone 17" "iPhone 17 Pro Max"; do
-            device=$(python3 "$RUNNER_TEMP/pick.py" "$RUNNER_TEMP/devices.json" "$name")
+          for models in "iPhone 17" "iPhone 17 Pro Max,iPhone 18 Pro Max"; do
+            read -r device name < <(python3 "$RUNNER_TEMP/pick.py" "$RUNNER_TEMP/devices.json" "$sdk" "$models")
             xcrun simctl bootstatus "$device" -b
             xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 \
               --cellularMode active --cellularBars 4 --wifiBars 3

@@ -22,7 +22,9 @@ final class DeckRegressionUITests: DeckTestCase {
             scroll.swipeUp()
         }
         XCTAssertTrue(wait { !more.exists }, "«المزيد» stays after scrolling to the end")
-        XCTAssertTrue(detail.isHittable)
+        // The card's text passes taps through to its tap target, so on iOS 27 `isHittable` is false even in view;
+        // the frames say whether it can be read.
+        XCTAssertTrue(scroll.frame.contains(detail.frame), "the detail should be in the visible area at the end")
         expectPosition(1, of: 26)
         expectLabel(counter, "ذكر ١، لم يُعلَّم كمقروء")
     }
