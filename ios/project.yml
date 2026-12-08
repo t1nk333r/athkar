@@ -83,7 +83,7 @@ targets:
       properties:
         CFBundleDevelopmentRegion: ar
         CFBundleDisplayName: أذكار
-        CFBundleShortVersionString: "1.18.2"
+        CFBundleShortVersionString: "1.18.3"
         CFBundleVersion: "19"
         # Exempt: the only cryptography is SHA-256 integrity hashing of the bundled content.
         ITSAppUsesNonExemptEncryption: false
@@ -152,7 +152,7 @@ targets:
       properties:
         CFBundleDevelopmentRegion: ar
         CFBundleDisplayName: أذكار
-        CFBundleShortVersionString: "1.18.2"
+        CFBundleShortVersionString: "1.18.3"
         CFBundleVersion: "19"
         AthkarKeychainGroup: $(ATHKAR_KEYCHAIN_GROUP)
         NSExtension:
