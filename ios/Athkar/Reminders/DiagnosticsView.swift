@@ -16,7 +16,19 @@ struct DiagnosticsView: View {
             PageSection("تجربة الأذان") {
                 Button("تذكير بالظهر بعد دقيقة") { Task { await scheduleAdhanTest() } }
                     .disabled(app.prayer.adhanSound != .full)
+                Button("تشغيل الأذان الآن") {
+                    AdhanTrace.log("button: play now")
+                    app.adhan.play()
+                    AdhanTrace.log("button: playing=\(app.adhan.isPlaying)")
+                    trace = AdhanTrace.lines
+                }
                 if let adhanTest { Text(adhanTest) }
+                ForEach(Array(trace.enumerated()), id: \.offset) { Text($0.element).font(.caption.monospaced()) }
+                    .environment(\.layoutDirection, .leftToRight)
+                Button("مسح السجل") {
+                    AdhanTrace.clear()
+                    trace = []
+                }
             } footer: {
                 Text("يتطلّب «الأذان كاملًا» في «صوت الأذان». افتح التنبيه حين يصل.")
             }
@@ -35,16 +47,22 @@ struct DiagnosticsView: View {
         .pageList()
         .navigationTitle("التشخيص")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await app.reminders.refreshDiagnostics() }
+        .task {
+            trace = AdhanTrace.lines
+            await app.reminders.refreshDiagnostics()
+        }
     }
 
     @State private var adhanTest: String?
+    @State private var trace: [String] = []
 
     /// A Dhuhr reminder at its adhan with «الأذان كاملًا», as the planner makes it, a minute from now. Its request ID is
     /// outside the planner's prefixes, so a replan neither removes it nor records it as shown.
     private func scheduleAdhanTest() async {
         let center = UNUserNotificationCenter.current()
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        let settings = await center.notificationSettings()
+        AdhanTrace.log("schedule: auth=\(settings.authorizationStatus.rawValue) sound=\(settings.soundSetting.rawValue) alert=\(settings.alertSetting.rawValue)")
         let content = UNMutableNotificationContent()
         content.title = "صلاة الظهر"
         content.body = "حان وقت صلاة الظهر."
@@ -70,4 +88,19 @@ struct DiagnosticsView: View {
                 .accessibilityIdentifier("diagnostics.\(row.id)")
         }
     }
+}
+
+/// The recording build's log of the adhan's path, kept in the user defaults so a cold launch keeps it.
+enum AdhanTrace {
+    private static let key = "review.adhanTrace"
+
+    nonisolated static func log(_ line: String) {
+        let time = Date().formatted(.dateTime.hour().minute().second())
+        let lines = (UserDefaults.standard.stringArray(forKey: key) ?? []) + ["\(time) \(line)"]
+        UserDefaults.standard.set(Array(lines.suffix(40)), forKey: key)
+    }
+
+    nonisolated static var lines: [String] { UserDefaults.standard.stringArray(forKey: key) ?? [] }
+
+    nonisolated static func clear() { UserDefaults.standard.removeObject(forKey: key) }
 }

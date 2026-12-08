@@ -189,6 +189,7 @@ final class AppModel {
     /// reminder رمضان. A reminder at the adhan with «الأذان كاملًا», delivered at `deliveredAt`, plays the whole adhan
     /// too while it is recent: from where the notification's takbeer has reached, or from the beginning after it.
     func open(_ payload: ReminderPayload, deliveredAt: Date? = nil, openedAt: Date = Date()) {
+        AdhanTrace.log("open: target=\(payload.requestId ?? "nil") adhan=\(payload.playsAdhan) delivered=\(deliveredAt.map { String(Int(openedAt.timeIntervalSince($0))) + "s ago" } ?? "nil")")
         if let deliveredAt, let offset = AdhanSound.startOffset(deliveredAt: deliveredAt, openedAt: openedAt) {
             playAdhan(for: payload, from: offset)
         }
@@ -207,8 +208,10 @@ final class AppModel {
     /// (``ReminderPayload/playsAdhan``), unless the choice has changed since. Returns whether it plays.
     @discardableResult
     func playAdhan(for payload: ReminderPayload, from offset: TimeInterval = 0) -> Bool {
+        AdhanTrace.log("playAdhan: adhan=\(payload.playsAdhan) sound=\(prayer.adhanSound.rawValue) offset=\(Int(offset))")
         guard payload.playsAdhan, prayer.adhanSound == .full else { return false }
         adhan.play(from: offset)
+        AdhanTrace.log("playAdhan: playing=\(adhan.isPlaying)")
         return adhan.isPlaying
     }
 

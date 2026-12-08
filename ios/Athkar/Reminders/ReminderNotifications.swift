@@ -123,6 +123,7 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
         async -> UNNotificationPresentationOptions {
         let payload = ReminderPayload(notification.request.content.userInfo)
         let date = notification.date
+        AdhanTrace.log("willPresent \(notification.request.identifier)")
         let playsAdhan = await ReminderTaps.shared.present(payload, deliveredAt: date)
         return Self.presentationOptions(for: payload, playsAdhan: playsAdhan)
     }
@@ -130,6 +131,7 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let payload = ReminderPayload(response.notification.request.content.userInfo)
         let date = response.notification.date
+        AdhanTrace.log("didReceive \(response.notification.request.identifier) action=\(response.actionIdentifier)")
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         await ReminderTaps.shared.open(payload, deliveredAt: date)
     }
@@ -177,6 +179,7 @@ final class ReminderTaps {
     /// A reminder delivered at `date` was tapped: shown, then opened, or kept until the app attaches.
     func open(_ payload: ReminderPayload, deliveredAt date: Date) {
         onShown?(payload, date)
+        AdhanTrace.log("taps.open attached=\(onOpen != nil)")
         if let onOpen { onOpen(payload, date) } else { waiting = (payload, date) }
     }
 }

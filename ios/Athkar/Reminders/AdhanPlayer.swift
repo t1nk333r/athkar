@@ -51,7 +51,10 @@ final class SystemAdhanAudio: NSObject, AdhanAudio, AVAudioPlayerDelegate {
     private var observers: [any NSObjectProtocol] = []
 
     func start(at offset: TimeInterval, onEnd: @escaping @MainActor () -> Void) -> Bool {
-        guard let url = Bundle.main.url(forResource: "adhan-full", withExtension: "m4a") else { return false }
+        guard let url = Bundle.main.url(forResource: "adhan-full", withExtension: "m4a") else {
+            AdhanTrace.log("start: adhan-full.m4a not in the bundle")
+            return false
+        }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .default)
@@ -61,6 +64,7 @@ final class SystemAdhanAudio: NSObject, AdhanAudio, AVAudioPlayerDelegate {
             player.delegate = self
             player.currentTime = min(max(0, offset), player.duration)
             guard player.play() else {
+                AdhanTrace.log("start: play() returned false")
                 end()
                 return false
             }
@@ -69,6 +73,7 @@ final class SystemAdhanAudio: NSObject, AdhanAudio, AVAudioPlayerDelegate {
             observe(session)
             return true
         } catch {
+            AdhanTrace.log("start: \(error)")
             end()
             return false
         }
@@ -112,6 +117,7 @@ final class SystemAdhanAudio: NSObject, AdhanAudio, AVAudioPlayerDelegate {
     /// iOS stopped the adhan: it ends as if it had played out.
     private func cutOff() {
         guard let player else { return }
+        AdhanTrace.log("cut off by an interruption or route change")
         let onEnd = onEnd
         player.stop()
         end()
