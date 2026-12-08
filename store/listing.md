@@ -64,7 +64,8 @@ The copy itself is in `ar/`. Fields marked *owner* hold the owner's own details,
 - On the الأذكار tab, tap the card to count each dhikr; the deck moves on when its count is reached.
 - The adhan sound is optional: «صوت الأذان» in «تنبيهات الصلاة». With «الأذان كاملًا» chosen, opening a prayer
   reminder plays the whole adhan (about two minutes), with «إيقاف» on screen; the audio background mode keeps it
-  playing when the phone locks. Nothing else plays in the background.
+  playing at the Home Screen, in another app or when the phone locks. Nothing else plays in the background. The
+  attached screen recording, from an iPhone, shows it playing at the Home Screen and in Settings.
 ```
 
 ## Export compliance
