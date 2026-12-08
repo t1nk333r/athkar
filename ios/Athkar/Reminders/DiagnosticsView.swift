@@ -1,4 +1,6 @@
+import AthkarCore
 import SwiftUI
+import UserNotifications
 
 /// «التشخيص» in الإعدادات: the reminder counts and times, the permission, and the bundled content and app versions.
 struct DiagnosticsView: View {
@@ -10,6 +12,14 @@ struct DiagnosticsView: View {
                                        contentVersions: app.contentVersions,
                                        info: Bundle.main.infoDictionary ?? [:])
         List {
+            // For the App Review recording only (test/adhan-in-a-minute): never merged.
+            PageSection("تجربة الأذان") {
+                Button("تذكير بالظهر بعد دقيقة") { Task { await scheduleAdhanTest() } }
+                    .disabled(app.prayer.adhanSound != .full)
+                if let adhanTest { Text(adhanTest) }
+            } footer: {
+                Text("يتطلّب «الأذان كاملًا» في «صوت الأذان». افتح التنبيه حين يصل.")
+            }
             PageSection("التذكيرات") {
                 rows(report.reminders)
             } footer: {
@@ -26,6 +36,29 @@ struct DiagnosticsView: View {
         .navigationTitle("التشخيص")
         .navigationBarTitleDisplayMode(.inline)
         .task { await app.reminders.refreshDiagnostics() }
+    }
+
+    @State private var adhanTest: String?
+
+    /// A Dhuhr reminder at its adhan with «الأذان كاملًا», as the planner makes it, a minute from now. Its request ID is
+    /// outside the planner's prefixes, so a replan neither removes it nor records it as shown.
+    private func scheduleAdhanTest() async {
+        let center = UNUserNotificationCenter.current()
+        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        let content = UNMutableNotificationContent()
+        content.title = "صلاة الظهر"
+        content.body = "حان وقت صلاة الظهر."
+        content.sound = UNNotificationSound(named: ReminderModel.takbeerSound)
+        content.threadIdentifier = "prayer"
+        content.userInfo = [ReminderModel.ruleIdKey: "prayer_dhuhr", ReminderModel.targetKey: "prayer.dhuhr.review",
+                            ReminderModel.adhanKey: true]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: false)
+        do {
+            try await center.add(UNNotificationRequest(identifier: "review.adhan", content: content, trigger: trigger))
+            adhanTest = "يصل التذكير بعد دقيقة."
+        } catch {
+            adhanTest = error.localizedDescription
+        }
     }
 
     private func rows(_ rows: [DiagnosticsReport.Row]) -> some View {
