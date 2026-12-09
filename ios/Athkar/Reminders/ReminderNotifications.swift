@@ -116,14 +116,17 @@ extension ReminderModel {
 
 /// Receives notifications while the app runs and their taps, and hands them to ``ReminderTaps/shared``. Set as the
 /// centre's delegate at launch, before the app finishes launching, so a tap that cold-launches the app is delivered.
-final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
+/// On the main actor: iOS answers an async delegate method's completion handler where the method ends, and UIKit
+/// aborts the app if that is off the main thread.
+@MainActor
+final class ReminderNotificationDelegate: NSObject, @MainActor UNUserNotificationCenterDelegate {
     static let shared = ReminderNotificationDelegate()
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification)
         async -> UNNotificationPresentationOptions {
         let payload = ReminderPayload(notification.request.content.userInfo)
         let date = notification.date
-        let playsAdhan = await ReminderTaps.shared.present(payload, deliveredAt: date)
+        let playsAdhan = ReminderTaps.shared.present(payload, deliveredAt: date)
         return Self.presentationOptions(for: payload, playsAdhan: playsAdhan)
     }
 
@@ -131,13 +134,13 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
         let payload = ReminderPayload(response.notification.request.content.userInfo)
         let date = response.notification.date
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-        await ReminderTaps.shared.open(payload, deliveredAt: date)
+        ReminderTaps.shared.open(payload, deliveredAt: date)
     }
 
     /// A reminder shown while the app is on screen sounds, unless it asks for the whole adhan and the adhan plays
     /// (`playsAdhan`) instead of its takbeer.
-    static func presentationOptions(for payload: ReminderPayload,
-                                    playsAdhan: Bool) -> UNNotificationPresentationOptions {
+    nonisolated static func presentationOptions(for payload: ReminderPayload,
+                                                playsAdhan: Bool) -> UNNotificationPresentationOptions {
         payload.playsAdhan && playsAdhan ? [.banner, .list] : [.banner, .list, .sound]
     }
 }
