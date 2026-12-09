@@ -1,0 +1,231 @@
+{
+  "task": "004-reminder-races",
+  "status": "SOURCE_COMMITTED_AWAITING_LINUX_GRANT",
+  "host": "t3-mars",
+  "model": "claude-opus-5-5",
+  "effort": "xhigh",
+  "runtime": "original Task004 seat; default full-access runtime and history preserved",
+  "worktree": "/home/t1nk33r/Projects/athkar-followups/004-reminder-races",
+  "branch": "task/athkar-004-reminder-races",
+  "base": "719becf23a981cd6d152dbaf6a412b4e70797bab",
+  "red_commit": "0c071b51d2514e6cbe46a12b1fc264050d7d85c9",
+  "fix_commit": "a1a83c2a0f2bf525072346e8c52bfef7b4d4d1c0",
+  "head": "a1a83c2a0f2bf525072346e8c52bfef7b4d4d1c0",
+  "working_tree_clean": true,
+  "commit_identity": "t1nk33r <id7xyz@gmail.com>, matching the repository's existing author and Signed-off-by; set per command, no git config changed",
+  "commits_signed_off": true,
+  "commits_gpg_signed": false,
+  "workflow_sha256": "55c8879438136e8f19c4c24685c138774e7f7b1e5f77ac659e22adce47b9e507",
+  "account_policy_sha256": {
+    "/home/t1nk33r/.agents/AGENTS.md": "55c8879438136e8f19c4c24685c138774e7f7b1e5f77ac659e22adce47b9e507",
+    "/home/t1nk33r/Projects/athkar-followups/policy/AGENTS.md (coordinator snapshot; ~/.omp/agent absent on Mars)": "42de8f452211423cab94bccfd1378c13df18251ffe37df270b0553debf21457a",
+    "/home/t1nk33r/Projects/athkar-followups/policy/omp-general-agent-rules.md (coordinator snapshot)": "0d6fe49f3482dbf3e60cf9d2a79d6d9954c4a4b3375f51223e26b48e309a878a"
+  },
+  "changed_files": [
+    "ios/Athkar/Reminders/ReminderModel.swift",
+    "ios/Athkar/Reminders/ReminderNotifications.swift",
+    "ios/AthkarPortableTests/ControlledReminderCenter.swift",
+    "ios/AthkarPortableTests/ReminderReplanTests.swift",
+    "ios/AthkarTests/ReminderNotificationsTests.swift",
+    "ios/Package.swift"
+  ],
+  "changed_files_by_commit": {
+    "0c071b51d2514e6cbe46a12b1fc264050d7d85c9": [
+      "ios/Athkar/Reminders/ReminderModel.swift",
+      "ios/Athkar/Reminders/ReminderNotifications.swift",
+      "ios/AthkarPortableTests/ControlledReminderCenter.swift",
+      "ios/AthkarPortableTests/ReminderReplanTests.swift",
+      "ios/AthkarTests/ReminderNotificationsTests.swift",
+      "ios/Package.swift"
+    ],
+    "a1a83c2a0f2bf525072346e8c52bfef7b4d4d1c0": [
+      "ios/Athkar/Reminders/ReminderModel.swift"
+    ]
+  },
+  "tests_identical_in_red_and_fix": true,
+  "file_sha256_at_head": {
+    "ios/Athkar/Reminders/ReminderModel.swift": "c0a3e416580887e0693da16510431989ba5a4e88f08e65371bd5e64bf92528e7",
+    "ios/Athkar/Reminders/ReminderNotifications.swift": "34116c9e10898abfcd29c82ad988ad4f082e7feb5d18cf1e0819c2f9c831136c",
+    "ios/AthkarPortableTests/ControlledReminderCenter.swift": "1caf4c01f3ce64bd01e5b003c0d0d6e4e661d3a2e6d7139a54801c4819a702fb",
+    "ios/AthkarPortableTests/ReminderReplanTests.swift": "a8381505014b0bb859669afed82ce4c36fb801bb043ee7798d2a239ed6ac9b4a",
+    "ios/AthkarTests/ReminderNotificationsTests.swift": "1d7eeae49de51bc30d52a23136e21a80067a4824b5c14cdef29f86e31633d398",
+    "ios/Package.swift": "eb27eabc63bb237e8f30164f99205a758c96f7ea95801b76d0eb9c46bfe29a1b"
+  },
+  "scope": {
+    "authorized_paths_only": true,
+    "package_change": "AthkarModels sources += Reminders/ReminderModel.swift; exclude 'Reminders' replaced by Reminders/ReminderNotifications.swift and Reminders/ReminderViews.swift. Resolutions, dependencies, test-target dependencies and SDK branch unchanged.",
+    "call_sites_unchanged": [
+      "ios/Athkar/App/AppModel.swift",
+      "ios/Athkar/AthkarApp.swift",
+      "ios/Athkar/Reminders/ReminderViews.swift"
+    ],
+    "not_touched": [
+      "scripts",
+      "docs",
+      "ios/project.yml and Xcode project",
+      "fixtures",
+      "content",
+      "PWA",
+      "Task006 branch"
+    ],
+    "moved_verbatim": {
+      "trigger": "byte-identical except private -> fileprivate",
+      "content": "byte-identical",
+      "ReminderNotificationDelegate": "byte-identical"
+    }
+  },
+  "changes": [
+    "Red: ReminderNotificationCenter protocol plus DeliveredReminder/PendingReminder/ReminderRequest values in the portable ReminderModel.swift; injected center and clock; UserNotificationCenterAdapter, moved request content/trigger and delegate in iOS-only ReminderNotifications.swift; convenience init keeps AppModel's call. Replan behaviour preserved (cancel/restart, try?, no save gate).",
+    "Red: ReminderReplanTests (15 XCTest methods) on the real ReminderModel, in-memory SQLite and ControlledReminderCenter with held, non-cancellable calls; ReminderNotificationsTests (4 native adapter cases).",
+    "Fix: replan() counts requests and starts one drain task; passes check generation after the permission read, before writing delivered history, before removals, before each add and before publishing nextPending; an outdated pass's add failure is not reported; no cancellation, so an in-flight add lands before the next pass reads pending.",
+    "Fix: failed rule save reports and returns before any permission request or replan; a throwing permission request is reported, then permission is re-read."
+  ],
+  "checks_run": [
+    {
+      "label": "content-validate",
+      "host": "t3-mars",
+      "head": "a1a83c2a0f2bf525072346e8c52bfef7b4d4d1c0",
+      "command": [
+        "node",
+        "tools/content-validate.mjs"
+      ],
+      "exit_code": 0,
+      "evidence_kind": "content/static check",
+      "log": "/home/t1nk33r/Projects/athkar-followups/004-reminder-races-evidence/content-validate.log"
+    },
+    {
+      "label": "committed-diff-check",
+      "host": "t3-mars",
+      "head": "a1a83c2a0f2bf525072346e8c52bfef7b4d4d1c0",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "719becf23a981cd6d152dbaf6a412b4e70797bab..HEAD"
+      ],
+      "exit_code": 0,
+      "evidence_kind": "static check",
+      "log": "/home/t1nk33r/Projects/athkar-followups/004-reminder-races-evidence/diff-check.log"
+    },
+    {
+      "label": "moved-code-identity",
+      "host": "t3-mars",
+      "head": "a1a83c2a0f2bf525072346e8c52bfef7b4d4d1c0",
+      "evidence_kind": "static check",
+      "result": "trigger/content/delegate found verbatim in ReminderNotifications.swift; prayerBody, minutesLabel, ReminderPayload and PrayerKey.prayerTime unchanged in ReminderModel.swift"
+    }
+  ],
+  "swift_or_sdk_executed": false,
+  "xctest_count": 0,
+  "xctest_methods_executed": [],
+  "red_expectation": {
+    "head": "0c071b51d2514e6cbe46a12b1fc264050d7d85c9",
+    "executed": false,
+    "expected_failing": [
+      "AthkarPortableTests.ReminderReplanTests/testDisablingDuringAnInFlightAddLeavesNoObsoleteRequest",
+      "AthkarPortableTests.ReminderReplanTests/testNewerRequestDuringThePendingReadStopsAnOlderRemoval",
+      "AthkarPortableTests.ReminderReplanTests/testCompletingDuringAnInFlightAddDropsTodaysReminder",
+      "AthkarPortableTests.ReminderReplanTests/testRequestsDuringAPassCoalesceIntoOneLatestPass",
+      "AthkarPortableTests.ReminderReplanTests/testSupersededPassPublishesNoNextPending",
+      "AthkarPortableTests.ReminderReplanTests/testAddFailureInASupersededPassIsRetriedWithoutAReport",
+      "AthkarPortableTests.ReminderReplanTests/testFailedRuleSaveNeitherAsksPermissionNorReplans",
+      "AthkarPortableTests.ReminderReplanTests/testFailedPermissionRequestIsReported"
+    ],
+    "expected_passing": [
+      "AthkarPortableTests.ReminderReplanTests/testReopeningDuringAnInFlightAddRestoresTodaysReminder",
+      "AthkarPortableTests.ReminderReplanTests/testAddFailureInTheLatestPassIsReportedAndTheRestAreAdded",
+      "AthkarPortableTests.ReminderReplanTests/testPermissionGrantedDuringAPassConverges",
+      "AthkarPortableTests.ReminderReplanTests/testWithoutPermissionOnlyOwnedRequestsAreRemoved",
+      "AthkarPortableTests.ReminderReplanTests/testReplanningTheSameInputsKeepsStableIDsWithoutDuplicates",
+      "AthkarPortableTests.ReminderReplanTests/testDeliveredTodayIsRecordedAndNotPlannedAgain",
+      "AthkarPortableTests.ReminderReplanTests/testCatchUpCarriesThePlanningInstantAndZone"
+    ],
+    "basis": "Reasoned from the main actor's FIFO executor on Linux; not executed. Compiling the red seam is expected to be safe: it uses the same protocol and tests as the fix commit."
+  },
+  "fix_expectation": {
+    "head": "a1a83c2a0f2bf525072346e8c52bfef7b4d4d1c0",
+    "executed": false,
+    "expected_passing": [
+      "AthkarPortableTests.ReminderReplanTests/testDisablingDuringAnInFlightAddLeavesNoObsoleteRequest",
+      "AthkarPortableTests.ReminderReplanTests/testNewerRequestDuringThePendingReadStopsAnOlderRemoval",
+      "AthkarPortableTests.ReminderReplanTests/testCompletingDuringAnInFlightAddDropsTodaysReminder",
+      "AthkarPortableTests.ReminderReplanTests/testRequestsDuringAPassCoalesceIntoOneLatestPass",
+      "AthkarPortableTests.ReminderReplanTests/testSupersededPassPublishesNoNextPending",
+      "AthkarPortableTests.ReminderReplanTests/testAddFailureInASupersededPassIsRetriedWithoutAReport",
+      "AthkarPortableTests.ReminderReplanTests/testFailedRuleSaveNeitherAsksPermissionNorReplans",
+      "AthkarPortableTests.ReminderReplanTests/testFailedPermissionRequestIsReported",
+      "AthkarPortableTests.ReminderReplanTests/testReopeningDuringAnInFlightAddRestoresTodaysReminder",
+      "AthkarPortableTests.ReminderReplanTests/testAddFailureInTheLatestPassIsReportedAndTheRestAreAdded",
+      "AthkarPortableTests.ReminderReplanTests/testPermissionGrantedDuringAPassConverges",
+      "AthkarPortableTests.ReminderReplanTests/testWithoutPermissionOnlyOwnedRequestsAreRemoved",
+      "AthkarPortableTests.ReminderReplanTests/testReplanningTheSameInputsKeepsStableIDsWithoutDuplicates",
+      "AthkarPortableTests.ReminderReplanTests/testDeliveredTodayIsRecordedAndNotPlannedAgain",
+      "AthkarPortableTests.ReminderReplanTests/testCatchUpCarriesThePlanningInstantAndZone"
+    ]
+  },
+  "linux_request": "/home/t1nk33r/Projects/athkar-followups/004-reminder-races-evidence/linux-request.json",
+  "linux_request_corrections": "Plan's four jobs and Mac commands replaced by Luna-only --jobs 2 runner commands with the two nonblocking locks.",
+  "required_unrun": {
+    "native_app_unit": [
+      "AthkarTests.ReminderNotificationsTests/testCalendarRequestKeepsItsIDContentAndWallClock",
+      "AthkarTests.ReminderNotificationsTests/testCatchUpRequestFiresOneSecondAfterPlanning",
+      "AthkarTests.ReminderNotificationsTests/testPendingRequestReadsItsTitleAndNextFireDate",
+      "AthkarTests.ReminderNotificationsTests/testAuthorizationStatusesMapToTheModelsThreeStates"
+    ],
+    "ui": [
+      "AthkarUITests/ReminderUITests/testRemindersArePlannedAndPersist"
+    ],
+    "physical_notification": [
+      "Rapid reminder toggles, completion/reopen and location change converge on the real UNUserNotificationCenter with no stale or duplicate requests",
+      "Delivery after the app is terminated",
+      "Delivery after device reboot",
+      "Foreground presentation records lastShown; tapping opens the adhkar deck or prayer times",
+      "Permission prompt allow/deny, revoke in Settings, and return to the app",
+      "Time-zone and clock change keep calendar triggers on the wall clock",
+      "Completing a period removes today's delivered adhkar banner"
+    ],
+    "route": "Requires a separately authorized isolated iOS device route that preserves the user's local.dev.athkar install, database and notifications. Hosted AthkarTests start AthkarApp and replan with the real centre; see docs/agents/ios-linux.md."
+  },
+  "skips": [
+    {
+      "case": "All Swift, XCTest and SDK checks",
+      "reason": "Mars has no Swift/xtool and this turn grants no native execution; requested in linux-request.json for serial Luna runs."
+    },
+    {
+      "case": "content-export-pwa --check",
+      "reason": "Mars lacks /home/t1nk33r/Projects/ruqyah-al-qareen; coordinator runs it on Luna. No content changed."
+    }
+  ],
+  "known_risks": [
+    "Source compiled by no tool yet. Self-review only, against Swift 6 language mode on Linux and the iOS SDK.",
+    "The red-commit failure set depends on FIFO ordering of main-actor jobs; a different red set must be reported as found.",
+    "Permission request errors reach the existing AppModel.failure banner, whose wording refers to saving; no new copy was added.",
+    "An add that never returns stalls later replans; no timeout was added, by instruction.",
+    "Hosted AthkarTests start AthkarApp, which replans with the real centre; device runtime needs an isolated authorized route."
+  ],
+  "integration_note": "Task006 separately adds OneShotLocationRequest to the same AthkarModels sources list; the coordinator keeps both entries when integrating.",
+  "result_bundle": "/home/t1nk33r/Projects/athkar-followups/004-reminder-races-evidence/result.bundle",
+  "bundle_range": "719becf23a981cd6d152dbaf6a412b4e70797bab..a1a83c2a0f2bf525072346e8c52bfef7b4d4d1c0",
+  "bundle_sha256": "25430f819b05cf2d1b5e3dd8f25c5fb5e070035974cd585a3db34acb0271ec84",
+  "bundle_verified": true,
+  "owned_pids": [],
+  "active_owned_pids": [],
+  "locks_acquired": [],
+  "released_locks": true,
+  "agents_started": 0,
+  "provider_or_auth_changes": false,
+  "preserved": [
+    "Eris CPA route and every provider/authentication/credential setting",
+    "Task010 infrastructure, scripts, docs and Task006's branch",
+    "Religious text, content packs, PWA behaviour and golden fixtures"
+  ],
+  "pending_coordinator_actions": [
+    "Grant the serial Luna checks in linux-request.json and record executed XCTest identifiers.",
+    "Task009 (Sol) independent review of the exact head.",
+    "Serial integration, keeping Task006's separate AthkarModels source entry.",
+    "Authorized iOS runtime route for the native, UI and physical-notification cases."
+  ],
+  "pushed": false,
+  "merged": false,
+  "self_settled": false
+}

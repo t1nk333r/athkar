@@ -1,0 +1,224 @@
+{
+  "task": "002-adhkar-save",
+  "status": "READY_FOR_LINUX_RUNS_AND_REVIEW",
+  "status_detail": "Source is committed. Nothing native has run: the Linux portable XCTest (Debug/Release), SDK compilation and the paired Sol006 review are queued with the coordinator. The required iOS runtime cases remain open, so the task is BLOCKED on them after the Linux runs pass.",
+  "executor": {
+    "agent": "athkar_002_opus",
+    "model": "claude-opus-5-5",
+    "effort": "xhigh",
+    "route": "user-task-scoped-override",
+    "host": "mars"
+  },
+  "independent_reviewer": "task 006 seat (Sol 6.1 xhigh), per plans/002-adhkar-save.md",
+  "base": "719becf23a981cd6d152dbaf6a412b4e70797bab",
+  "branch": "task/athkar-002-adhkar-save",
+  "commits": [
+    {
+      "sha": "69b0fdf60a5c75287ff815de827d095def86c9c2",
+      "kind": "red regression",
+      "subject": "Test adhkar session state after rejected saves and failed day loads",
+      "files": [
+        "ios/AthkarPortableTests/AdhkarPersistenceTests.swift"
+      ],
+      "tree": "1831dbd413a8d401a3224001bf9d925f05372cde",
+      "model_blob_equals_base": "25e524af86e96fc77855a6c4e344017d07de6439"
+    },
+    {
+      "sha": "97f8c1851cbdcc37666bb7c97a447e8a7c502c57",
+      "kind": "fix",
+      "subject": "Commit adhkar session state only after a successful save",
+      "files": [
+        "ios/Athkar/Deck/AdhkarDeckModel.swift"
+      ],
+      "tree": "f4408fc96690a6f2d0e7cab278c87dddb0f8b4fe"
+    }
+  ],
+  "head": "97f8c1851cbdcc37666bb7c97a447e8a7c502c57",
+  "signed_off_by": "t1nk33r <id7xyz@gmail.com> on both commits (author identity passed per command to match the base's convention; no git config changed)",
+  "changed_files": {
+    "ios/Athkar/Deck/AdhkarDeckModel.swift": {
+      "blob": "4f140c0c49957b9f3642af85d04a14fe027ccd9a",
+      "sha256": "1214a3c32067cb745624e43e635f945c5c3f418ec06fdf5b62c7d70b5d547396"
+    },
+    "ios/AthkarPortableTests/AdhkarPersistenceTests.swift": {
+      "blob": "2c6b8590ab749cee61f3ab6d420302ee3041cb14",
+      "sha256": "3dafd89aed0c2bb7247085ac58dc593e06f11bcf5d629110f7e6520e9154eabb"
+    }
+  },
+  "scope": "Only the two owned paths changed relative to 719becf. No Package, script, support, content, fixture, PWA or PROJECT_MAP edits. DeckView's repeated-counter haptic guard (card.target > 1) and every other owner's source are untouched.",
+  "bundle": {
+    "path": "/home/t1nk33r/Projects/athkar-followups/002-adhkar-save-evidence/task002/result.bundle",
+    "sha256": "83a016b910b0d4e5535fffff1da44c8ef163c2bf88f435d4e326408682062bd6",
+    "refs": [
+      "HEAD 97f8c18",
+      "refs/heads/task/athkar-002-adhkar-save 97f8c18"
+    ],
+    "requires": "719becf23a981cd6d152dbaf6a412b4e70797bab",
+    "verify": "okay"
+  },
+  "design": [
+    "Each change (tap, setTarget, resetCard, setManualCompletion, scoped reset) is worked out on a copy of SessionState, saved through AdhkarSessionStore, and assigned to state only after the save succeeds (commit(_:)).",
+    "A rejected save is reported exactly once and returns nil (tap/setTarget), false (setManualCompletion) or nothing (resetCard/reset). Counters, targets, completedAt, manual flags, cards, indices and the long-order deck stay exactly as committed, so DeckView gets no DeckChange: no haptic, advance or completion dialog.",
+    "Successful changes return the same DeckChange values as before. setTarget under long order still rebuilds and focuses the changed item.",
+    "roll(to:) no longer installs .empty(date:) when the day's rows cannot be read. That empty state looked loaded, so ensureCurrentDay never retried it, and its first save deleted that date's saved rows. The earlier day stays with its own date, so AppModel.ensureCurrentDay keeps retrying, and the failed date is kept as pendingDay.",
+    "Model changes made while a load is pending (including manual completion from Settings and confirmed scoped resets, which do not call ensureCurrentDay) first retry the load and are then dropped, as DeckView drops a tap that rolls the day. They can never write the earlier day's rows. Returning to the shown date clears pendingDay.",
+    "Week and everything resets still reread history after a successful save. If that reread fails, the saved state stays shown and the error is reported."
+  ],
+  "regressions": {
+    "file": "ios/AthkarPortableTests/AdhkarPersistenceTests.swift",
+    "framework": "XCTest, @testable import AthkarModels (production AdhkarDeckModel.swift), real AthkarCore/GRDB SQLite with the shipped migration, real bundled content through PortableTestSupport",
+    "faults": "Real SQLite failures only: CREATE TRIGGER ... BEFORE INSERT/UPDATE/DELETE ... RAISE(ABORT) rejects writes to adhkar_item_progress or adhkar_days; ALTER TABLE ... RENAME makes day loads fail with 'no such table'. Both are undone to show recovery. No stubbed Apple APIs or copied production policy.",
+    "methods": {
+      "testRejectedTapKeepsTheCommittedCountAndReportsOnce": "tap rejected -> nil, state/cards/indices/summaries unchanged, row unchanged, one report carrying the SQLite message; recovery counts on.",
+      "testRejectedFinalTapOffersNoHapticAdvanceOrDialogAndRollsBackTheCounter": "the final tap of the period, rejected at the completion insert -> nil (no completedCard/completedDeck/advance); the counter upsert in the same transaction is rolled back; recovery returns completedCard+completedDeck with origin counters.",
+      "testRejectedTargetChangeKeepsTargetAndCountAndOffersNoAdvance": "setTarget(1) rejected -> nil, target 100 and count 3 kept; recovery returns DeckChange(advance: true).",
+      "testRejectedTargetChangeUnderLongOrderKeepsDeckOrderAndFocus": "long order: rejected setTarget keeps the deck order and focus at morning-20's long position; recovery moves it to its content position and focuses it, returning DeckChange().",
+      "testRejectedCardResetKeepsTheCountAndTheCountersCompletion": "resetCard on a counter-completed period rejected at the completion delete -> count 3 and completion kept; recovery clears both.",
+      "testRejectedManualCompletionChangesNothingAndReturnsFalse": "set and clear of manual completion each rejected -> false, flag and row kept; recovery applies each.",
+      "testRejectedScopedResetsKeepEveryRecordAndPosition": "day, week and everything resets each rejected -> state, history, a moved deck position and every row on both dates kept, one report each; recovery applies the everything reset.",
+      "testFailedDayLoadKeepsTheCommittedDayAndRetriesBeforeAnyChange": "unreadable next day -> earlier day kept with its date and flags; caller retry, tap, manual completion and day reset while unreadable change nothing and report once each; after recovery the first change loads the new day and is dropped, and the new day's previously saved rows survive and are counted on.",
+      "testCallerRetryLoadsTheNewDayAndReturningToTheShownDayEndsTheRetry": "caller retry after recovery loads the new day's rows and first unread card; a failed load followed by a return to the shown date leaves nothing pending, so the next tap counts.",
+      "testOnDiskDatabaseKeepsCommittedRowsThroughRejectedWritesAndUnreadableDays": "the same on an on-disk WAL DatabasePool (the app's configuration, separate reader connections), checked through a second connection to the file."
+    }
+  },
+  "expected_red_outcomes_unexecuted": {
+    "head": "69b0fdf60a5c75287ff815de827d095def86c9c2",
+    "basis": "Source reasoning against the unchanged base model; not executed (no Swift on Mars).",
+    "build": "expected to compile: the tests use only APIs present at 719becf",
+    "per_method": {
+      "testRejectedTapKeepsTheCommittedCountAndReportsOnce": "FAIL: the old tap returns DeckChange() and shows count 2 after the rejected save.",
+      "testRejectedFinalTapOffersNoHapticAdvanceOrDialogAndRollsBackTheCounter": "FAIL: the old tap returns completedCard/completedDeck and shows the period complete; the later retry returns nil.",
+      "testRejectedTargetChangeKeepsTargetAndCountAndOffersNoAdvance": "FAIL: the old setTarget returns DeckChange(advance: true) with target 1 shown.",
+      "testRejectedTargetChangeUnderLongOrderKeepsDeckOrderAndFocus": "FAIL: the old setTarget rebuilds the deck around the unsaved target and returns DeckChange().",
+      "testRejectedCardResetKeepsTheCountAndTheCountersCompletion": "FAIL: the old resetCard shows count 0 and an incomplete period.",
+      "testRejectedManualCompletionChangesNothingAndReturnsFalse": "FAIL: the old setManualCompletion returns true and shows the unsaved flag.",
+      "testRejectedScopedResetsKeepEveryRecordAndPosition": "FAIL: the old reset clears progress and moves both decks to card 0 despite the rejected save.",
+      "testFailedDayLoadKeepsTheCommittedDayAndRetriesBeforeAnyChange": "FAIL: the old roll installs an empty next day; after recovery its day reset deletes that day's saved rows.",
+      "testCallerRetryLoadsTheNewDayAndReturningToTheShownDayEndsTheRetry": "FAIL: the old roll installs an empty next day, which the caller's retry then treats as loaded.",
+      "testOnDiskDatabaseKeepsCommittedRowsThroughRejectedWritesAndUnreadableDays": "FAIL: the old tap returns DeckChange() after the rejected save.",
+      "PortableModelTests (6 existing)": "expected PASS (model unchanged)"
+    },
+    "crash_risk": "None expected: every index and lookup stays valid under the old behaviour, so XCTest reports assertion failures rather than aborting."
+  },
+  "expected_green_outcomes_unexecuted": {
+    "head": "97f8c1851cbdcc37666bb7c97a447e8a7c502c57",
+    "expected": "All 16 portable XCTest methods pass in Debug and Release: 10 AdhkarPersistenceTests and 6 PortableModelTests."
+  },
+  "checks_run_on_mars": [
+    {
+      "command": "git diff --check 719becf..97f8c18",
+      "result": "clean"
+    },
+    {
+      "command": "owned-path check: git diff --name-only 719becf..97f8c18",
+      "result": "only the two owned paths"
+    },
+    {
+      "command": "line-length check (120 characters, the file's existing style) on every added model line and the whole test file",
+      "result": "pass"
+    },
+    {
+      "command": "node tools/content-validate.mjs",
+      "exit_code": 0,
+      "log": "content-validate.log (sha256 ca232ec5e813ce57ea7ab1a611a0a8cdd4b14cc9a21cac0fa9b7870f73ae53ba)"
+    },
+    {
+      "command": "node tools/content-export-pwa.mjs --check (without --ruqyah)",
+      "exit_code": 0,
+      "log": "content-export-pwa-check.log (sha256 1a8cae942842b949fd773a7fe3fd0118540d7d8c2ff31a6ea48d8dda00ed8fcd)"
+    },
+    {
+      "command": "git bundle verify result.bundle",
+      "result": "okay"
+    }
+  ],
+  "checks_not_run": [
+    {
+      "check": "portable XCTest Debug and Release (tools/test-native-models.sh)",
+      "reason": "No native grant this turn; Mars has no Swift. Requested in linux-request.json.",
+      "required": true
+    },
+    {
+      "check": "SDK compilation of app sources and AthkarTests (tools/ios-linux-compile.sh)",
+      "reason": "No native grant this turn. Requested in linux-request.json.",
+      "required": true
+    },
+    {
+      "check": "content-export-pwa --check --ruqyah ../ruqyah-al-qareen/content.js",
+      "reason": "The ruqyah-al-qareen sibling is absent on Mars. Content and PWA are unchanged; the coordinator runs this on Luna.",
+      "required": "per project instructions; this change cannot affect it"
+    },
+    {
+      "check": "AthkarCore Swift Testing suite",
+      "reason": "AthkarCore unchanged from 719becf",
+      "required": false
+    },
+    {
+      "check": "required iOS runtime cases",
+      "reason": "No authorized isolated device route",
+      "required": true,
+      "cases": "see linux-request.json required_unrun_ios_runtime_cases"
+    }
+  ],
+  "findings_outside_owned_paths": [
+    {
+      "id": "F1",
+      "severity": "low-medium (accessibility)",
+      "file": "ios/Athkar/Screens/SettingsView.swift",
+      "line": 108,
+      "summary": "manualCompletionToggle treats false as 'the counters completed it' and announces '{title} مكتملة داخل التطبيق'. A rejected save now also returns false; before, it returned true and announced a manual completion that was never saved. Both announcements are wrong on failure. The toggle now snaps back to the committed value and AppModel.failure shows the banner.",
+      "recommendation": "The SettingsView owner (task 009's area) should announce the failure when setManualCompletion returns false and the counters are not complete. This change does not edit the view."
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "file": "ios/Athkar/App/AppModel.swift",
+      "line": 119,
+      "summary": "While a day load keeps failing, reminders.inputs' completeToday reads adhkar.isComplete, which now reflects the last loaded (earlier) day, so today's adhkar reminder could be planned from tomorrow. ensureCurrentDay retries the load first, so this only matters while reads keep failing. Before this change a failed load produced an empty, incomplete state, at the cost of later data loss.",
+      "recommendation": "The AppModel/reminder owner (task 004's area) should use adhkar completion only when adhkar.state.date equals today."
+    },
+    {
+      "id": "F3",
+      "severity": "info",
+      "summary": "No real-failure test covers 'saved week/everything reset, then the history reread fails', where the saved state is kept and the error reported once. A real SQLite fault that fails that reread also fails the save first. The branch is source-reviewed only."
+    },
+    {
+      "id": "F4",
+      "severity": "info",
+      "summary": "AdhkarSessionModel.init still throws when the launch day cannot be loaded, so AppModel launch fails. Unchanged and out of scope."
+    },
+    {
+      "id": "F5",
+      "severity": "info",
+      "summary": "Each failed retry is its own operation and reports once; AppModel.failure keeps the latest message. A rejected tap gives no VoiceOver progress announcement, because DeckView announces only after a returned change; the failure banner is the signal."
+    }
+  ],
+  "integration_notes": [
+    "Task 003 (ruqyah) changes RuqyahDeckModel.swift, a separate file with no overlap.",
+    "Task 007 (card index, Mars) may touch Deck files. If it edits AdhkarDeckModel.swift, integrate serially and re-review the delta.",
+    "F1 (SettingsView) and F2 (AppModel/reminders) belong to other owners; route them through the coordinator."
+  ],
+  "policy_hashes_sha256": {
+    "/home/t1nk33r/.agents/AGENTS.md": "55c8879438136e8f19c4c24685c138774e7f7b1e5f77ac659e22adce47b9e507",
+    "/home/t1nk33r/Projects/athkar-followups/policy/AGENTS.md": "42de8f452211423cab94bccfd1378c13df18251ffe37df270b0553debf21457a",
+    "/home/t1nk33r/Projects/athkar-followups/policy/omp-general-agent-rules.md": "0d6fe49f3482dbf3e60cf9d2a79d6d9954c4a4b3375f51223e26b48e309a878a",
+    "AGENTS.md (worktree)": "61e1f93fa12e86967c98aece9512212c1bde4122bbbe49ba506a5cc6e6206342"
+  },
+  "resources": {
+    "native_processes_started": [],
+    "locks_acquired": [],
+    "locks_released": "none held",
+    "lane_reserved_after_turn": false,
+    "other_processes": "Only short-lived git and node commands, all terminal. No servers, agents or model/provider/auth changes."
+  },
+  "pushed": false,
+  "merged": false,
+  "self_settled": false,
+  "pending_coordinator_actions": [
+    "Grant and run linux-request.json R1 (optional red), R2, R3, R4 and R5 on Luna under the lane locks.",
+    "Run content-export-pwa --check --ruqyah on Luna.",
+    "Dispatch the paired Sol006 independent review of exact head 97f8c18.",
+    "Route F1 and F2 to their owners.",
+    "Keep the required iOS runtime cases open until an authorized isolated device route exists."
+  ]
+}

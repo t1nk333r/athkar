@@ -1,0 +1,128 @@
+{
+  "task": "001-session-history-publication",
+  "status": "BLOCKED",
+  "head": "e446f126770473df455ae7c4bf0917181f95e7ef",
+  "tree": "f4732b06f4ff5db49c267ca35730958659dc4843",
+  "publication_repository": "/home/t1nk33r/Projects/athkar-followups/integrate-history",
+  "original_task001_head": "9394c7599f8e3dd98551d34d588554f9b678a273",
+  "model": "gpt-6.1-sol",
+  "effort": "xhigh",
+  "runtime": "T3 Code Codex harness, full-access/default, original history preserved",
+  "coordinator_thread": "f2900e0b-ee1e-4c67-928c-3ae99fcbd01f",
+  "workflow_sha256": "55c8879438136e8f19c4c24685c138774e7f7b1e5f77ac659e22adce47b9e507",
+  "pr_url": "https://github.com/t1nk333r/athkar/pull/16",
+  "pr_linked_in_owning_thread": true,
+  "pr_link_receipt": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/pr-link-receipt.json",
+  "pr_final_list_receipt": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/pr-list-final-receipt.json",
+  "publication_source_clean": true,
+  "original_source_clean": true,
+  "source_edits": [],
+  "source_manifest": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/source-manifest.json",
+  "checks": [
+    {
+      "label": "content-validate",
+      "head": "e446f126770473df455ae7c4bf0917181f95e7ef",
+      "command": [
+        "node",
+        "tools/content-validate.mjs"
+      ],
+      "cwd": "/home/t1nk33r/Projects/athkar-followups/integrate-history",
+      "process": {
+        "pid": 698138,
+        "pgid": 698116,
+        "start_ticks": "111015724"
+      },
+      "started_at": "2026-10-14T10:14:38.441483+00:00",
+      "ended_at": "2026-10-14T10:14:38.482791+00:00",
+      "exit_code": 0,
+      "terminal": true,
+      "evidence_kind": "content/static check",
+      "log": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/content-validate.log"
+    },
+    {
+      "label": "content-export",
+      "head": "e446f126770473df455ae7c4bf0917181f95e7ef",
+      "command": [
+        "node",
+        "tools/content-export-pwa.mjs",
+        "--check",
+        "--ruqyah",
+        "/home/t1nk33r/Projects/ruqyah-al-qareen/content.js"
+      ],
+      "cwd": "/home/t1nk33r/Projects/athkar-followups/integrate-history",
+      "process": {
+        "pid": 698147,
+        "pgid": 698116,
+        "start_ticks": "111015728"
+      },
+      "started_at": "2026-10-14T10:14:38.483057+00:00",
+      "ended_at": "2026-10-14T10:14:38.517276+00:00",
+      "exit_code": 0,
+      "terminal": true,
+      "evidence_kind": "content/static check",
+      "log": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/content-export.log"
+    },
+    {
+      "label": "diff-check",
+      "head": "e446f126770473df455ae7c4bf0917181f95e7ef",
+      "command": [
+        "git",
+        "diff",
+        "HEAD^..HEAD",
+        "--check"
+      ],
+      "cwd": "/home/t1nk33r/Projects/athkar-followups/integrate-history",
+      "process": {
+        "pid": 698155,
+        "pgid": 698116,
+        "start_ticks": "111015732"
+      },
+      "started_at": "2026-10-14T10:14:38.517509+00:00",
+      "ended_at": "2026-10-14T10:14:38.520156+00:00",
+      "exit_code": 0,
+      "terminal": true,
+      "evidence_kind": "content/static check",
+      "log": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/diff-check.log"
+    },
+    {
+      "label": "runner-syntax",
+      "head": "e446f126770473df455ae7c4bf0917181f95e7ef",
+      "command": [
+        "bash",
+        "-n",
+        "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/test-native-core.publication.sh"
+      ],
+      "cwd": "/home/t1nk33r/Projects/athkar-followups/integrate-history",
+      "process": {
+        "pid": 698156,
+        "pgid": 698116,
+        "start_ticks": "111015732"
+      },
+      "started_at": "2026-10-14T10:14:38.520306+00:00",
+      "ended_at": "2026-10-14T10:14:38.521987+00:00",
+      "exit_code": 0,
+      "terminal": true,
+      "evidence_kind": "content/static check",
+      "log": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/runner-syntax.log"
+    }
+  ],
+  "native_execution": "NOT STARTED",
+  "blocker": "The packet makes native execution conditional on coordinator-recorded Task010 release. Task010 evidence reports AUDIT_COMPLETE_AWAITING_COORDINATOR_RELEASE; the coordinator manifest/native-grant release record has not been located. A path clarification was requested asynchronously.",
+  "predecessor_release_preflight": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/task010-release-preflight.json",
+  "missing_required_cases": [
+    "Fresh full AthkarCore Swift Testing run at publication head, at least 114 declarations in 24 suites, including 22 loadState and 10 rollover fixture cases; zero failures and terminal owned tree."
+  ],
+  "xctest_methods_executed": [],
+  "xctest_count": 0,
+  "sdk_device_cases_required": false,
+  "runner_provenance": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/runner-provenance.json",
+  "owned_native_pids": [],
+  "active_owned_pids": [],
+  "locks_held": [],
+  "grant_release": "No native execution or lock acquisition occurred; the conditional grant was not activated. Coordinator retains grant ownership.",
+  "resource_audit": "/home/t1nk33r/Projects/athkar-followups/001-session-history-evidence/publication/resource-audit.json",
+  "pushed": false,
+  "merged": false,
+  "self_settled": false,
+  "pending_coordinator_action": "Provide the manifest/native-grant release-record path so the prepared publication-head full-core run can execute."
+}

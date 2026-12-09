@@ -1,0 +1,577 @@
+{
+  "task": "Original Task009",
+  "status": "PLAN_READY_AWAITING_COORDINATOR_SCOPE_APPROVAL",
+  "task_fix_complete": false,
+  "created_date": "2026-10-14",
+  "mode": "read_only_source_plan_only",
+  "baseline": {
+    "head": "719becf23a981cd6d152dbaf6a412b4e70797bab",
+    "branch": "task/athkar-009-settings-save",
+    "worktree": "/home/t1nk33r/Projects/athkar-followups/009-settings-save",
+    "clean_at_start": true,
+    "head_unchanged": true,
+    "tracked_source_changes": [],
+    "sourcebase_label": "sourcebase719becf"
+  },
+  "runtime": {
+    "requested_model": "Sol 6.1",
+    "observed_model": "GPT-6.1 Sol",
+    "model_slug": "gpt-6.1-sol",
+    "reasoning_effort": "xhigh",
+    "environment": "T3 Code through Codex harness",
+    "model_runtime_history_policies_preserved": true
+  },
+  "artifacts": {
+    "linux_plan": "/home/t1nk33r/Projects/athkar-followups/009-settings-save-evidence/linux-plan.md",
+    "structured_result": "/home/t1nk33r/Projects/athkar-followups/009-settings-save-evidence/result-plan.json",
+    "location": "outside Git checkout to retain clean sourcebase"
+  },
+  "approval": {
+    "implementation_approved": false,
+    "package_edit_approved": false,
+    "native_execution_grant_requested": false,
+    "native_execution_grant_received": false,
+    "required_next_action": "Coordinator approves seven-path settings seam, one-entry source-list delta and narrow atomic method; approve F2 cross-owner amendment separately before implementation."
+  },
+  "production_seam": {
+    "kind": "extract_existing_class_into_real_foundation_observation_app_source",
+    "from": "ios/Athkar/App/AppModel.swift:5-49",
+    "to": "ios/Athkar/App/SettingsModel.swift",
+    "imports": [
+      "AthkarCore",
+      "Foundation",
+      "Observation"
+    ],
+    "apple_display_helpers": {
+      "new_file_required": false,
+      "existing_locations": [
+        "ios/Athkar/AthkarApp.swift:73",
+        "ios/Athkar/Design/ReadingMetrics.swift"
+      ]
+    },
+    "preserved_app_shape": [
+      "@MainActor @Observable final class SettingsModel",
+      "init(repository: SettingsRepository, report: @escaping (any Error) -> Void) throws",
+      "var theme: Theme",
+      "var textSize: TextSize",
+      "var lineSpacing: LineSpacing",
+      "var haptics: Bool",
+      "var homePrayerRow: Bool",
+      "private(set) var longOrder: LongOrder",
+      "private(set) var longOrderPromptAnswered: Bool",
+      "AppModel.setLongOrder(_ enabled: Bool) -> Void",
+      "AppModel.answerLongOrderPrompt(moveLongLast: Bool) -> Void"
+    ],
+    "internal_method_delta": [
+      "fileprivate setLongOrder becomes internal @discardableResult and returns Bool",
+      "replace fileprivate markLongOrderPromptAnswered with internal answerLongOrderPrompt(_ value: LongOrder) -> Bool"
+    ],
+    "rollback": "One ObservationIgnored restoration flag, checked by all observer writes; restore oldValue inside defer-protected flag scope; clear flag before one report(error).",
+    "deck_reorder": "Invoke unchanged adhkar.applyLongOrder only after persistence succeeds; atomic prompt path must not call the ordinary saving AppModel setter again.",
+    "test_stubs_or_copied_logic": false
+  },
+  "proposed_task009_paths": [
+    {
+      "path": "ios/Athkar/App/SettingsModel.swift",
+      "action": "create",
+      "owner": "Original Task009",
+      "purpose": "Move existing production SettingsModel; preserve Observation/main actor/bindable properties; guarded rollback and success-only long-order publication."
+    },
+    {
+      "path": "ios/Athkar/App/AppModel.swift",
+      "action": "modify",
+      "owner": "Original Task009",
+      "purpose": "Remove moved class and gate existing long-order deck operations on successful persistence."
+    },
+    {
+      "path": "ios/AthkarCore/Sources/AthkarCore/Storage/SettingsStorage.swift",
+      "action": "modify",
+      "owner": "Original Task009",
+      "purpose": "Add narrow atomic setLongOrderDecision(_:at:) transaction."
+    },
+    {
+      "path": "ios/AthkarPortableTests/SettingsPersistenceTests.swift",
+      "action": "create",
+      "owner": "Original Task009",
+      "purpose": "Actual production SettingsModel XCTest with private real SQLite failures and recovery."
+    },
+    {
+      "path": "ios/AthkarCore/Tests/AthkarCoreTests/Storage/SettingsDecisionTests.swift",
+      "action": "create",
+      "owner": "Original Task009",
+      "purpose": "Real SQLite transaction, metadata, defaults, rollback and recovery Swift Testing regressions."
+    },
+    {
+      "path": "ios/AthkarTests/SettingsPersistenceTests.swift",
+      "action": "create",
+      "owner": "Original Task009",
+      "purpose": "Native SettingsAppModelTests for actual AppModel/decks/SwiftUI Binding."
+    },
+    {
+      "path": "ios/Package.swift",
+      "action": "modify_after_coordinator_approval",
+      "owner": "Original Task009 source-list delta; coordinator owns combination",
+      "purpose": "Add only App/SettingsModel.swift to AthkarModels sources."
+    }
+  ],
+  "package_delta": {
+    "path": "ios/Package.swift",
+    "target": "AthkarModels",
+    "sources_before": [
+      "Deck/DeckModel.swift",
+      "Deck/AdhkarDeckModel.swift",
+      "Deck/RuqyahDeckModel.swift",
+      "Design/ArabicFormat.swift",
+      "Content/BundledContent.swift",
+      "App/TestHooks.swift"
+    ],
+    "sources_after": [
+      "Deck/DeckModel.swift",
+      "Deck/AdhkarDeckModel.swift",
+      "Deck/RuqyahDeckModel.swift",
+      "Design/ArabicFormat.swift",
+      "Content/BundledContent.swift",
+      "App/TestHooks.swift",
+      "App/SettingsModel.swift"
+    ],
+    "add": [
+      "App/SettingsModel.swift"
+    ],
+    "remove": [],
+    "exclude_delta": [],
+    "dependency_delta": [],
+    "platform_delta": [],
+    "target_delta": [],
+    "resource_delta": [],
+    "resolved_files_change": false,
+    "ios_project_yml_change": false,
+    "applied": false,
+    "other_task_source_list_deltas": "Task004/006/008 remain in their owned branches; coordinator handles combination."
+  },
+  "atomic_storage_method": {
+    "path": "ios/AthkarCore/Sources/AthkarCore/Storage/SettingsStorage.swift",
+    "signature": "public func setLongOrderDecision(_ value: LongOrder, at now: Date = Date()) throws",
+    "scope": "This prompt decision only.",
+    "transaction": "Encode both JSON values first; exactly one concrete writer.write transaction; direct Setting.upsert for long_order then long_order_prompt_answered.",
+    "rows": [
+      {
+        "key": "long_order",
+        "value": "chosen LongOrder",
+        "origin": "native",
+        "updated_at": "same now"
+      },
+      {
+        "key": "long_order_prompt_answered",
+        "value": true,
+        "origin": "native",
+        "updated_at": "same now"
+      }
+    ],
+    "error_contract": "Repository rethrows all encode/write/commit errors; model reports once and publishes nothing on failure.",
+    "forbidden_generalization": [
+      "No batch settings API",
+      "No public callback transaction",
+      "No nested repository.set calls",
+      "No schema or migration changes"
+    ],
+    "schema_changes": false
+  },
+  "baseline_api_facts": [
+    {
+      "source": "ios/Athkar/App/AppModel.swift:9-48",
+      "fact": "Five didSet writes currently retain a failed value; long-order helpers publish before persistence."
+    },
+    {
+      "source": "ios/Athkar/App/AppModel.swift:174-182",
+      "fact": "Deck reorder is unconditional; prompt flag and order currently use separate transactions."
+    },
+    {
+      "source": "ios/AthkarCore/Sources/AthkarCore/Storage/SettingsStorage.swift:109-115",
+      "fact": "set throws, encodes existing typed keys and upserts native metadata via concrete transactional writer.write."
+    },
+    {
+      "source": "ios/AthkarCore/Sources/AthkarCore/Storage/AppDatabase.swift:19-29",
+      "fact": "Private migrated real SQLite DatabaseQueue and public writer are available for failure fixtures."
+    },
+    {
+      "source": "ios/Athkar/Screens/SettingsView.swift:13-63",
+      "fact": "Existing Bindable/property bindings remain required; SettingsView is excluded from Task009 edits."
+    },
+    {
+      "source": "ios/Athkar/Deck/AdhkarDeckModel.swift:139-148",
+      "fact": "Successful reorder preserves active item and positions other period at first unread; reuse unchanged."
+    },
+    {
+      "source": "ios/Athkar/Screens/HomeView.swift:323-331; ios/Athkar/Deck/DeckView.swift:11",
+      "fact": "app.ensureCurrentDay is passed as () -> Bool for all three decks; preserve its exact no-argument method and add an overload, not just a defaulted Date argument."
+    }
+  ],
+  "task010_infrastructure": {
+    "final_head": "89be7013dcdd1b8848cb6c03d037feef457eb6d3",
+    "inspected_evidence_packet": "/home/t1nk33r/Projects/athkar-followups/010-native-verification-evidence/result.json",
+    "selected_infrastructure_identical_to_baseline": true,
+    "compared_paths": [
+      "ios/Package.swift",
+      "tools/test-native-models.sh",
+      "tools/test-native-core.sh",
+      "tools/ios-linux-compile.sh",
+      "docs/agents/ios-linux.md"
+    ],
+    "runner_contract": [
+      "Archives exact clean committed head",
+      "Unique external scratch/cache/test data",
+      "No test parallelism",
+      "Nonblocking shared lock then project lock",
+      "Maximum two jobs",
+      "Whole owned process tree terminal before lane release",
+      "Reject zero-selected-test success",
+      "Release testable imports",
+      "SDK mode compiles actual app and native test sources"
+    ],
+    "dependencies": {
+      "swift_tools": "6.2 portable / 6.0 core",
+      "swift_crypto": "5.0.1",
+      "swift_crypto_revision": "1c80d3aff53fedc445b60692980cb4f19a618657",
+      "grdb": "7.11.1",
+      "adhan_swift": "1.5.0"
+    },
+    "historical_evidence_only": {
+      "reported_core_swift_testing": 37,
+      "reported_unique_portable_xctest": 6,
+      "reported_debug_method_executions": 6,
+      "reported_release_method_executions": 6,
+      "app_sdk": "passed at earlier evidence head",
+      "app_unit_sdk": "sources compiled and linked at a recorded earlier head; CopySwiftLibs packaging failed; command exit 1",
+      "ios_runtime_methods": 0,
+      "certifies_this_plan_or_future_change": false
+    }
+  },
+  "proposed_tests": {
+    "portable": {
+      "file": "ios/AthkarPortableTests/SettingsPersistenceTests.swift",
+      "module": "AthkarModels actual production class",
+      "framework": "XCTest",
+      "methods": [
+        "SettingsPersistenceTests.testDefaultsAndInitializationDoNotWriteRows",
+        "SettingsPersistenceTests.testThemeFailureRollsBackAndCanRetry",
+        "SettingsPersistenceTests.testTextSizeFailureRollsBackAndCanRetry",
+        "SettingsPersistenceTests.testLineSpacingFailureRollsBackAndCanRetry",
+        "SettingsPersistenceTests.testHapticsFailureRollsBackAndCanRetry",
+        "SettingsPersistenceTests.testHomePrayerRowFailureRollsBackAndCanRetry",
+        "SettingsPersistenceTests.testLongOrderFailureRetainsCommittedValueAndCanRetry",
+        "SettingsPersistenceTests.testPromptDecisionFailureLeavesBothValuesUnchangedAndCanRetry",
+        "SettingsPersistenceTests.testSuccessfulSettingsReloadAndRemainIsolated"
+      ],
+      "execution_status": "not_authored_not_run"
+    },
+    "core": {
+      "file": "ios/AthkarCore/Tests/AthkarCoreTests/Storage/SettingsDecisionTests.swift",
+      "framework": "Swift Testing",
+      "functions": [
+        "SettingsDecisionTests.decisionWritesBothNativeRowsAtOneTimestamp",
+        "SettingsDecisionTests.decisionRollsBackWhenFirstRowFails",
+        "SettingsDecisionTests.decisionRollsBackWhenSecondRowFails",
+        "SettingsDecisionTests.decisionFailureDoesNotCreateDefaultRows",
+        "SettingsDecisionTests.decisionFailurePreservesExistingOriginsAndTimestamps",
+        "SettingsDecisionTests.decisionRecoversAfterFailureIsRemoved"
+      ],
+      "execution_status": "not_authored_not_run"
+    },
+    "native": {
+      "file": "ios/AthkarTests/SettingsPersistenceTests.swift",
+      "module": "Athkar actual AppModel and SwiftUI",
+      "framework": "XCTest",
+      "methods": [
+        "SettingsAppModelTests.testFailedLongOrderToggleKeepsDecksAndFocusThenRecovers",
+        "SettingsAppModelTests.testFailedPromptDecisionKeepsDecksAndUnansweredFlagThenRecovers",
+        "SettingsAppModelTests.testSettingsBindingsRollbackAndReloadCommittedValues"
+      ],
+      "execution_status": "required_unrun"
+    },
+    "sqlite_failure_fixture": "Fresh AppDatabase.inMemory; test-local BEFORE INSERT and UPDATE triggers raise ABORT for selected key; second-key rejection verifies transaction rollback; remove owned triggers and retry same live model/database.",
+    "assertions": [
+      "Prior model and stored values retained",
+      "Absent default rows remain absent",
+      "Existing origins and timestamps unchanged on failure",
+      "Unrelated rows untouched",
+      "Exactly one error callback per rejected action",
+      "No recursive rollback write",
+      "Recovery succeeds without additional error",
+      "Both choices and insert/update paths",
+      "Successful reload and private database isolation"
+    ],
+    "existing_gates": "Storage defaults/reopen, backup precedence, PortableModelTests and native TestInfrastructureTests remain required."
+  },
+  "task002_f2": {
+    "status": "PROPOSAL_ONLY_SEPARATE_COORDINATOR_APPROVAL_REQUIRED",
+    "baseline_distinction": "719becf roll catches read error and replaces state with empty(today); stale-yesterday risk arises when Task002 preserves previous committed state as specified.",
+    "baseline_sources": [
+      "ios/Athkar/App/AppModel.swift:112-120",
+      "ios/Athkar/App/AppModel.swift:165-188",
+      "ios/Athkar/Deck/AdhkarDeckModel.swift:46-56",
+      "ios/Athkar/App/TestHooks.swift:6-18",
+      "ios/Athkar/Prayer/PrayerTimesModel.swift:38-39",
+      "ios/Athkar/Reminders/ReminderModel.swift:114-135",
+      "ios/AthkarCore/Sources/AthkarCore/Reminders/ReminderPlanner.swift:60-77"
+    ],
+    "rule": "Suppress only when adhkar.state.date equals SessionCalendar.localDate(of: captured plannerNow, in: captured plannerZone). Otherwise supply an empty completion set with normal schedule and zone.",
+    "testhooks_policy": "Keep existing Debug dayOffset only in AppModel session clock; Release offset stays zero. Do not shift planner now or substitute AppModel.today for planner civil date.",
+    "ownership": [
+      {
+        "owner": "Original Task009",
+        "path": "ios/Athkar/App/AppModel.swift",
+        "regions": [
+          "reminders.inputs closure",
+          "preserved ensureCurrentDay() wrapper and new ensureCurrentDay(now:) overload",
+          "private today now parameter"
+        ],
+        "delta": "Closure accepts planner now and uses date-gated helper. Retain ensureCurrentDay() -> Bool as wrapper delegating to new ensureCurrentDay(now: Date) -> Bool overload, both discardable, to preserve HomeView/DeckView () -> Bool method references. Private today(now: Date = Date()) preserves direct no-argument callers and existing calendar/zone/dayOffset behavior."
+      },
+      {
+        "owner": "Original Task009",
+        "path": "ios/AthkarTests/ReminderCompletionInputsTests.swift",
+        "action": "create_after_f2_approval",
+        "delta": "Actual native closure tests; discovered by existing AthkarTests directory target."
+      },
+      {
+        "owner": "Original Task002",
+        "path": "ios/Athkar/Deck/AdhkarDeckModel.swift",
+        "delta": "Internal func completedPeriods(on localDate: String) -> Set<Period>; guard date equality then return periods from existing isComplete."
+      },
+      {
+        "owner": "Original Task002",
+        "path": "ios/AthkarPortableTests/AdhkarPersistenceTests.swift",
+        "delta": "Extend owned suite with actual production date-gate, SQLite read failure/recovery and real ReminderPlanner tests."
+      },
+      {
+        "owner": "Original Task004",
+        "path": "ios/Athkar/Reminders/ReminderModel.swift",
+        "delta": "inputs callback takes Date; invoke inputs(now) using exact planner instant. Owner applies equivalent adapter change if its approved extraction moves this region."
+      }
+    ],
+    "portable_source_list_delta": [],
+    "portable_methods": [
+      "AdhkarPersistenceTests.testCompletedPeriodsOnlyIncludesMatchingDate",
+      "AdhkarPersistenceTests.testFailedRolloverDoesNotSuppressNewDayRemindersAndCanRecover",
+      "AdhkarPersistenceTests.testCompletionGateUsesPlannerCivilDateAcrossZones"
+    ],
+    "native_methods": [
+      "ReminderCompletionInputsTests.testFailedRolloverInputsDoNotUseYesterdayCompletion",
+      "ReminderCompletionInputsTests.testMatchingPlannerDateSuppressesOnlyCompletedPeriods",
+      "ReminderCompletionInputsTests.testInputsUsePlannerZoneAndCapturedInstant",
+      "ReminderCompletionInputsTests.testRecoveredRolloverInputsUseCommittedCurrentDay"
+    ],
+    "read_failure_fixture": "Temporarily rename adhkar_item_progress only in initialized private in-memory test DB; actual missing-table read error; restore same table and rows before recovery. Requires Task002 retained-state fix.",
+    "required_cases": [
+      "Yesterday counter completion plus rejected rollover",
+      "Yesterday manual completion plus rejected rollover",
+      "Future completion date",
+      "Exact-date completion",
+      "Incomplete and reopened periods",
+      "Retry loads committed current day",
+      "Saved planner zone differs from device zone",
+      "Fixed midnight-boundary instants and shared captured now",
+      "Debug dayOffset mismatch and Release no-offset semantics",
+      "Today pending and delivered notifications not removed due to stale completion"
+    ],
+    "coverage_limits": "Portable runs actual session helper/storage/ReminderPlanner, not AppModel/SwiftUI/UserNotifications. SDK checks types only. Native closure and notification outcomes need authorized iOS runtime.",
+    "settingsview_f1_owner": "original002 separately; no Task009 SettingsView edit",
+    "applied": false
+  },
+  "proposed_native_commands": [
+    {
+      "id": "settings_core_debug",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/test-native-core.sh --jobs 2 -c debug --filter 'SettingsDecisionTests|Storage|Backup'",
+      "host": "Luna Linux",
+      "jobs": 2,
+      "requires_new_turn_coordinator_native_grant": true,
+      "required_head": "approved_committed_task009_head",
+      "evidence_kind": "executed_linux_swift_testing",
+      "executed": false,
+      "expected": "Nonempty passing actual selected tests and exit 0."
+    },
+    {
+      "id": "settings_models_debug",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/test-native-models.sh --jobs 2 -c debug --filter 'SettingsPersistenceTests|PortableModelTests'",
+      "host": "Luna Linux",
+      "jobs": 2,
+      "requires_new_turn_coordinator_native_grant": true,
+      "required_head": "approved_committed_task009_head",
+      "evidence_kind": "executed_linux_production_source_xctest",
+      "executed": false,
+      "expected": "Nonempty passing actual selected tests and exit 0."
+    },
+    {
+      "id": "settings_models_release",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/test-native-models.sh --jobs 2 -c release --filter 'SettingsPersistenceTests|PortableModelTests'",
+      "host": "Luna Linux",
+      "jobs": 2,
+      "requires_new_turn_coordinator_native_grant": true,
+      "required_head": "approved_committed_task009_head",
+      "evidence_kind": "executed_linux_production_source_xctest",
+      "executed": false,
+      "expected": "Nonempty passing actual selected tests and exit 0."
+    },
+    {
+      "id": "f2_models_debug",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/test-native-models.sh --jobs 2 -c debug --filter AdhkarPersistenceTests",
+      "host": "Luna Linux",
+      "jobs": 2,
+      "requires_new_turn_coordinator_native_grant": true,
+      "required_head": "coordinator_integration_with_original002_f2",
+      "evidence_kind": "executed_linux_production_source_xctest",
+      "executed": false,
+      "expected": "Nonempty passing actual selected tests and exit 0."
+    },
+    {
+      "id": "f2_models_release",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/test-native-models.sh --jobs 2 -c release --filter AdhkarPersistenceTests",
+      "host": "Luna Linux",
+      "jobs": 2,
+      "requires_new_turn_coordinator_native_grant": true,
+      "required_head": "coordinator_integration_with_original002_f2",
+      "evidence_kind": "executed_linux_production_source_xctest",
+      "executed": false,
+      "expected": "Nonempty passing actual selected tests and exit 0."
+    },
+    {
+      "id": "sdk_app_debug",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/ios-linux-compile.sh --jobs 2 -c debug",
+      "host": "Luna Linux",
+      "jobs": 2,
+      "requires_new_turn_coordinator_native_grant": true,
+      "required_head": "approved_committed_task009_head_and_f2_if_approved",
+      "evidence_kind": "ios_sdk_compilation_zero_executed_tests",
+      "executed": false,
+      "expected": "Record compiler/link result and packaging result separately; command failures remain failures; no runtime or installability claim."
+    },
+    {
+      "id": "sdk_app_release",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/ios-linux-compile.sh --jobs 2 -c release",
+      "host": "Luna Linux",
+      "jobs": 2,
+      "requires_new_turn_coordinator_native_grant": true,
+      "required_head": "approved_committed_task009_head_and_f2_if_approved",
+      "evidence_kind": "ios_sdk_compilation_zero_executed_tests",
+      "executed": false,
+      "expected": "Record compiler/link result and packaging result separately; command failures remain failures; no runtime or installability claim."
+    },
+    {
+      "id": "sdk_app_unit_debug",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/ios-linux-compile.sh --jobs 2 -c debug --build-tests",
+      "host": "Luna Linux",
+      "jobs": 2,
+      "requires_new_turn_coordinator_native_grant": true,
+      "required_head": "approved_committed_task009_head_and_f2_if_approved",
+      "evidence_kind": "ios_sdk_compilation_zero_executed_tests",
+      "executed": false,
+      "expected": "Record compiler/link result and packaging result separately; command failures remain failures; no runtime or installability claim."
+    }
+  ],
+  "proposed_light_commands": [
+    "git diff --check",
+    "node tools/content-validate.mjs",
+    "node tools/content-export-pwa.mjs --check --ruqyah /home/t1nk33r/Projects/ruqyah-al-qareen/content.js"
+  ],
+  "integration_gates_owner": "Coordinator: full portable Debug/Release and full core on combined immutable head after other owned deltas are integrated.",
+  "required_unrun_runtime": {
+    "existing_methods": [
+      "TestInfrastructureTests.testInMemoryModelsPersistWithoutSharingDatabaseState",
+      "TestInfrastructureTests.testAppModelBuildsDecksFromBundledContent",
+      "DeckUITests.testLongOrderReordersDeck",
+      "DeckUITests.testStateSurvivesRelaunch",
+      "DeckUITests.testManualCompletion",
+      "DeckUITests.testTargetChangeOneTenHundred",
+      "DeckRegressionUITests.testOverflowingCardShowsMoreUntilScrolledToTheEnd",
+      "DeckRegressionUITests.testTargetChoiceSurvivesRelaunch",
+      "DeckRegressionUITests.testReturningToTheForegroundOnANewDayStartsItAfresh",
+      "DeckRegressionUITests.testLargeCounterResetAsksAndTargetChangeRollsOverFirst",
+      "HomePrayerRowUITests.testRowShowsPrayersOpensPrayerTimesAndCanGiveWayToTheTitle",
+      "LaunchTests.testLaunchShowsPrayerRow",
+      "ReminderUITests.testRemindersArePlannedAndPersist"
+    ],
+    "proposed_methods": [
+      "SettingsAppModelTests.testFailedLongOrderToggleKeepsDecksAndFocusThenRecovers",
+      "SettingsAppModelTests.testFailedPromptDecisionKeepsDecksAndUnansweredFlagThenRecovers",
+      "SettingsAppModelTests.testSettingsBindingsRollbackAndReloadCommittedValues",
+      "ReminderCompletionInputsTests.testFailedRolloverInputsDoNotUseYesterdayCompletion",
+      "ReminderCompletionInputsTests.testMatchingPlannerDateSuppressesOnlyCompletedPeriods",
+      "ReminderCompletionInputsTests.testInputsUsePlannerZoneAndCapturedInstant",
+      "ReminderCompletionInputsTests.testRecoveredRolloverInputsUseCommittedCurrentDay"
+    ],
+    "device_cases": [
+      "Rejected controls retain committed values and one save-error presentation",
+      "Both prompt choices; second-row failure; unanswered prompt on relaunch; successful retry; no prompt after committed answer",
+      "Active focus and other-period first unread preserved after successful reorder; unchanged counters/targets/completion",
+      "Arabic RTL/theme/text/spacing and actual haptics behavior",
+      "Shared planner now/zone and Debug dayOffset versus Release",
+      "Stale completion neither cancels today pending nor removes delivered notifications; recovery replans actual current-day completion"
+    ],
+    "prompt_retry_limit": "HomeView prompt task returns after presenting; no immediate same-view redisplay is promised. Model retry and next launch remain possible.",
+    "accessibility_limit": "SettingsView announcement behavior is unchanged; Task002 F1 belongs to original002, and attempted-value long-order/haptics announcements are not certified by this storage seam.",
+    "device_route": "Future documented authorized isolated iOS device route orchestrated from Linux; preserve existing Feather installation, app data and notifications. Hosted app-unit launch uses normal DB/reminder lifecycle. No existing route is granted in this turn.",
+    "generated_xcode_project": "Stale as documented by Task010; no project generation or Mac work performed."
+  },
+  "this_turn_execution": {
+    "source_reads_and_static_git_inspection": true,
+    "swift_testing_tests_executed": 0,
+    "portable_xctest_methods_executed": 0,
+    "native_app_unit_methods_executed": 0,
+    "ui_methods_executed": 0,
+    "ios_sdk_builds_executed": 0,
+    "ios_device_results": 0,
+    "native_runner_invocations": 0,
+    "lane_probes": 0,
+    "locks_acquired": [],
+    "locks_released": [],
+    "owned_native_pids": [],
+    "active_owned_native_processes": [],
+    "no_runtime_or_installable_app_claim": true,
+    "source_modified": false,
+    "package_modified": false,
+    "committed": false,
+    "pushed": false,
+    "merged": false,
+    "extra_agents_spawned": false,
+    "auth_or_provider_changes": false,
+    "thread_self_settled": false,
+    "worktree_removed": false
+  },
+  "unchanged": [
+    "Existing successful settings defaults/reload/import precedence",
+    "SwiftUI property bindings and AppModel long-order call shapes",
+    "Successful deck order/focus/first-unread rules",
+    "Content packs/religious text/versions/fonts/golden fixtures",
+    "PWA and service-worker cache",
+    "Backup schema and storage migrations",
+    "SettingsView source",
+    "Task004/006/008 owned source-list deltas",
+    "Model/runtime/history/policies",
+    "Authentication/providers/Eris CPA",
+    "Apple identity/signing/publisher configuration",
+    "Toolchain/SDK/host/live CI",
+    "Existing jobs/processes/lane ownership"
+  ],
+  "coordinator_next_actions": [
+    "Review concrete settings seam and atomic API",
+    "Approve or amend separate F2 paths and named ownership across original009/original002/original004",
+    "Only then authorize scoped implementation",
+    "Coordinate native grant and combined-head verification later; leave device/UI acceptance open",
+    "Retain opposite-family independent review and serial integration/settlement ownership"
+  ],
+  "plan_sha256": "d3080a9701f6b8f22ada10c8bb65bf662d3831152b25dc9a2d744eacaa21bb75",
+  "artifact_validation": {
+    "json": "passed",
+    "plan_sha256": "matches",
+    "baseline_source_list": "matches_manifest",
+    "existing_required_method_identifiers": "all_exist",
+    "proposed_methods": "all_described",
+    "future_jobs2_commands": "all_match_plan_and_unexecuted",
+    "markdown_fences": "balanced",
+    "git_diff_check": "passed_no_source_diff",
+    "final_head": "719becf23a981cd6d152dbaf6a412b4e70797bab",
+    "final_status_porcelain": "",
+    "native_checks_run": 0,
+    "lane_probes": 0
+  }
+}

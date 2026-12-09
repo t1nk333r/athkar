@@ -1,0 +1,19 @@
+iOS: regenerate the Xcode project from project.yml
+
+ios/Athkar.xcodeproj last changed at ba1d56d. It lacked the hosted
+AthkarTests target and the sources added since: SettingsModel,
+DayRollover, OneShotLocationRequest, DeckIndexView, HeadingReading,
+ReminderNotifications and DeckIndexUITests.
+
+XcodeGen 2.46.0 (tag commit 8445e77), built from source with Swift 6.4
+on Luna, regenerated it from the unchanged ios/project.yml. The change
+is additive: the new file references and build files, the AthkarTests
+target with TEST_HOST/BUNDLE_LOADER on Athkar and the AthkarCore
+product, and AthkarTests as a testable in the shared scheme. Existing
+object IDs, group order, project and target build settings,
+objectVersion 77 and LastUpgradeCheck 1430 are unchanged. Info.plist
+regenerates byte-identically. A second generation in a fresh copy is
+byte-identical. Xcode has not opened the project.
+
+docs/agents/ios-linux.md and README.md no longer call the project
+stale; the agent doc records how to regenerate it on Linux.

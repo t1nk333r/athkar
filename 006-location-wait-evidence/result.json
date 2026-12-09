@@ -1,0 +1,552 @@
+{
+  "schema_version": 1,
+  "task": "006-location-wait",
+  "status": "BLOCKED",
+  "source_status": "SOURCE_READY",
+  "task_complete": false,
+  "self_settled": false,
+  "updated_at_utc": "2026-10-14T10:51:22.639025+00:00",
+  "host": "Luna",
+  "route": {
+    "role": "executor",
+    "agent": "athkar_006_sol61",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "route": "user-task-scoped-override",
+    "runtime": "full-access/default",
+    "history_preserved": true,
+    "additional_agents": 0,
+    "provider_auth_changes": false
+  },
+  "coordinator_thread": "f2900e0b-ee1e-4c67-928c-3ae99fcbd01f",
+  "worktree": "/home/t1nk33r/Projects/athkar-followups/006-location-wait",
+  "branch": "task/athkar-006-location-wait",
+  "base": "c877e4bead5b7da0a61d4f3ead0367559ca56034",
+  "head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+  "commits": [
+    {
+      "head": "9fd5bc3fb9f14a808a02e5e6eef8ebf4fb9360ce",
+      "subject": "Bound one-shot location requests and isolate callback generations",
+      "signed_off_by": "t1nk33r <id7xyz@gmail.com>"
+    },
+    {
+      "head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "subject": "Preserve typed location errors in portable test tasks",
+      "signed_off_by": "t1nk33r <id7xyz@gmail.com>"
+    }
+  ],
+  "changed_files": [
+    "ios/Athkar/DeviceLocation.swift",
+    "ios/Athkar/OneShotLocationRequest.swift",
+    "ios/AthkarPortableTests/DeviceLocationRequestTests.swift",
+    "ios/AthkarTests/DeviceLocationTests.swift",
+    "ios/Package.swift"
+  ],
+  "source_sha256": {
+    "ios/Athkar/DeviceLocation.swift": "2192c4606303d4919d79c872a6fca54f26568666e08a6e287e069c41b442f028",
+    "ios/Athkar/OneShotLocationRequest.swift": "d2d02d049f573be08b9bb252b9eef18268b15b6bbc2f4e94250c523f00b88768",
+    "ios/AthkarPortableTests/DeviceLocationRequestTests.swift": "3d9684efaad0b718ab50be4d29129a166ab15a6a3521d43d64533db206b5ec9c",
+    "ios/AthkarTests/DeviceLocationTests.swift": "e17767fccc3025c9a25f8b38fbf4c14512d7d781b76ad2fdee6a6f3654d90274",
+    "ios/Package.swift": "abae1f6060d12c26e863793dfe9f3bfdac1b53d83beefdab475858589d9cd9a0"
+  },
+  "workflow_and_account_policy_sha256": {
+    "/home/t1nk33r/.agents/AGENTS.md": "55c8879438136e8f19c4c24685c138774e7f7b1e5f77ac659e22adce47b9e507",
+    "/home/t1nk33r/.omp/agent/AGENTS.md": "42de8f452211423cab94bccfd1378c13df18251ffe37df270b0553debf21457a",
+    "/home/t1nk33r/.omp/agent/omp-general-agent-rules.md": "0d6fe49f3482dbf3e60cf9d2a79d6d9954c4a4b3375f51223e26b48e309a878a"
+  },
+  "package_change": "Only OneShotLocationRequest.swift was added to AthkarModels explicit sources; all existing sources, dependencies, excludes, pins and SDK branch preserved.",
+  "baseline_haptics_preserved": true,
+  "production_change": "One active request spans authorization and fix; immutable origin token; new real manager/delegate per call; one terminal path; timeout/validation/rounded return and generation-protected cancellation.",
+  "policy": {
+    "fix_timeout_seconds": 15,
+    "maximum_fix_age_seconds": 300,
+    "maximum_future_skew_seconds": 5,
+    "permission_timeout": null,
+    "upper_accuracy_cutoff": null,
+    "rounding": "actual LocationProfile.rounded",
+    "sample_selection": "newest acceptable, last element wins timestamp tie; empty/all-invalid batch unavailable immediately"
+  },
+  "authored_test_methods": {
+    "portable_xctest_count": 26,
+    "portable_identifiers": [
+      "DeviceLocationRequestTests.testDeniedAndRestrictedAuthorizationDoNotRequestFixes",
+      "DeviceLocationRequestTests.testBothAllowedStatusesRequestOneFixWithoutPermission",
+      "DeviceLocationRequestTests.testPermissionHasNoTimeoutAndFixGetsFullIntervalAfterDecision",
+      "DeviceLocationRequestTests.testDeniedAndRestrictedDecisionsEndPermissionWait",
+      "DeviceLocationRequestTests.testAdmissionStaysBusyAcrossPermissionToFixTransition",
+      "DeviceLocationRequestTests.testSynchronousDriverDecisionsAndFixesCompleteOnce",
+      "DeviceLocationRequestTests.testSilentFixTimesOutAtMonotonicBoundary",
+      "DeviceLocationRequestTests.testFixAtOrAfterDeadlineCannotBeatDelayedTimeoutAction",
+      "DeviceLocationRequestTests.testSuccessBeforeDeadlineCancelsTimerAndIgnoresReplay",
+      "DeviceLocationRequestTests.testWallClockChangesCannotExtendDeadline",
+      "DeviceLocationRequestTests.testInvalidCoordinatesAccuracyAndTimestampsFailPromptly",
+      "DeviceLocationRequestTests.testFreshnessAndFutureSkewInclusiveBoundaries",
+      "DeviceLocationRequestTests.testNonFiniteComputedAgeIsRejected",
+      "DeviceLocationRequestTests.testCoordinateEndpointsZeroAndReducedAccuracyRemainValid",
+      "DeviceLocationRequestTests.testActualStorageRoundingPreservesPositiveAndNegativeHalves",
+      "DeviceLocationRequestTests.testNewestAcceptableSampleSkipsInvalidLastAndBreaksTimestampTies",
+      "DeviceLocationRequestTests.testEmptyInvalidAndStaleBatchesDoNotWaitForDeadline",
+      "DeviceLocationRequestTests.testPreCancelledTaskCreatesNoDriver",
+      "DeviceLocationRequestTests.testRealTaskCancellationEndsBothWaitsAndAdmitsFollowingCall",
+      "DeviceLocationRequestTests.testCancelledBusyCallerCannotInvalidateActiveRequest",
+      "DeviceLocationRequestTests.testOldGenerationEventsCannotCompleteOrCancelNewerRequest",
+      "DeviceLocationRequestTests.testLatePermissionAnswerAndFixDoNotEndNewPermissionWait",
+      "DeviceLocationRequestTests.testSuccessAndCancellationRacesUseFirstTerminalActorEvent",
+      "DeviceLocationRequestTests.testFailureAndTimeoutRacesUseFirstTerminalActorEvent",
+      "DeviceLocationRequestTests.testRevokedAuthorizationEndsFixAndDuplicateAllowedStatusDoesNotRestart",
+      "DeviceLocationRequestTests.testConfiguredFixDeadlineUsesSameProductionPolicy"
+    ],
+    "native_adapter_xctest_count": 7,
+    "native_adapter_identifiers": [
+      "DeviceLocationTests.testActualAuthorizationStatusesMapWithoutRequestingPermission",
+      "DeviceLocationTests.testActualCoreLocationErrorsMapToExistingErrors",
+      "DeviceLocationTests.testActualLocationMappingPreservesCoarseAccuracyAndTimestamp",
+      "DeviceLocationTests.testSessionsOwnDifferentManagersWithKilometerAccuracy",
+      "DeviceLocationTests.testDelegateRejectsCallbacksFromAnotherManager",
+      "DeviceLocationTests.testInvalidatedDelegateIgnoresItsOwnQueuedCallbacks",
+      "DeviceLocationTests.testNativeDelegateForwardsEmptyBatchesAndMappedFailures"
+    ]
+  },
+  "executed_test_evidence": {
+    "linux_xctest_methods": [],
+    "linux_xctest_count": 0,
+    "latest_author_head_native_run": false,
+    "coordinator_portable_attempt_run": true,
+    "coordinator_portable_attempt_head": "53ed742e18f106448a00f6124878cda84379e3b4",
+    "coordinator_portable_attempt_result": "FAILED_TEST_TARGET_COMPILATION_BEFORE_EXECUTION",
+    "athkar_core_swift_testing_run": false,
+    "ios_runtime_methods": [],
+    "sdk_compilation_run": false,
+    "packaging_passed": false,
+    "no_execution_credit_from_separate_old_code_baseline": true
+  },
+  "light_checks": [
+    {
+      "command": "node tools/content-validate.mjs",
+      "kind": "content_static_validation",
+      "exit_code": 0,
+      "output": "content valid: adhkar 1.2.0 (10 quran items), ruqyah 1.0.1 (114 ayahs), suwar 1.1.1 (501 ayahs; kahf 34, yasin 16, saffat 20, waqiah 9, mulk 7), 2 reviewed exceptions",
+      "source_head": "c877e4bead5b7da0a61d4f3ead0367559ca56034",
+      "historical": true
+    },
+    {
+      "command": "node tools/content-export-pwa.mjs --check --ruqyah /home/t1nk33r/Projects/ruqyah-al-qareen/content.js",
+      "kind": "content_static_validation",
+      "exit_code": 0,
+      "output": "index.html adhkar and suwar match packs; sibling ruqyah content matches pack byte-for-byte",
+      "source_head": "c877e4bead5b7da0a61d4f3ead0367559ca56034",
+      "historical": true
+    },
+    {
+      "command": "git diff --cached --check",
+      "kind": "source_whitespace",
+      "exit_code": 0,
+      "note": "An initial staged check found one blank EOF line in the new module; it was removed and the final staged check passed.",
+      "source_head": "9fd5bc3fb9f14a808a02e5e6eef8ebf4fb9360ce",
+      "historical": true
+    },
+    {
+      "command": "git diff --check c877e4bead5b7da0a61d4f3ead0367559ca56034..HEAD",
+      "kind": "committed_source_whitespace",
+      "exit_code": 0,
+      "source_head": "9fd5bc3fb9f14a808a02e5e6eef8ebf4fb9360ce",
+      "historical": true
+    },
+    {
+      "command": "Python comparison of manifest to baseline plus unchanged dependency resolutions, DeckModel and index.html",
+      "kind": "source_structure",
+      "exit_code": 0,
+      "output": "Only approved source-list addition; SDK branch, exclusions/dependencies/pins and repeated-counter haptics unchanged",
+      "source_head": "9fd5bc3fb9f14a808a02e5e6eef8ebf4fb9360ce",
+      "historical": true
+    },
+    {
+      "command": "git bundle verify /home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/result.bundle",
+      "kind": "handoff_integrity",
+      "exit_code": 0,
+      "output": "Bundle ref HEAD matches final head and requires supplied baseline",
+      "source_head": "9fd5bc3fb9f14a808a02e5e6eef8ebf4fb9360ce",
+      "historical": true
+    },
+    {
+      "command": "git diff --check",
+      "kind": "revision_source_whitespace",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --cached --check",
+      "kind": "revision_staged_whitespace",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check c877e4bead5b7da0a61d4f3ead0367559ca56034..HEAD",
+      "kind": "revision_committed_whitespace",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "exit_code": 0
+    },
+    {
+      "command": "Python exact helper-delta, test-body/assertion and production-source comparisons against 9fd5bc3",
+      "kind": "revision_source_structure",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "exit_code": 0,
+      "output": "Only typed catch and explicit unexpected-error failure/completion added; all 26 location methods and previous assertions preserved; four other owned files byte-identical."
+    },
+    {
+      "command": "git bundle verify /home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/result.bundle",
+      "kind": "revision_handoff_integrity",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "exit_code": 0,
+      "output": "Bundle verified; HEAD=274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e; prerequisite=c877e4bead5b7da0a61d4f3ead0367559ca56034"
+    }
+  ],
+  "skips": [
+    {
+      "kind": "linux_production_source_xctest",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/test-native-models.sh --jobs 2 -c debug --results /home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/native-full_portable_models_debug-274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "execution_head": null,
+      "reason": "Corrected head not run; source-only author revision has no native grant. Coordinator must integrate and record exact execution head before a queued run."
+    },
+    {
+      "kind": "linux_production_source_xctest",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/test-native-models.sh --jobs 2 -c release --results /home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/native-full_portable_models_release-274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "execution_head": null,
+      "reason": "Corrected head not run; source-only author revision has no native grant. Coordinator must integrate and record exact execution head before a queued run."
+    },
+    {
+      "kind": "athkar_core_swift_testing",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/test-native-core.sh --jobs 2 -c debug --results /home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/native-full_core_regression_debug-274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "execution_head": null,
+      "reason": "Corrected head not run; source-only author revision has no native grant. Coordinator must integrate and record exact execution head before a queued run."
+    },
+    {
+      "kind": "linux_ios_sdk_compilation_only",
+      "command": "ATHKAR_SWIFT=/home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift tools/ios-linux-compile.sh --jobs 2 -c debug --build-tests --results /home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/native-actual_app_and_adapter_tests_sdk_debug-274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "source_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+      "execution_head": null,
+      "reason": "Corrected head not run; source-only author revision has no native grant. Coordinator must integrate and record exact execution head before a queued run."
+    }
+  ],
+  "required_unrun_cases": {
+    "native_adapter_xctest": [
+      "DeviceLocationTests.testActualAuthorizationStatusesMapWithoutRequestingPermission",
+      "DeviceLocationTests.testActualCoreLocationErrorsMapToExistingErrors",
+      "DeviceLocationTests.testActualLocationMappingPreservesCoarseAccuracyAndTimestamp",
+      "DeviceLocationTests.testSessionsOwnDifferentManagersWithKilometerAccuracy",
+      "DeviceLocationTests.testDelegateRejectsCallbacksFromAnotherManager",
+      "DeviceLocationTests.testInvalidatedDelegateIgnoresItsOwnQueuedCallbacks",
+      "DeviceLocationTests.testNativeDelegateForwardsEmptyBatchesAndMappedFailures"
+    ],
+    "ui_regressions": [
+      "PrayerTimesUITests.testManualLocationScheduleDaysSettingsAndRelaunch",
+      "PrayerTimesUITests.testBackToListShowsTheNextPrayer",
+      "PrayerTimesUITests.testManualLocationByCityName"
+    ],
+    "device_and_ui_acceptance": [
+      {
+        "id": "permission_wait_then_approval",
+        "kind": "authorized_ios_device",
+        "required": true,
+        "case": "Actual when-in-use prompt remains unanswered without an app timeout; approval issues one fix with a full 15-second deadline."
+      },
+      {
+        "id": "permission_denial_services_off_restriction",
+        "kind": "authorized_ios_device",
+        "required": true,
+        "case": "Real denial/services-off and applicable restricted state show existing error/manual fallback; no unintended permission-setting changes."
+      },
+      {
+        "id": "approximate_location_and_rounding",
+        "kind": "authorized_ios_device",
+        "required": true,
+        "case": "Actual reduced-accuracy fix is accepted without full-accuracy escalation; stored coordinates are rounded; validate five-minute freshness against actual approximate caches."
+      },
+      {
+        "id": "old_manager_callbacks_and_authorization_propagation",
+        "kind": "authorized_ios_device",
+        "required": true,
+        "case": "Actual manager/delegate callback/run-loop behavior, late global authorization updates, cancellation/unavailability and subsequent retry preserve request ownership."
+      },
+      {
+        "id": "ui_recovery_and_persistence",
+        "kind": "authorized_ios_ui",
+        "required": true,
+        "case": "Spinner/button recover after unavailable/denied/cancelled; existing Arabic message and manual entry work; failure preserves prior profile and success persists only rounded coordinates. View-disappearance cancellation is outside scope."
+      }
+    ],
+    "portable_xctest_author_head": [
+      "DeviceLocationRequestTests.testDeniedAndRestrictedAuthorizationDoNotRequestFixes",
+      "DeviceLocationRequestTests.testBothAllowedStatusesRequestOneFixWithoutPermission",
+      "DeviceLocationRequestTests.testPermissionHasNoTimeoutAndFixGetsFullIntervalAfterDecision",
+      "DeviceLocationRequestTests.testDeniedAndRestrictedDecisionsEndPermissionWait",
+      "DeviceLocationRequestTests.testAdmissionStaysBusyAcrossPermissionToFixTransition",
+      "DeviceLocationRequestTests.testSynchronousDriverDecisionsAndFixesCompleteOnce",
+      "DeviceLocationRequestTests.testSilentFixTimesOutAtMonotonicBoundary",
+      "DeviceLocationRequestTests.testFixAtOrAfterDeadlineCannotBeatDelayedTimeoutAction",
+      "DeviceLocationRequestTests.testSuccessBeforeDeadlineCancelsTimerAndIgnoresReplay",
+      "DeviceLocationRequestTests.testWallClockChangesCannotExtendDeadline",
+      "DeviceLocationRequestTests.testInvalidCoordinatesAccuracyAndTimestampsFailPromptly",
+      "DeviceLocationRequestTests.testFreshnessAndFutureSkewInclusiveBoundaries",
+      "DeviceLocationRequestTests.testNonFiniteComputedAgeIsRejected",
+      "DeviceLocationRequestTests.testCoordinateEndpointsZeroAndReducedAccuracyRemainValid",
+      "DeviceLocationRequestTests.testActualStorageRoundingPreservesPositiveAndNegativeHalves",
+      "DeviceLocationRequestTests.testNewestAcceptableSampleSkipsInvalidLastAndBreaksTimestampTies",
+      "DeviceLocationRequestTests.testEmptyInvalidAndStaleBatchesDoNotWaitForDeadline",
+      "DeviceLocationRequestTests.testPreCancelledTaskCreatesNoDriver",
+      "DeviceLocationRequestTests.testRealTaskCancellationEndsBothWaitsAndAdmitsFollowingCall",
+      "DeviceLocationRequestTests.testCancelledBusyCallerCannotInvalidateActiveRequest",
+      "DeviceLocationRequestTests.testOldGenerationEventsCannotCompleteOrCancelNewerRequest",
+      "DeviceLocationRequestTests.testLatePermissionAnswerAndFixDoNotEndNewPermissionWait",
+      "DeviceLocationRequestTests.testSuccessAndCancellationRacesUseFirstTerminalActorEvent",
+      "DeviceLocationRequestTests.testFailureAndTimeoutRacesUseFirstTerminalActorEvent",
+      "DeviceLocationRequestTests.testRevokedAuthorizationEndsFixAndDuplicateAllowedStatusDoesNotRestart",
+      "DeviceLocationRequestTests.testConfiguredFixDeadlineUsesSameProductionPolicy"
+    ],
+    "portable_xctest_integrated_suite": [
+      "DeviceLocationRequestTests.testDeniedAndRestrictedAuthorizationDoNotRequestFixes",
+      "DeviceLocationRequestTests.testBothAllowedStatusesRequestOneFixWithoutPermission",
+      "DeviceLocationRequestTests.testPermissionHasNoTimeoutAndFixGetsFullIntervalAfterDecision",
+      "DeviceLocationRequestTests.testDeniedAndRestrictedDecisionsEndPermissionWait",
+      "DeviceLocationRequestTests.testAdmissionStaysBusyAcrossPermissionToFixTransition",
+      "DeviceLocationRequestTests.testSynchronousDriverDecisionsAndFixesCompleteOnce",
+      "DeviceLocationRequestTests.testSilentFixTimesOutAtMonotonicBoundary",
+      "DeviceLocationRequestTests.testFixAtOrAfterDeadlineCannotBeatDelayedTimeoutAction",
+      "DeviceLocationRequestTests.testSuccessBeforeDeadlineCancelsTimerAndIgnoresReplay",
+      "DeviceLocationRequestTests.testWallClockChangesCannotExtendDeadline",
+      "DeviceLocationRequestTests.testInvalidCoordinatesAccuracyAndTimestampsFailPromptly",
+      "DeviceLocationRequestTests.testFreshnessAndFutureSkewInclusiveBoundaries",
+      "DeviceLocationRequestTests.testNonFiniteComputedAgeIsRejected",
+      "DeviceLocationRequestTests.testCoordinateEndpointsZeroAndReducedAccuracyRemainValid",
+      "DeviceLocationRequestTests.testActualStorageRoundingPreservesPositiveAndNegativeHalves",
+      "DeviceLocationRequestTests.testNewestAcceptableSampleSkipsInvalidLastAndBreaksTimestampTies",
+      "DeviceLocationRequestTests.testEmptyInvalidAndStaleBatchesDoNotWaitForDeadline",
+      "DeviceLocationRequestTests.testPreCancelledTaskCreatesNoDriver",
+      "DeviceLocationRequestTests.testRealTaskCancellationEndsBothWaitsAndAdmitsFollowingCall",
+      "DeviceLocationRequestTests.testCancelledBusyCallerCannotInvalidateActiveRequest",
+      "DeviceLocationRequestTests.testOldGenerationEventsCannotCompleteOrCancelNewerRequest",
+      "DeviceLocationRequestTests.testLatePermissionAnswerAndFixDoNotEndNewPermissionWait",
+      "DeviceLocationRequestTests.testSuccessAndCancellationRacesUseFirstTerminalActorEvent",
+      "DeviceLocationRequestTests.testFailureAndTimeoutRacesUseFirstTerminalActorEvent",
+      "DeviceLocationRequestTests.testRevokedAuthorizationEndsFixAndDuplicateAllowedStatusDoesNotRestart",
+      "DeviceLocationRequestTests.testConfiguredFixDeadlineUsesSameProductionPolicy",
+      "PortableModelTests.testBundledContentRecordsRealChecksumsAndPreservesInstallDate",
+      "PortableModelTests.testAdhkarCountersPersistReloadAndRemainIsolated",
+      "PortableModelTests.testAdhkarCompletionRequiresFinalTapAndRejectsFurtherTaps",
+      "PortableModelTests.testInvalidIndicesAndReviewCardsDoNotPersistCounters",
+      "PortableModelTests.testRuqyahCountersPersistReloadAndRemainIsolated",
+      "PortableModelTests.testRuqyahRecordsCompletionOnlyAfterEveryRequiredReading",
+      "RuqyahPersistenceTests.testRejectedReadingIsNotCountedAndARetryCountsItOnce",
+      "RuqyahPersistenceTests.testRejectedFinalReadingRecordsNothingAndTheRetryRecordsTheFirstCompletion",
+      "RuqyahPersistenceTests.testStartingAnotherReadingKeepsTheFirstCompletion",
+      "RuqyahPersistenceTests.testRejectedCardResetKeepsTheCounterUntilARetryStoresIt",
+      "RuqyahPersistenceTests.testRejectedScopedResetsKeepCountersHistoryAndPosition",
+      "RuqyahPersistenceTests.testUnreadableHistoryNeitherHidesTodaysCompletionNorEmptiesTheDay",
+      "RuqyahPersistenceTests.testUnreadableNewDayKeepsTheCurrentDayUntilARetryLoadsIt",
+      "RuqyahPersistenceTests.testImportedCompletionOfTodayIsCompleteAndKeepsItsTime"
+    ]
+  },
+  "review": {
+    "state": "OUTSTANDING_CORRECTION_REVIEW",
+    "paired_task": "003",
+    "reviewer": "original Opus003",
+    "family_requirement": "opposite model family to Sol",
+    "required_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+    "required_delta": "9fd5bc3fb9f14a808a02e5e6eef8ebf4fb9360ce..274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+    "author_self_certification": false,
+    "next_action": "Coordinator returns this corrected exact head to original Opus003 for independent review."
+  },
+  "remaining_blockers": [
+    "The real Linux integration attempt compiled production sources but failed to compile the portable test target; zero of 40 selected XCTest methods ran.",
+    "Corrected head requires coordinator integration and full models Debug/Release execution; no corrected-head compilation or execution is claimed.",
+    "Queued full AthkarCore Swift Testing and actual app/native-test SDK compilation remain unrun for this handoff.",
+    "Required iOS adapter/UI/device evidence and installable packaging outcomes remain open.",
+    "Original Opus003 exact corrected-head independent review remains outstanding."
+  ],
+  "resources": {
+    "owned_native_process_ids": [],
+    "owned_long_lived_process_ids": [],
+    "locks_acquired": [],
+    "released_locks": [],
+    "lock_release_state": "NOT_ACQUIRED; no owned lock remains",
+    "active_wait_for_grant": false,
+    "services_or_daemons_stopped": false,
+    "lane_probe_performed": false,
+    "coordinator_historical_attempt": {
+      "runner_pid": 890054,
+      "supervisor_pid": 890074,
+      "swift_pid": 890094,
+      "terminal_summary": [
+        "owned_tree_pid=890094 terminal_exit=1",
+        "owned_tree_terminal=1",
+        "owned_pid=890074 terminal_exit=1 ended=2026-10-14T10:40:45Z",
+        "exit=1 process=exited locks=released"
+      ],
+      "locks_released": [
+        "/tmp/hikaya-build-suite.lock",
+        "/tmp/athkar-build-suite.lock"
+      ],
+      "coordinator_report": "Actual attempt terminal; locks released; all owned processes audited absent.",
+      "author_probed_processes_or_lanes": false
+    }
+  },
+  "delivery": {
+    "bundle": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/result.bundle",
+    "bundle_range": "c877e4bead5b7da0a61d4f3ead0367559ca56034..274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+    "bundle_sha256": "a54e59f7355c5ae25fcc56d66fc538daff18fd8ca0f832f87d141e5a70cafe54",
+    "bundle_verified": true,
+    "linux_request": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/linux-request.json",
+    "light_checks": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/light-checks.json",
+    "plan": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/linux-plan.md",
+    "worktree_clean": true,
+    "push_merge_or_thread_settlement": false,
+    "structural_baseline_split": "One real production implementation commit plus one test-helper compiler correction. No copied algorithm or manufactured failing production head.",
+    "coordinator_attempt": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/coordinator-attempt.json"
+  },
+  "next_action": "Coordinator obtains original Opus003 correction review, integrates this exact author head with reviewed Task003 and runner sources, records the full immutable integration SHA, then runs full models Debug/Release followed by core/SDK serially. Return real terminal results; required device/UI gates remain open.",
+  "revision": {
+    "parent_head": "9fd5bc3fb9f14a808a02e5e6eef8ebf4fb9360ce",
+    "corrected_head": "274ec73e633a5a2bf17ad25e4ec2a03bce3acd6e",
+    "changed_files": [
+      "ios/AthkarPortableTests/DeviceLocationRequestTests.swift"
+    ],
+    "reason": "Swift 6.4 inferred the Task-body catch error as any Error, so the typed Result failed to compile.",
+    "correction": "Catch DeviceLocationError explicitly. An unexpected error records XCTFail, increments the completion count, fulfills the completion expectation, and returns with no fabricated typed result. The existing value() XCTUnwrap also fails on that missing result.",
+    "production_behavior_unchanged": true,
+    "all_original_assertions_and_method_bodies_preserved": true,
+    "portable_location_method_count_unchanged": 26,
+    "prior_source_sha256": {
+      "ios/Athkar/DeviceLocation.swift": "2192c4606303d4919d79c872a6fca54f26568666e08a6e287e069c41b442f028",
+      "ios/Athkar/OneShotLocationRequest.swift": "d2d02d049f573be08b9bb252b9eef18268b15b6bbc2f4e94250c523f00b88768",
+      "ios/AthkarPortableTests/DeviceLocationRequestTests.swift": "7d3085bf0423307d4e2d1a7e2fc8b590828a97b0bc148227b80c4580fecf91aa",
+      "ios/AthkarTests/DeviceLocationTests.swift": "e17767fccc3025c9a25f8b38fbf4c14512d7d781b76ad2fdee6a6f3654d90274",
+      "ios/Package.swift": "abae1f6060d12c26e863793dfe9f3bfdac1b53d83beefdab475858589d9cd9a0"
+    },
+    "native_execution_or_lane_probe_in_author_turn": false
+  },
+  "attempted_native_evidence": [
+    {
+      "id": "coordinator_models_debug_53ed742",
+      "evidence_kind": "linux_production_source_xctest_attempt",
+      "owner": "coordinator f2900e0b-ee1e-4c67-928c-3ae99fcbd01f",
+      "host": "Luna",
+      "source_head": "53ed742e18f106448a00f6124878cda84379e3b4",
+      "included_author_head": "9fd5bc3fb9f14a808a02e5e6eef8ebf4fb9360ce",
+      "included_task003_head": "1628aeef465efa0bc734d0bdd93ce05cdb627673",
+      "reviewed_runner_base": "719becf23a981cd6d152dbaf6a412b4e70797bab",
+      "configuration": "debug",
+      "jobs": 2,
+      "command": "env -u ATHKAR_LINUX_SDK_BUILD ATHKAR_TEST_TMP=/home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/test-data /home/t1nk33r/.local/share/swift-6.4.0/usr/bin/swift test --package-path /home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/repo/ios --configuration debug --scratch-path /home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/scratch --cache-path /home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/cache --config-path /home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/config --security-path /home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/security --disable-dependency-cache --manifest-cache local --jobs 2 --no-parallel --force-resolved-versions",
+      "toolchain": "Swift version 6.4 (swift-6.4-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+      "result": "FAILED_TEST_TARGET_COMPILATION_BEFORE_EXECUTION",
+      "exit_code": 1,
+      "production_compile_observation": "AthkarModels production sources compiled on Linux in this attempt. This is not CoreLocation/iOS SDK adapter compilation or an executed-test result.",
+      "diagnostic": "DeviceLocationRequestTests.swift:430:39: cannot convert value of type 'any Error' to expected argument type 'DeviceLocationError'",
+      "executed_xctest_methods": [],
+      "executed_xctest_method_count": 0,
+      "selected_authored_xctest_methods": [
+        "DeviceLocationRequestTests.testDeniedAndRestrictedAuthorizationDoNotRequestFixes",
+        "DeviceLocationRequestTests.testBothAllowedStatusesRequestOneFixWithoutPermission",
+        "DeviceLocationRequestTests.testPermissionHasNoTimeoutAndFixGetsFullIntervalAfterDecision",
+        "DeviceLocationRequestTests.testDeniedAndRestrictedDecisionsEndPermissionWait",
+        "DeviceLocationRequestTests.testAdmissionStaysBusyAcrossPermissionToFixTransition",
+        "DeviceLocationRequestTests.testSynchronousDriverDecisionsAndFixesCompleteOnce",
+        "DeviceLocationRequestTests.testSilentFixTimesOutAtMonotonicBoundary",
+        "DeviceLocationRequestTests.testFixAtOrAfterDeadlineCannotBeatDelayedTimeoutAction",
+        "DeviceLocationRequestTests.testSuccessBeforeDeadlineCancelsTimerAndIgnoresReplay",
+        "DeviceLocationRequestTests.testWallClockChangesCannotExtendDeadline",
+        "DeviceLocationRequestTests.testInvalidCoordinatesAccuracyAndTimestampsFailPromptly",
+        "DeviceLocationRequestTests.testFreshnessAndFutureSkewInclusiveBoundaries",
+        "DeviceLocationRequestTests.testNonFiniteComputedAgeIsRejected",
+        "DeviceLocationRequestTests.testCoordinateEndpointsZeroAndReducedAccuracyRemainValid",
+        "DeviceLocationRequestTests.testActualStorageRoundingPreservesPositiveAndNegativeHalves",
+        "DeviceLocationRequestTests.testNewestAcceptableSampleSkipsInvalidLastAndBreaksTimestampTies",
+        "DeviceLocationRequestTests.testEmptyInvalidAndStaleBatchesDoNotWaitForDeadline",
+        "DeviceLocationRequestTests.testPreCancelledTaskCreatesNoDriver",
+        "DeviceLocationRequestTests.testRealTaskCancellationEndsBothWaitsAndAdmitsFollowingCall",
+        "DeviceLocationRequestTests.testCancelledBusyCallerCannotInvalidateActiveRequest",
+        "DeviceLocationRequestTests.testOldGenerationEventsCannotCompleteOrCancelNewerRequest",
+        "DeviceLocationRequestTests.testLatePermissionAnswerAndFixDoNotEndNewPermissionWait",
+        "DeviceLocationRequestTests.testSuccessAndCancellationRacesUseFirstTerminalActorEvent",
+        "DeviceLocationRequestTests.testFailureAndTimeoutRacesUseFirstTerminalActorEvent",
+        "DeviceLocationRequestTests.testRevokedAuthorizationEndsFixAndDuplicateAllowedStatusDoesNotRestart",
+        "DeviceLocationRequestTests.testConfiguredFixDeadlineUsesSameProductionPolicy",
+        "PortableModelTests.testBundledContentRecordsRealChecksumsAndPreservesInstallDate",
+        "PortableModelTests.testAdhkarCountersPersistReloadAndRemainIsolated",
+        "PortableModelTests.testAdhkarCompletionRequiresFinalTapAndRejectsFurtherTaps",
+        "PortableModelTests.testInvalidIndicesAndReviewCardsDoNotPersistCounters",
+        "PortableModelTests.testRuqyahCountersPersistReloadAndRemainIsolated",
+        "PortableModelTests.testRuqyahRecordsCompletionOnlyAfterEveryRequiredReading",
+        "RuqyahPersistenceTests.testRejectedReadingIsNotCountedAndARetryCountsItOnce",
+        "RuqyahPersistenceTests.testRejectedFinalReadingRecordsNothingAndTheRetryRecordsTheFirstCompletion",
+        "RuqyahPersistenceTests.testStartingAnotherReadingKeepsTheFirstCompletion",
+        "RuqyahPersistenceTests.testRejectedCardResetKeepsTheCounterUntilARetryStoresIt",
+        "RuqyahPersistenceTests.testRejectedScopedResetsKeepCountersHistoryAndPosition",
+        "RuqyahPersistenceTests.testUnreadableHistoryNeitherHidesTodaysCompletionNorEmptiesTheDay",
+        "RuqyahPersistenceTests.testUnreadableNewDayKeepsTheCurrentDayUntilARetryLoadsIt",
+        "RuqyahPersistenceTests.testImportedCompletionOfTodayIsCompleteAndKeepsItsTime"
+      ],
+      "selected_authored_xctest_method_count": 40,
+      "all_selected_methods_unexecuted": true,
+      "log_evidence": {
+        "check.log": {
+          "original": "/home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/check.log",
+          "retained_copy": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/coordinator-attempt-53ed742-models-debug/check.log",
+          "sha256": "4276689c8aac8932e8db19cdcbc0a45bb9fbef44819bcdd2719d95fa3ad4abd3"
+        },
+        "command.log": {
+          "original": "/home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/command.log",
+          "retained_copy": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/coordinator-attempt-53ed742-models-debug/command.log",
+          "sha256": "514b426b0a28379a32ceb206c1f1b5bce4a0cabd407b1ed82ad71142e8b10255"
+        },
+        "resource.log": {
+          "original": "/home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/resource.log",
+          "retained_copy": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/coordinator-attempt-53ed742-models-debug/resource.log",
+          "sha256": "34a06b80ab5a542ec748e191cc95686d47681ad1888e538e7cac28b39f226f28"
+        },
+        "exit-status": {
+          "original": "/home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/exit-status",
+          "retained_copy": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/coordinator-attempt-53ed742-models-debug/exit-status",
+          "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+        },
+        "toolchain.log": {
+          "original": "/home/t1nk33r/.t3/scratch/2026-10-13-athkar-followups/native-validation-003-006/models-debug/toolchain.log",
+          "retained_copy": "/home/t1nk33r/Projects/athkar-followups/006-location-wait-evidence/coordinator-attempt-53ed742-models-debug/toolchain.log",
+          "sha256": "15174fa03a1cc6d602390777be795e2f5ac630d78e65f677016fac520e243680"
+        }
+      },
+      "historical_resources": {
+        "runner_pid": 890054,
+        "supervisor_pid": 890074,
+        "swift_pid": 890094,
+        "terminal_summary": [
+          "owned_tree_pid=890094 terminal_exit=1",
+          "owned_tree_terminal=1",
+          "owned_pid=890074 terminal_exit=1 ended=2026-10-14T10:40:45Z",
+          "exit=1 process=exited locks=released"
+        ],
+        "locks_released": [
+          "/tmp/hikaya-build-suite.lock",
+          "/tmp/athkar-build-suite.lock"
+        ],
+        "coordinator_report": "Actual attempt terminal; locks released; all owned processes audited absent.",
+        "author_probed_processes_or_lanes": false
+      },
+      "certifies_corrected_head": false
+    }
+  ],
+  "baseline_defect_evidence": {
+    "owner": "Task003/coordinator",
+    "evidence_kind": "separate_old_code_baseline",
+    "provenance": "Coordinator report in author-revision packet; the author did not rerun the baseline.",
+    "failed_method_count": 6,
+    "passed_method_count": 8,
+    "source_head": null,
+    "method_identifiers": null,
+    "detail_limit": "Exact baseline head/log/identifiers were not supplied in this revision packet. No inferred identity or pass is claimed.",
+    "certifies_task006_change": false
+  }
+}
