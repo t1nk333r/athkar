@@ -244,4 +244,37 @@ final class QiblaHeadingTests: XCTestCase {
         screen.heading(qibla - 1)
         XCTAssertEqual(screen.played, 2, "turned away and back")
     }
+
+    /// The compass runs while القبلة is on screen, and stops in the background and when the user leaves the tab.
+    func testCompassRunsOnlyWhileTheTabIsShownInTheForeground() {
+        var schedule = CompassSchedule()
+        XCTAssertFalse(schedule.runs)
+        XCTAssertEqual(schedule.tabShown(true), true)
+        XCTAssertEqual(schedule.tabShown(true), nil, "appearing again while running")
+        XCTAssertEqual(schedule.appInBackground(true), false)
+        XCTAssertEqual(schedule.appInBackground(true), nil)
+        XCTAssertEqual(schedule.appInBackground(false), true, "a stale heading starts again on return")
+        XCTAssertEqual(schedule.tabShown(false), false)
+        XCTAssertFalse(schedule.runs)
+    }
+
+    /// The reported bug: after leaving القبلة for a deck such as سورة الكهف, locking the phone and unlocking it started
+    /// the compass behind the deck, and turning the phone played the alignment haptic.
+    func testReturningToTheAppBehindAnotherTabDoesNotStartTheCompass() {
+        var schedule = CompassSchedule()
+        XCTAssertEqual(schedule.tabShown(true), true)
+        XCTAssertEqual(schedule.tabShown(false), false, "another tab")
+        XCTAssertEqual(schedule.appInBackground(true), nil)
+        XCTAssertEqual(schedule.appInBackground(false), nil, "unlocked on the other tab")
+        XCTAssertFalse(schedule.runs)
+        XCTAssertEqual(schedule.tabShown(true), true, "back on القبلة")
+    }
+
+    /// A tab that appears while the app is still in the background waits for the foreground.
+    func testTabShownInTheBackgroundWaitsForTheForeground() {
+        var schedule = CompassSchedule()
+        XCTAssertEqual(schedule.appInBackground(true), nil)
+        XCTAssertEqual(schedule.tabShown(true), nil)
+        XCTAssertEqual(schedule.appInBackground(false), true)
+    }
 }

@@ -113,3 +113,33 @@ struct AlignmentHaptic {
         }
     }
 }
+
+/// When the القبلة compass runs: while its tab is on screen and the app is not in the background. The tab bar keeps the
+/// tab's view, which still sees the app come back to the foreground, after the user leaves the tab, so returning to
+/// the app must not start the compass behind another tab, where turning the phone would play the alignment haptic.
+struct CompassSchedule {
+    /// Whether the compass should be running.
+    private(set) var runs = false
+    private var isShown = false
+    private var isInBackground = false
+
+    /// The tab appeared (`true`) or disappeared. Returns whether to start (`true`) or stop (`false`) the compass, or
+    /// `nil` to leave it as it is.
+    mutating func tabShown(_ shown: Bool) -> Bool? {
+        isShown = shown
+        return settle()
+    }
+
+    /// The app went to the background (`true`) or came back to the foreground. Returns as ``tabShown(_:)`` does.
+    mutating func appInBackground(_ background: Bool) -> Bool? {
+        isInBackground = background
+        return settle()
+    }
+
+    private mutating func settle() -> Bool? {
+        let now = isShown && !isInBackground
+        guard now != runs else { return nil }
+        runs = now
+        return now
+    }
+}
