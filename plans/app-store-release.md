@@ -164,7 +164,7 @@ Owner steps (an agent cannot do these): enrol or convert the membership, accept 
 no Paid Apps agreement, tax or banking details), answer the EU trader-status question from D1, register the App IDs, create the App Store Connect record
 with the chosen developer name, create a team App Store Connect API key with the Admin role (automatic signing needs it to create the
 cloud-managed distribution certificate), and add the secrets and
-variables from slice 3. Record the Team ID, bundle ID and Apple ID of the app privately, never in this repository
+variables from slice 3. Record the Team ID and bundle ID privately, never in this repository. The app's Apple ID becomes public with the listing (`apps.apple.com/app/id…`), and the PWA's App Store banner links to it
 (`MOBILE_APP_PLAN.md` §20).
 
 Agent steps: move the Pages URLs if needed, and push a store tag. The final bundle ID lives only in the

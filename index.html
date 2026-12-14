@@ -1657,6 +1657,39 @@
       color: var(--on-accent);
     }
 
+    /* The App Store banner takes the update banner's place and look. Its copy is longer, so on a narrow screen the
+       buttons wrap under it. */
+    .app-store-banner { flex-wrap: wrap; }
+    .app-store-banner p {
+      flex: 1 1 14rem;
+      font-weight: 600;
+      line-height: 1.6;
+    }
+    .app-store-banner strong {
+      display: block;
+      font-weight: 800;
+    }
+
+    .update-actions .app-store-open,
+    .app-store-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.55rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: var(--radius-lg);
+      background: var(--accent);
+      color: var(--on-accent);
+      font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    #settings-dialog .app-store-link {
+      justify-self: start;
+      min-height: 2.75rem;
+    }
+    .app-store-link[hidden] { display: none; }
+
 
     :focus-visible {
       outline: 3px solid var(--focus);
@@ -2888,6 +2921,7 @@
         <h3 id="app-settings-title">التطبيق</h3>
         <button class="settings-action" id="install-button" type="button" disabled>تثبيت التطبيق</button>
         <p class="settings-note" id="install-status">يمكن تثبيت التطبيق من قائمة المتصفح عند توفر الخيار.</p>
+        <a class="app-store-link" id="app-store-link" target="_blank" rel="noopener" hidden>تطبيق «بكرة وأصيلا» على App Store</a>
       </section>
 
       <section class="settings-section" aria-labelledby="transfer-settings-title">
@@ -3024,6 +3058,14 @@
     <div class="update-actions">
       <button id="update-dismiss" type="button">لاحقًا</button>
       <button id="update-apply" type="button">تحديث الآن</button>
+    </div>
+  </aside>
+
+  <aside class="update-banner app-store-banner" id="app-store-banner" hidden aria-labelledby="app-store-banner-title">
+    <p><strong id="app-store-banner-title">تطبيق «بكرة وأصيلا» على App Store</strong>فيه الأذكار نفسها، ومعها مواقيت الصلاة والقبلة والتذكيرات. انقل إليه تقدّمك من «إرسال التقدّم» في الإعدادات.</p>
+    <div class="update-actions">
+      <button id="app-store-dismiss" type="button">لاحقًا</button>
+      <a class="app-store-open" id="app-store-open" target="_blank" rel="noopener">عرض في App Store</a>
     </div>
   </aside>
 
@@ -6797,6 +6839,11 @@
     const remindersStorageKey = "athkar-reminders-v2";
     const legacyRemindersStorageKey = "athkar-reminders-v1";
     const installOnboardingStorageKey = "athkar-install-onboarding-v1";
+    // The iOS app's App Store listing, offered on an iPhone (NATIVE_APP_PLAN.md §3.4).
+    const appStoreUrl = "https://apps.apple.com/app/id6842212752";
+    // "opened" once the listing was opened from the banner, else the time (ms) until which «لاحقًا» hides it.
+    const appStoreBannerStorageKey = "athkar-app-store-banner-v1";
+    const appStoreSnoozeMs = 30 * 24 * 60 * 60 * 1000;
     const longOrderStorageKey = "athkar-long-order-v1";
     const longOrderPromptStorageKey = "athkar-long-order-prompt-v1";
     // "on": «التالي» and the forward swipe leave a card whose count is not finished (it is not counted); else absent.
@@ -6880,6 +6927,10 @@
     const updateBanner = document.getElementById("update-banner");
     const updateApply = document.getElementById("update-apply");
     const updateDismiss = document.getElementById("update-dismiss");
+    const appStoreBanner = document.getElementById("app-store-banner");
+    const appStoreDismiss = document.getElementById("app-store-dismiss");
+    const appStoreOpen = document.getElementById("app-store-open");
+    const appStoreLink = document.getElementById("app-store-link");
     const hapticsToggle = document.getElementById("haptics-toggle");
     const nativeSwitchSupported = root.classList.contains("supports-native-switch");
     const themeSelect = document.getElementById("theme-select");
@@ -10582,6 +10633,30 @@
       return standaloneDisplay.matches || navigator.standalone === true;
     }
 
+    // The iOS app is for iPhone only and needs iOS 17 (ios/project.yml), in Safari or on the Home Screen. Newer Safari
+    // freezes the version it reports (iOS 26 reports 18_6), which is still above the floor.
+    function appStoreApplies() {
+      const match = /\b(?:iPhone|iPod)\b.*?\bOS (\d+)_/.exec(navigator.userAgent);
+      return Boolean(match) && Number(match[1]) >= 17;
+    }
+
+    function appStoreBannerWanted() {
+      if (!appStoreApplies()) return false;
+      let stored = null;
+      try { stored = localStorage.getItem(appStoreBannerStorageKey); } catch (_) {}
+      return stored !== "opened" && !(Number(stored) > Date.now());
+    }
+
+    // The update banner sits in the same place and goes first.
+    function updateAppStoreBanner() {
+      appStoreBanner.hidden = !updateBanner.hidden || !appStoreBannerWanted();
+    }
+
+    function hideAppStoreBanner(stored) {
+      try { localStorage.setItem(appStoreBannerStorageKey, stored); } catch (_) {}
+      appStoreBanner.hidden = true;
+    }
+
     function hasSeenInstallOnboarding() {
       try { return localStorage.getItem(installOnboardingStorageKey) === "seen"; }
       catch (_) { return false; }
@@ -10608,6 +10683,7 @@
     }
 
     function updateInstallUi() {
+      appStoreLink.hidden = !appStoreApplies();
       installButton.textContent = "تثبيت التطبيق";
       if (isInstalled()) {
         installButton.disabled = true;
@@ -10636,7 +10712,9 @@
 
     function scheduleFirstUseInstallPrompt(delay = 1200) {
       clearTimeout(installOnboardingTimer);
-      if (isInstalled() || hasSeenInstallOnboarding()) return;
+      // On an iPhone the App Store banner offers the iOS app instead; «تثبيت التطبيق» in the settings still explains
+      // the Home Screen.
+      if (isInstalled() || hasSeenInstallOnboarding() || appStoreApplies()) return;
       installOnboardingTimer = setTimeout(() => {
         // Held while the tasbih is open: a modal there would catch the next count tap and answer itself.
         if (document.querySelector("dialog[open]") || activePeriod === "tasbih") {
@@ -10715,6 +10793,7 @@
     function showUpdatePrompt(worker) {
       waitingWorker = worker;
       updateBanner.hidden = false;
+      updateAppStoreBanner();
     }
 
     async function registerServiceWorker() {
@@ -13782,7 +13861,10 @@
     });
     updateDismiss.addEventListener("click", () => {
       updateBanner.hidden = true;
+      updateAppStoreBanner();
     });
+    appStoreDismiss.addEventListener("click", () => hideAppStoreBanner(String(Date.now() + appStoreSnoozeMs)));
+    appStoreOpen.addEventListener("click", () => hideAppStoreBanner("opened"));
 
     hapticsToggle.addEventListener("click", () => {
       if (!nativeSwitchSupported && typeof navigator.vibrate === "function") {
@@ -13900,6 +13982,9 @@
     updateReminderControls();
     updateManualCompletionControls();
     updateInstallUi();
+    appStoreOpen.href = appStoreUrl;
+    appStoreLink.href = appStoreUrl;
+    updateAppStoreBanner();
     switchPeriod(activePeriod, false);
     if (location.hash && location.hash !== `#${activePeriod}`) history.replaceState(null, "", `#${activePeriod}`);
     scheduleReminders();
