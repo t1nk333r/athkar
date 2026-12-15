@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="ثلاثون تصميمًا لأدوات تطبيق «أذكار» على الشاشة الرئيسية وشاشة القفل، للتصويت عليها بأعجبني أو لا يعجبني.">
+<title>أدوات بكرة وأصيلا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a wall of phone grounds, one card per widget design, grouped by what the widget is for; a fixed tally bar. */
+:root {
+  --bg: #eef1f6; --surface: #ffffff; --fg: #1d2538; --muted: #556072; --line: #d6dce6;
+  --accent: #c8333e; --accent-strong: #a8242f; --accent-soft: #f8dfe1;
+  --ok: #2e6a4e; --ok-soft: #e2ebdf; --gold: #87602a; --gold-soft: #f3e8d2; --idea: #556072; --idea-soft: #e6eaf1;
+  --shadow: 0 1px 2px rgba(29,37,56,.06), 0 6px 20px rgba(29,37,56,.06);
+  --display: "Amiri", "Noto Naskh Arabic", "Geeza Pro", serif;
+  --body: "IBM Plex Sans Arabic", "SF Arabic", "Geeza Pro", "Segoe UI", system-ui, sans-serif;
+  /* The widgets themselves: the app's classic paper and terracotta, fixed like iOS draws them. */
+  --w-paper: #fefcf8; --w-raised: #f9f5ee; --w-ink: #1e1c17; --w-ink2: #665f53;
+  --w-acc: #8f3424; --w-acc-strong: #74281b; --w-acc-soft: #f3e5da; --w-done: #2e6a4e; --w-done-soft: #e2ebdf;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161d2d; --surface: #1f2a40; --fg: #ffffff; --muted: #c3cbd6; --line: #34435f;
+  --accent: #d63843; --accent-strong: #ffa3a8; --accent-soft: #4a2a36;
+  --ok: #8fd6a8; --ok-soft: #213a2c; --gold: #f0c46c; --gold-soft: #41372a; --idea: #c3cbd6; --idea-soft: #2c3850;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #161d2d; --surface: #1f2a40; --fg: #ffffff; --muted: #c3cbd6; --line: #34435f;
+  --accent: #d63843; --accent-strong: #ffa3a8; --accent-soft: #4a2a36;
+  --ok: #8fd6a8; --ok-soft: #213a2c; --gold: #f0c46c; --gold-soft: #41372a; --idea: #c3cbd6; --idea-soft: #2c3850;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25); color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 96px; }
+.page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { padding-block: 36px 4px; display: flex; flex-direction: column; gap: 12px; }
+header.top .kicker { font-size: 13px; color: var(--muted); letter-spacing: .02em; }
+header.top h1 { font-family: var(--display); font-weight: 700; font-size: clamp(40px, 7vw, 64px); line-height: 1.1; margin: 0; text-wrap: balance; }
+header.top h1 span { color: var(--accent); }
+header.top p { margin: 0; max-width: 62ch; color: var(--muted); font-size: 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.st-shipped { background: var(--ok-soft); color: var(--ok); }
+.st-next { background: var(--accent-soft); color: var(--accent-strong); }
+.st-ramadan { background: var(--gold-soft); color: var(--gold); }
+.st-idea { background: var(--idea-soft); color: var(--idea); }
+
+nav.filters { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip small { opacity: .7; margin-inline-start: 4px; }
+
+.groups { display: flex; flex-direction: column; gap: 36px; min-width: 0; }
+section.group { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+section.group h2 { font-family: var(--display); font-size: 30px; margin: 0; line-height: 1.2; }
+section.group > p { margin: -6px 0 0; color: var(--muted); max-width: 70ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; box-shadow: var(--shadow); }
+.stage { padding: 22px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 230px; overflow: hidden; }
+.info { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.info .row1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.info .num { font-size: 12.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.info h3 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; }
+.info .where { font-size: 13px; color: var(--muted); }
+.info .desc { margin: 0; font-size: 14px; color: var(--fg); opacity: .88; }
+.votes { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+.vote { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); background: transparent; border-radius: 12px; padding: 8px 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.vote svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vote.up[aria-pressed="true"] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.vote.down[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.vote:hover { border-color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .vote { transition: none; } }
+
+/* Grounds */
+.g-sand { background: linear-gradient(160deg, #d9b99b 0%, #b78a6a 45%, #6f4e3d 100%); }
+.g-sea { background: linear-gradient(160deg, #8fb3b0 0%, #4f7d80 50%, #22414a 100%); }
+.g-dusk { background: linear-gradient(160deg, #6b7fa6 0%, #44527a 50%, #232b45 100%); }
+.g-olive { background: linear-gradient(160deg, #a8b38a 0%, #6d7a55 50%, #34402c 100%); }
+.g-lock { background: radial-gradient(120% 90% at 50% 0%, #2c3e66 0%, #16203a 55%, #0b1022 100%); }
+.g-standby { background: #050505; }
+.g-cc { background: linear-gradient(160deg, #3a3f4a, #1d2027); }
+
+/* Widget mocks (fixed iOS look) */
+.w { font-family: var(--body); direction: rtl; color: var(--w-ink); background: var(--w-paper); border-radius: 22px; box-shadow: 0 6px 18px rgba(0,0,0,.2); display: flex; flex-direction: column; line-height: 1.35; }
+.w.s { width: 158px; height: 158px; padding: 14px; }
+.w.m { width: min(338px, 100%); min-height: 158px; padding: 12px 14px; gap: 8px; }
+.w.l { width: min(338px, 100%); min-height: 340px; padding: 14px; gap: 10px; }
+.w .cap { font-size: 12px; font-weight: 500; color: var(--w-ink2); }
+.w .big { font-size: 25px; font-weight: 700; }
+.w .t2 { font-size: 12.5px; color: var(--w-ink2); }
+.w .cnt { font-size: 16px; font-weight: 700; color: var(--w-acc-strong); margin-top: auto; }
+.w .bar { height: 5px; border-radius: 3px; background: var(--w-acc-soft); margin-top: 6px; display: flex; overflow: hidden; }
+.w .bar i { display: block; height: 100%; background: var(--w-acc); border-radius: 3px; }
+.w .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.w .top .a { color: var(--w-acc-strong); }
+.w .six { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.w .six div { border-radius: 9px; padding: 5px 0 6px; text-align: center; display: flex; flex-direction: column; }
+.w .six b { font-size: 12px; } .w .six span { font-size: 11.5px; color: var(--w-ink2); }
+.w .past { opacity: .45; }
+.w .nx { background: var(--w-acc-soft); } .w .nx b, .w .nx span { color: var(--w-acc-strong); }
+.w .chips2 { display: flex; gap: 6px; }
+.w .chips2 div { flex: 1; border-radius: 10px; padding: 6px 8px; font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 4px; background: var(--w-raised); }
+.w .chips2 .ok { background: var(--w-done-soft); color: var(--w-done); }
+.w .rows { display: flex; flex-direction: column; }
+.w .rows div { display: grid; grid-template-columns: 1.2fr 1fr 1fr; padding: 7px 8px; border-radius: 9px; font-size: 13.5px; align-items: center; }
+.w .rows div span:not(:first-child) { text-align: left; font-variant-numeric: tabular-nums; }
+.w .rows .hd { font-size: 11.5px; color: var(--w-ink2); padding-block: 0 2px; }
+.w .dhikr { font-family: var(--display); font-size: 19px; line-height: 1.75; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; font-variant-numeric: tabular-nums; }
+
+.lockface { color: #fff; display: flex; flex-direction: column; align-items: center; gap: 6px; direction: rtl; }
+.lockface .inl { font-size: 14px; font-weight: 500; opacity: .92; }
+.lockface .clock { font-size: 54px; font-weight: 600; line-height: 1; }
+.acc-rect { width: 162px; min-height: 72px; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 1px; direction: rtl; font-family: var(--body); }
+.acc-rect .c1 { font-size: 12px; opacity: .7; } .acc-rect .c2 { font-size: 15px; font-weight: 700; } .acc-rect .c3 { font-size: 13px; }
+.acc-circ { width: 72px; height: 72px; border-radius: 50%; position: relative; color: #fff; display: grid; place-items: center; direction: rtl; flex: none; }
+.acc-circ svg { position: absolute; inset: 0; }
+.acc-circ .in { display: flex; flex-direction: column; align-items: center; line-height: 1.15; position: relative; }
+.acc-circ .a { font-size: 10.5px; opacity: .85; } .acc-circ .b { font-size: 11.5px; font-weight: 700; }
+.lockrow { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.track { position: relative; height: 18px; margin-block: 3px; }
+.track::before { content: ""; position: absolute; inset: 8px 0 auto; height: 2px; background: rgba(255,255,255,.35); border-radius: 2px; }
+.track .done { position: absolute; top: 8px; right: 0; height: 2px; background: #fff; }
+.track .tick { position: absolute; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: #9aa6bd; transform: translateX(50%); }
+.track .tick.on { background: #fff; }
+.track .now { position: absolute; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); transform: translateX(50%); }
+
+.la { width: min(330px, 100%); border-radius: 22px; background: rgba(20,22,30,.78); color: #fff; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; direction: rtl; }
+.la .r { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.la .who { display: flex; gap: 10px; align-items: center; }
+.la .ic { width: 32px; height: 32px; border-radius: 9px; background: var(--w-paper); color: var(--w-acc); font-weight: 700; font-size: 19px; display: grid; place-items: center; flex: none; }
+.la .p { font-size: 16px; font-weight: 700; } .la .s { font-size: 12px; opacity: .7; }
+.la .tm { font-size: 27px; font-weight: 700; color: #f0b59c; }
+.la .lb { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; display: flex; }
+.la .lb i { background: #f0b59c; display: block; }
+.island { background: #000; color: #fff; border-radius: 999px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; width: 230px; height: 37px; direction: rtl; font-size: 13px; font-weight: 600; }
+.island .cam { width: 90px; } .island .r { color: #f0b59c; font-weight: 700; }
+
+.ctl-grid { display: grid; grid-template-columns: repeat(4, 64px); gap: 14px 16px; direction: rtl; }
+.ctl { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ctl .btn { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; }
+.ctl .btn.lit { background: #fff; }
+.ctl .btn svg { width: 27px; height: 27px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ctl .btn.lit svg { stroke: var(--w-acc); }
+.ctl .lb { font-size: 11.5px; color: #fff; opacity: .9; font-family: var(--body); }
+
+.dots { display: flex; justify-content: space-between; align-items: center; direction: rtl; }
+.dots i { width: 6.5px; height: 6.5px; border-radius: 50%; background: #e2dbcd; display: block; flex: none; }
+.dots i.p { background: #b89a8a; } .dots i.t { background: var(--w-acc); box-shadow: 0 0 0 2px var(--w-acc-soft); }
+.dots i.x { background: transparent; box-shadow: inset 0 0 0 1.5px var(--w-acc); }
+.dots .gap { width: 4px; flex: none; }
+.moon { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset -9px 0 0 0 #c9a25c; background: transparent; }
+
+/* Send */
+section.send { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+section.send h2 { font-family: var(--display); font-size: 28px; margin: 0; }
+section.send p { margin: 0; color: var(--muted); max-width: 66ch; }
+section.send label { font-size: 14px; font-weight: 600; }
+section.send input, section.send textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+section.send textarea { min-height: 150px; resize: vertical; font-size: 14px; line-height: 1.7; }
+.send-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.primary { background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+#copied { font-size: 14px; color: var(--ok); font-weight: 600; }
+
+.tally { position: fixed; inset: auto 0 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  display: flex; justify-content: center; }
+.tally .in { width: 100%; max-width: 1180px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tally .n { font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tally .n b.u { color: var(--ok); } .tally .n b.d { color: var(--accent-strong); }
+footer.note { color: var(--muted); font-size: 13px; padding-block: 4px 12px; }
+</style>
+<style>:root { padding-top: env(safe-area-inset-top, 0px); } body { margin: 0; } [hidden] { display: none !important; }</style>
+</head>
+<body>
+
+<div class="page" dir="rtl" lang="ar">
+  <header class="top">
+    <div class="kicker">تطبيق «أذكار» لآيفون · ١٥ ديسمبر ٢٠٢٦</div>
+    <h1>أدوات <span>بكرة وأصيلا</span></h1>
+    <p>ثلاثون تصميمًا لأدوات الشاشة الرئيسية وشاشة القفل. صوّت على كل تصميم بـ«أعجبني» أو «لا يعجبني»، ثم انسخ اختياراتك من أسفل الصفحة وأرسلها لنا. الأوقات والأرقام أمثلة من الرياض.</p>
+    <div class="legend" aria-label="حالة التصاميم">
+      <span class="pill st-shipped">متوفرة الآن</span>
+      <span class="pill st-next">في التحديث القادم</span>
+      <span class="pill st-ramadan">مخطط لرمضان</span>
+      <span class="pill st-idea">فكرة</span>
+    </div>
+  </header>
+
+  <nav class="filters" id="filters" aria-label="الأقسام"></nav>
+  <div id="groups" class="groups"></div>
+
+  <section class="send" id="send" aria-labelledby="send-title">
+    <h2 id="send-title">أرسل اختياراتك</h2>
+    <p>تُحفظ أصواتك في متصفحك على هذا الجهاز فقط، فلا يراها أحد غيرك. انسخ النص التالي وأرسله لصاحب التطبيق في المحادثة التي وصلك منها الرابط.</p>
+    <label for="voter">اسمك (اختياري)</label>
+    <input id="voter" type="text" autocomplete="name" placeholder="مثلًا: أبو عبدالله">
+    <label for="summary">النص الذي يُنسخ</label>
+    <textarea id="summary" readonly></textarea>
+    <div class="send-actions">
+      <button class="primary" id="copy" type="button">نسخ اختياراتي</button>
+      <button class="ghost" id="clear" type="button">مسح أصواتي</button>
+      <span id="copied" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+  <footer class="note">التصاميم رسوم توضيحية؛ الأدوات الحقيقية ترسمها آيفون بخطوطه ومقاساته. «في التحديث القادم» و«مخطط لرمضان» قيد العمل، و«فكرة» لم يُبدأ فيها بعد.</footer>
+</div>
+
+<div class="tally" dir="rtl" lang="ar"><div class="in">
+  <div class="n" id="tally">لم تصوّت بعد</div>
+  <a class="primary" href="#send" style="text-decoration:none">أرسل اختياراتك</a>
+</div></div>
+
+<script>
+const AR = "٠١٢٣٤٥٦٧٨٩";
+const ar = (v) => String(v).replace(/\d/g, (d) => AR[d]);
+const pad = (n) => String(n).padStart(2, "0");
+const T = (key) => `<span class="ltr" data-t="${key}"></span>`;
+const ring = (frac, opts = {}) => {
+  const r = 32, c = 2 * Math.PI * r, w = opts.w || 5;
+  return `<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" stroke="rgba(255,255,255,.25)" stroke-width="${w}" fill="none"/>` +
+    `<circle ${opts.id ? `data-ring="${opts.id}"` : ""} cx="36" cy="36" r="${r}" stroke="${opts.color || "#fff"}" stroke-width="${w}" fill="none" stroke-linecap="round" transform="rotate(-90 36 36)" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - frac)).toFixed(1)}"/></svg>`;
+};
+const icon = {
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><path d="M17 3l.6 1.4L19 5l-1.4.6L17 7l-.6-1.4L15 5l1.4-.6z"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9z"/><path d="M7 11l4-8a2 2 0 0 1 3 2l-1 5h5.5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.3 20H7"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="M17 13V4h3v9z"/><path d="M17 13l-4 8a2 2 0 0 1-3-2l1-5H5.5a2 2 0 0 1-2-2.3l1.2-6A2 2 0 0 1 6.7 4H17"/></svg>',
+};
+const six = `<div class="six">
+  <div class="past"><b>الفجر</b><span>٥:١٠</span></div><div class="past"><b>الشروق</b><span>٦:٣٢</span></div>
+  <div class="past"><b>الظهر</b><span>١١:٥٠</span></div><div class="past"><b>العصر</b><span>٢:٥٢</span></div>
+  <div class="nx"><b>المغرب</b><span>٥:٠٨</span></div><div><b>العشاء</b><span>٦:٣٨</span></div></div>`;
+const adhkarChips = `<div class="chips2"><div class="ok"><span>أذكار الصباح</span><span>✓</span></div><div><span>أذكار المساء</span><span>١٠ من ٢٤</span></div></div>`;
+const monthDots = () => {
+  let h = "";
+  for (let d = 1; d <= 29; d++) { if (d === 21) h += '<span class="gap"></span>'; h += `<i class="${d < 12 ? "p" : d === 12 ? "t" : d >= 21 ? "x" : ""}"></i>`; }
+  return `<div class="dots">${h}</div>`;
+};
+
+const groups = [
+  { id: "prayer", name: "الصلاة", note: "الصلاة القادمة والوقت الباقي على أذانها، ثم على إقامتها." },
+  { id: "adhkar", name: "الأذكار", note: "تقدّمك في أذكار الصباح والمساء وما يتبعها، وكل أداة تفتح وردها." },
+  { id: "calendar", name: "التقويم والليل", note: "التاريخ الهجري بتعديلك، والمناسبات، ومنتصف الليل وثلثه الأخير." },
+  { id: "ramadan", name: "رمضان", note: "تصاميم رمضان ١٤٤٨: أوله الاثنين ٨ فبراير ٢٠٢٧ بتقويم أم القرى، والعيد الثلاثاء ٩ مارس." },
+  { id: "controls", name: "أزرار التحكم", note: "أزرار في مركز التحكم أو شاشة القفل أو زر الإجراء، تفتح القسم مباشرة." },
+];
+
+const designs = [
+  // الصلاة
+  { g: "prayer", st: "next", name: "الصلاة", where: "الشاشة الرئيسية · صغير", ground: "g-sand",
+    desc: "الصلاة القادمة ووقت إقامتها، وعدّ تنازلي، وشريط يتناقص حتى الأذان.",
+    html: `<div class="w s"><div class="cap">الصلاة القادمة</div><div class="big">المغرب</div><div class="t2">٥:٠٨ م · الإقامة ٥:١٨ م</div><div class="cnt">بعد ${T("m")}</div><div class="bar"><i data-bar="m" style="width:65%"></i></div></div>` },
+  { g: "prayer", st: "next", name: "اليوم", where: "الشاشة الرئيسية · متوسط", ground: "g-sand",
+    desc: "التاريخ الهجري، ومواقيت اليوم الست والقادمة مميّزة، وأذكار الصباح والمساء؛ الضغط على أيّ منهما يفتحه.",
+    html: `<div class="w m"><div class="top"><span>الثلاثاء ٦ رجب ١٤٤٨</span><span class="a">المغرب بعد ${T("m")}</span></div>${six}${adhkarChips}</div>` },
+  { g: "prayer", st: "idea", name: "المواقيت", where: "الشاشة الرئيسية · كبير", ground: "g-dusk",
+    desc: "جدول اليوم كاملًا: وقت كل أذان وإقامته، مع التاريخين والأذكار.",
+    html: `<div class="w l"><div class="top"><span>الثلاثاء ٦ رجب ١٤٤٨<br><span style="font-weight:400;color:var(--w-ink2)">١٥ ديسمبر ٢٠٢٦</span></span><span class="a">المغرب بعد ${T("m")}</span></div>
+      <div class="rows"><div class="hd"><span></span><span>الأذان</span><span>الإقامة</span></div>
+      <div class="past"><span>الفجر</span><span>٥:١٠ ص</span><span>٥:٣٥ ص</span></div><div class="past"><span>الشروق</span><span>٦:٣٢ ص</span><span>—</span></div>
+      <div class="past"><span>الظهر</span><span>١١:٥٠ ص</span><span>١٢:١٠ م</span></div><div class="past"><span>العصر</span><span>٢:٥٢ م</span><span>٣:١٢ م</span></div>
+      <div class="nx"><span>المغرب</span><span>٥:٠٨ م</span><span>٥:١٨ م</span></div><div><span>العشاء</span><span>٦:٣٨ م</span><span>٦:٥٨ م</span></div></div>${adhkarChips}</div>` },
+  { g: "prayer", st: "shipped", name: "الصلاة القادمة", where: "شاشة القفل · مستطيل", ground: "g-lock",
+    desc: "اسم الصلاة ووقتها والوقت الباقي على أذانها، ثم على إقامتها.",
+    html: `<div class="acc-rect"><div class="c1">الصلاة القادمة</div><div class="c2">المغرب ٥:٠٨ م</div><div class="c3">بعد ${T("m")}</div></div>` },
+  { g: "prayer", st: "shipped", name: "حلقة الصلاة", where: "شاشة القفل · دائري", ground: "g-lock",
+    desc: "حلقة تتناقص حتى الأذان أو الإقامة، وفي وسطها الوقت الباقي.",
+    html: `<div class="acc-circ" style="background:rgba(255,255,255,.12)">${ring(.65, { id: "m" })}<div class="in"><span class="a">المغرب</span><span class="b ltr" data-t="m-s"></span></div></div>` },
+  { g: "prayer", st: "shipped", name: "سطر الصلاة", where: "شاشة القفل · سطر فوق الساعة", ground: "g-lock",
+    desc: "سطر واحد بجانب التاريخ فوق الساعة.",
+    html: `<div class="lockface"><div class="inl">الثلاثاء ١٥ · المغرب بعد ${T("m")}</div><div class="clock"><span class="ltr">٣:٤٠</span></div></div>` },
+  { g: "prayer", st: "idea", name: "شريط اليوم", where: "شاشة القفل · مستطيل", ground: "g-lock",
+    desc: "اليوم كله خطًّا واحدًا: نقطة لكل صلاة، وعلامة لمكانك الآن بين العصر والمغرب.",
+    html: `<div class="acc-rect" style="width:170px"><div class="c1">العصر ٢:٥٢ ← المغرب ٥:٠٨</div>
+      <div class="track"><span class="done" style="width:68%"></span>${[0, 16, 30, 52, 82, 100].map((p, i) => `<span class="tick ${i < 4 ? "on" : ""}" style="right:${p}%"></span>`).join("")}<span class="now" style="right:68%"></span></div>
+      <div class="c3">المغرب بعد ${T("m")}</div></div>` },
+  { g: "prayer", st: "idea", name: "عدّاد الصلاة", where: "نشاط مباشر · شاشة القفل والجزيرة التفاعلية", ground: "g-lock",
+    desc: "يبدأ قبل الأذان بوقت تختاره ويبقى على الشاشة حتى الإقامة. يحتاج iOS 26.",
+    html: `<div class="la"><div class="r"><div class="who"><div class="ic">ب</div><div><div class="p">المغرب ٥:٠٨ م</div><div class="s">الإقامة ٥:١٨ م</div></div></div><div class="tm">${T("la-m")}</div></div><div class="lb"><i style="width:40%"></i></div></div>
+      <div class="island"><span>المغرب</span><span class="cam"></span><span class="r ltr" data-t="la-m"></span></div>` },
+  // الأذكار
+  { g: "adhkar", st: "next", name: "حلقة الأذكار", where: "شاشة القفل · دائري", ground: "g-lock",
+    desc: "تمتلئ بما أتممته من أذكار الصباح حتى العصر، ثم من أذكار المساء. الضغط يفتح الورد.",
+    html: `<div class="acc-circ">${ring(10 / 24, { w: 6 })}<div class="in"><span class="a">المساء</span><span class="b">١٠ من ٢٤</span></div></div>` },
+  { g: "adhkar", st: "idea", name: "الصباح والمساء", where: "الشاشة الرئيسية · صغير", ground: "g-sea",
+    desc: "حلقتان: أذكار الصباح وأذكار المساء معًا، ليومك كله.",
+    html: `<div class="w s" style="align-items:center;justify-content:space-between"><div class="cap" style="align-self:flex-start">أذكار اليوم</div>
+      <div style="display:flex;gap:12px">${[["الصباح", 1, "✓"], ["المساء", 10 / 24, "١٠/٢٤"]].map(([n, f, v]) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="acc-circ" style="width:56px;height:56px;color:var(--w-ink)"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" stroke="${f === 1 ? "#e2ebdf" : "#f3e5da"}" stroke-width="8" fill="none"/><circle cx="36" cy="36" r="30" stroke="${f === 1 ? "#2e6a4e" : "#8f3424"}" stroke-width="8" fill="none" stroke-linecap="round" transform="rotate(-90 36 36)" stroke-dasharray="188.5" stroke-dashoffset="${(188.5 * (1 - f)).toFixed(1)}"/></svg><span class="in" style="font-size:12px;font-weight:700">${v}</span></div><span style="font-size:12px;font-weight:600">${n}</span></div>`).join("")}</div></div>` },
+  { g: "adhkar", st: "idea", name: "أذكار اليوم", where: "شاشة القفل · مستطيل", ground: "g-lock",
+    desc: "سطران: ما أتممته من الصباح والمساء، دون أن تفتح التطبيق.",
+    html: `<div class="acc-rect"><div class="c1">أذكار اليوم</div><div class="c2">الصباح ✓</div><div class="c3">المساء ١٠ من ٢٤</div></div>` },
+  { g: "adhkar", st: "idea", name: "الذكر التالي", where: "الشاشة الرئيسية · متوسط", ground: "g-sea",
+    desc: "أول ذكر لم تقرأه بعد من وردك الحالي بنصه وعدد تكراره، والضغط يفتحه.",
+    html: `<div class="w m"><div class="top"><span>أذكار المساء · الذكر ١٢ من ٢٤</span><span class="a">سبع مرات</span></div>
+      <div class="dhikr">حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ.</div><div class="bar" style="margin-top:auto"><i style="width:42%"></i></div></div>` },
+  { g: "adhkar", st: "idea", name: "المسبحة", where: "الشاشة الرئيسية · صغير · تفاعلية", ground: "g-olive", pending: "ينتظر قرارك",
+    desc: "تسبّح من الشاشة الرئيسية: كل ضغطة تزيد واحدًا، ويضيفها التطبيق إلى مسبحتك. جرّبها هنا.",
+    html: `<div class="w s" style="align-items:center;justify-content:space-between"><div style="font-weight:600;font-size:15px">سُبْحَانَ اللهِ</div><div class="big" style="font-size:34px;color:var(--w-acc-strong)" data-tasbih>٢١</div><div class="t2" style="font-size:11px">من ٣٣</div><button type="button" data-tasbih-btn style="width:100%;border:0;border-radius:12px;background:var(--w-acc);color:#fbf7f0;font:700 14px/34px var(--body);cursor:pointer">سبّح</button></div>` },
+  { g: "adhkar", st: "idea", name: "أذكار النوم", where: "الشاشة الرئيسية · صغير", ground: "g-dusk",
+    desc: "تظهر بعد العشاء: ما قرأته من أذكار النوم، وسورة الملك.",
+    html: `<div class="w s"><div class="cap">بعد العشاء</div><div class="big">أذكار النوم</div><div class="t2">٣ من ١٧ · سورة الملك</div><div class="cnt" style="font-size:14px">تابع القراءة</div><div class="bar"><i style="width:18%"></i></div></div>` },
+  { g: "adhkar", st: "idea", name: "يوم الجمعة", where: "الشاشة الرئيسية · صغير", ground: "g-sand",
+    desc: "من مغرب الخميس إلى مغرب الجمعة: سورة الكهف والصلاة على النبي ﷺ.",
+    html: `<div class="w s"><div class="cap">يوم الجمعة</div><div style="font-weight:700;font-size:16px;margin-top:4px">سورة الكهف</div><div class="t2">١٢ من ٣٤ صفحة</div><div class="bar"><i style="width:35%"></i></div><div style="font-weight:700;font-size:14px;margin-top:auto">الصلاة على النبي ﷺ</div><div class="t2" style="color:var(--w-done)">قرأتها ✓</div></div>` },
+  { g: "adhkar", st: "idea", name: "رقية القرين", where: "الشاشة الرئيسية · صغير", ground: "g-olive",
+    desc: "رقية اليوم وما أتممته منها، والضغط يفتحها.",
+    html: `<div class="w s"><div class="cap">رقية اليوم</div><div class="big" style="font-size:22px">رقية القرين</div><div class="t2">٣ من ٣٣ تكرارًا</div><div class="cnt" style="font-size:14px">تابع</div><div class="bar"><i style="width:9%"></i></div></div>` },
+  // التقويم والليل
+  { g: "calendar", st: "idea", name: "التاريخ الهجري", where: "الشاشة الرئيسية · صغير", ground: "g-dusk",
+    desc: "اليوم الهجري كبيرًا مع شكل القمر، بتعديل التاريخ الذي اخترته في التطبيق.",
+    html: `<div class="w s" style="justify-content:space-between"><div style="display:flex;justify-content:space-between;align-items:center"><div class="big" style="font-size:44px;line-height:1">٦</div><div class="moon"></div></div><div><div style="font-weight:700;font-size:17px">رجب ١٤٤٨</div><div class="t2">الثلاثاء ١٥ ديسمبر</div></div></div>` },
+  { g: "calendar", st: "idea", name: "سطر التاريخ الهجري", where: "شاشة القفل · سطر فوق الساعة", ground: "g-lock",
+    desc: "التاريخ الهجري فوق الساعة بدل التاريخ الميلادي.",
+    html: `<div class="lockface"><div class="inl">الثلاثاء ٦ رجب ١٤٤٨</div><div class="clock"><span class="ltr">٣:٤٠</span></div></div>` },
+  { g: "calendar", st: "idea", name: "المناسبات", where: "الشاشة الرئيسية · متوسط", ground: "g-sea",
+    desc: "الأيام الباقية على رمضان والعيدين وعرفة، كما في قائمة المناسبات في التطبيق.",
+    html: `<div class="w m"><div class="top"><span>المناسبات القادمة</span><span class="a">رجب ١٤٤٨</span></div>
+      <div class="rows" style="gap:2px">${[["رمضان", "الاثنين ٨ فبراير", "٥٥ يومًا"], ["عيد الفطر", "الثلاثاء ٩ مارس", "٨٤ يومًا"], ["يوم عرفة", "السبت ١٥ مايو", "١٥١ يومًا"]].map(([a, b, c], i) => `<div style="grid-template-columns:1fr 1.3fr .9fr;background:${i ? "transparent" : "var(--w-acc-soft)"}"><span style="font-weight:700;${i ? "" : "color:var(--w-acc-strong)"}">${a}</span><span style="text-align:right;font-size:12.5px;color:var(--w-ink2)">${b}</span><span>بعد ${c}</span></div>`).join("")}</div></div>` },
+  { g: "calendar", st: "idea", name: "الثلث الأخير", where: "الشاشة الرئيسية · صغير", ground: "g-dusk",
+    desc: "منتصف الليل وبداية ثلثه الأخير، محسوبين من مغرب الليلة وفجر الغد.",
+    html: `<div class="w s" style="gap:6px"><div class="cap">الليلة</div>${[["منتصف الليل", "١١:٠٩ م"], ["الثلث الأخير", "١:٠٩ ص"], ["الفجر", "٥:١١ ص"]].map(([a, b], i) => `<div style="display:flex;justify-content:space-between;font-size:13.5px;${i === 1 ? "font-weight:700;color:var(--w-acc-strong)" : ""}"><span>${a}</span><span>${b}</span></div>`).join("")}<div class="t2" style="margin-top:auto">الثلث الأخير بعد ${T("third")}</div></div>` },
+  { g: "calendar", st: "idea", name: "اتجاه القبلة", where: "الشاشة الرئيسية · صغير", ground: "g-sand",
+    desc: "اتجاه القبلة من مدينتك بالدرجات من الشمال. أداة ثابتة لا تعمل بالبوصلة.",
+    html: `<div class="w s" style="align-items:center;justify-content:space-between"><div class="cap" style="align-self:flex-start">القبلة من الرياض</div>
+      <svg viewBox="0 0 80 80" width="74" height="74" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="#e2dbcd" stroke-width="2"/><text x="40" y="14" text-anchor="middle" font-size="9" fill="#665f53" font-family="IBM Plex Sans Arabic">ش</text><g transform="rotate(243 40 40)"><path d="M40 12 L46 40 L40 36 L34 40 Z" fill="#8f3424"/></g><circle cx="40" cy="40" r="3" fill="#1e1c17"/></svg>
+      <div style="font-weight:700;font-size:15px">٢٤٣° من الشمال</div></div>` },
+  // رمضان
+  { g: "ramadan", st: "ramadan", name: "رمضان: الإفطار", where: "الشاشة الرئيسية · صغير", ground: "g-sand",
+    desc: "في النهار: الوقت الباقي على الإفطار، وشريط يمتلئ من الفجر إلى المغرب.",
+    html: `<div class="w s"><div class="cap">اليوم ١٢ من رمضان</div><div class="big">الإفطار</div><div class="t2">٦:٠٥ م · المغرب</div><div class="cnt">بعد ${T("if")}</div><div class="bar"><i style="width:78%"></i></div></div>` },
+  { g: "ramadan", st: "ramadan", name: "رمضان: الشهر", where: "الشاشة الرئيسية · متوسط", ground: "g-sand",
+    desc: "السحور والإفطار والعشاء، وأيام الشهر نقاطًا: الماضية ممتلئة، واليوم مميّز، والعشر الأواخر مفصولة.",
+    html: `<div class="w m"><div class="top"><span>رمضان ١٤٤٨ · اليوم ١٢ من ٢٩</span><span class="a">الإفطار بعد ${T("if")}</span></div>
+      <div class="six" style="grid-template-columns:repeat(3,1fr);gap:4px"><div style="background:var(--w-raised)"><b>السحور حتى</b><span>٥:٢٠ ص</span></div><div class="nx"><b>الإفطار</b><span>٦:٠٥ م</span></div><div style="background:var(--w-raised)"><b>العشاء</b><span>٨:٠٥ م</span></div></div>${monthDots()}</div>` },
+  { g: "ramadan", st: "ramadan", name: "السحور ليلًا", where: "وضع الاستعداد · صغير", ground: "g-standby",
+    desc: "والجوال على الشاحن ليلًا: الوقت الباقي حتى أذان الفجر، واسم صيام الغد.",
+    html: `<div class="w s" style="background:#000;color:#fff;box-shadow:none"><div class="cap" style="color:rgba(255,255,255,.65)">صيام يوم ١٣ من رمضان</div><div class="big">السحور</div><div class="t2" style="color:rgba(255,255,255,.65)">حتى أذان الفجر ٥:١٩ ص</div><div class="cnt" style="color:#f0b59c">بقي ${T("su")}</div><div class="bar" style="background:rgba(240,181,156,.25)"><i style="width:80%;background:#f0b59c"></i></div></div>` },
+  { g: "ramadan", st: "ramadan", name: "حلقة الإفطار", where: "شاشة القفل · دائري ومستطيل", ground: "g-lock",
+    desc: "حلقة تمتلئ بساعات الصيام حتى المغرب، وبجانبها اليوم والوقت الباقي.",
+    html: `<div class="lockrow"><div class="acc-circ" style="background:rgba(255,255,255,.12)">${ring(.78)}<div class="in"><span class="a">الإفطار</span><span class="b ltr" data-t="if-s"></span></div></div><div class="acc-rect" style="width:150px"><div class="c1">اليوم ١٢ من رمضان</div><div class="c2">الإفطار ٦:٠٥ م</div><div class="c3">بعد ${T("if")}</div></div></div>` },
+  { g: "ramadan", st: "ramadan", name: "عدّاد الإفطار", where: "نشاط مباشر · شاشة القفل والجزيرة التفاعلية", ground: "g-lock", pending: "ينتظر قرارك",
+    desc: "يظهر قبل المغرب بوقت تختاره ويختفي بعد الإفطار. اختياري، ويحتاج iOS 26.",
+    html: `<div class="la"><div class="r"><div class="who"><div class="ic">ب</div><div><div class="p">الإفطار ٦:٠٥ م</div><div class="s">اليوم ١٢ من رمضان</div></div></div><div class="tm">${T("la")}</div></div><div class="lb"><i style="width:30%"></i></div></div>
+      <div class="island"><span>الإفطار</span><span class="cam"></span><span class="r ltr" data-t="la"></span></div>` },
+  { g: "ramadan", st: "ramadan", name: "رمضان بعد…", where: "الشاشة الرئيسية · صغير", ground: "g-olive",
+    desc: "في آخر شعبان: الأيام الباقية على رمضان، ثم تتحول إلى أداة الإفطار في أوله.",
+    html: `<div class="w s"><div class="cap">شعبان ١٤٤٨</div><div class="big">رمضان</div><div class="t2">بعد ٥ أيام، إن شاء الله</div><div class="cnt" style="font-size:14px">الاثنين ٨ فبراير</div></div>` },
+  { g: "ramadan", st: "ramadan", name: "أيام القضاء", where: "الشاشة الرئيسية · صغير", ground: "g-olive",
+    desc: "بعد العيد: عدد الأيام التي بقيت عليك، وتختفي حين لا يبقى شيء.",
+    html: `<div class="w s"><div class="cap">شوال ١٤٤٨</div><div class="big">أيام القضاء</div><div class="t2">ما بقي عليك من صيام</div><div class="cnt" style="font-size:32px">٣</div></div>` },
+  // أزرار التحكم
+  { g: "controls", st: "idea", name: "أزرار الأقسام", where: "مركز التحكم · أربعة أزرار", ground: "g-cc",
+    desc: "أذكار الصباح، وأذكار المساء، ورقية القرين، والمواقيت؛ مثل الاختصارات عند الضغط المطوّل على الأيقونة.",
+    html: `<div class="ctl-grid">${[["sun", "الصباح"], ["moon", "المساء"], ["book", "الرقية"], ["clock", "المواقيت"]].map(([i, l]) => `<div class="ctl"><div class="btn">${icon[i]}</div><span class="lb">${l}</span></div>`).join("")}</div>` },
+  { g: "controls", st: "ramadan", name: "زر رمضان", where: "مركز التحكم أو زر الإجراء", ground: "g-cc",
+    desc: "يفتح قسم رمضان مباشرة: التنبيهات وأيام القضاء ووقت العشاء.",
+    html: `<div class="ctl"><div class="btn lit">${icon.star}</div><span class="lb">رمضان</span></div>` },
+];
+
+const statusText = { shipped: "متوفرة الآن", next: "في التحديث القادم", ramadan: "مخطط لرمضان", idea: "فكرة" };
+const statusClass = { shipped: "st-shipped", next: "st-next", ramadan: "st-ramadan", idea: "st-idea" };
+designs.forEach((d, i) => { d.id = i + 1; });
+
+const KEY = "athkar-widget-votes-v1";
+let votes = {};
+try { votes = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { votes = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(votes)); } catch (e) { /* this browser keeps nothing */ } };
+
+function render() {
+  const groupsEl = document.getElementById("groups");
+  groupsEl.innerHTML = groups.map((g) => {
+    const items = designs.filter((d) => d.g === g.id);
+    return `<section class="group" data-group="${g.id}" aria-labelledby="h-${g.id}">
+      <h2 id="h-${g.id}">${g.name}</h2><p>${g.note}</p>
+      <div class="grid">${items.map(card).join("")}</div></section>`;
+  }).join("");
+  const filters = document.getElementById("filters");
+  filters.innerHTML = [`<button class="chip" type="button" data-filter="all" aria-pressed="true">الكل<small>${ar(designs.length)}</small></button>`]
+    .concat(groups.map((g) => `<button class="chip" type="button" data-filter="${g.id}" aria-pressed="false">${g.name}<small>${ar(designs.filter((d) => d.g === g.id).length)}</small></button>`)).join("");
+}
+function card(d) {
+  const v = votes[d.id] || 0;
+  return `<article class="card" id="w${d.id}">
+    <div class="stage ${d.ground}" aria-hidden="true">${d.html}</div>
+    <div class="info">
+      <div class="row1"><span class="num">رقم ${ar(d.id)}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill ${statusClass[d.st]}">${statusText[d.st]}</span>${d.pending ? `<span class="pill st-idea">${d.pending}</span>` : ""}</span></div>
+      <h3>${d.name}</h3><div class="where">${d.where}</div><p class="desc">${d.desc}</p>
+      <div class="votes" role="group" aria-label="صوتك على ${d.name}">
+        <button type="button" class="vote up" data-id="${d.id}" data-v="1" aria-pressed="${v === 1}">${icon.up}أعجبني</button>
+        <button type="button" class="vote down" data-id="${d.id}" data-v="-1" aria-pressed="${v === -1}">${icon.down}لا يعجبني</button>
+      </div></div></article>`;
+}
+function summary() {
+  const name = document.getElementById("voter").value.trim();
+  const list = (val) => designs.filter((d) => votes[d.id] === val).map((d) => `${ar(d.id)} ${d.name} (${d.where})`);
+  const up = list(1), down = list(-1);
+  const lines = [`اختياراتي في أدوات بكرة وأصيلا${name ? `، ${name}` : ""}:`];
+  lines.push(`أعجبني (${ar(up.length)}): ${up.length ? up.join("، ") : "لا شيء"}`);
+  lines.push(`لا يعجبني (${ar(down.length)}): ${down.length ? down.join("، ") : "لا شيء"}`);
+  document.getElementById("summary").value = lines.join("\n");
+  document.getElementById("tally").innerHTML = up.length || down.length
+    ? `أعجبك <b class="u">${ar(up.length)}</b> · لم يعجبك <b class="d">${ar(down.length)}</b> · من ${ar(designs.length)}`
+    : "لم تصوّت بعد";
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".vote");
+  if (b) {
+    const id = +b.dataset.id, val = +b.dataset.v;
+    votes[id] = votes[id] === val ? 0 : val;
+    if (!votes[id]) delete votes[id];
+    save();
+    document.querySelectorAll(`.vote[data-id="${id}"]`).forEach((x) => x.setAttribute("aria-pressed", String(votes[id] === +x.dataset.v)));
+    summary();
+    return;
+  }
+  const f = e.target.closest("[data-filter]");
+  if (f) {
+    document.querySelectorAll("[data-filter]").forEach((x) => x.setAttribute("aria-pressed", String(x === f)));
+    document.querySelectorAll("section.group").forEach((s) => { s.hidden = f.dataset.filter !== "all" && s.dataset.group !== f.dataset.filter; });
+    return;
+  }
+  const t = e.target.closest("[data-tasbih-btn]");
+  if (t) {
+    const n = t.parentElement.querySelector("[data-tasbih]");
+    const next = (parseInt(n.dataset.n || "21", 10) % 33) + 1;
+    n.dataset.n = next; n.textContent = ar(next);
+  }
+});
+document.getElementById("voter").addEventListener("input", summary);
+document.getElementById("copy").addEventListener("click", async () => {
+  const area = document.getElementById("summary"), done = document.getElementById("copied");
+  try { await navigator.clipboard.writeText(area.value); done.textContent = "نُسخت. أرسلها الآن."; }
+  catch (err) { area.focus(); area.select(); done.textContent = "حدّدنا النص؛ انسخه يدويًا."; }
+});
+document.getElementById("clear").addEventListener("click", () => {
+  votes = {}; save();
+  document.querySelectorAll(".vote").forEach((x) => x.setAttribute("aria-pressed", "false"));
+  summary(); document.getElementById("copied").textContent = "مُسحت أصواتك.";
+});
+
+render(); summary();
+
+// Live countdowns, from the sample moment (3:40 PM; a Ramadan afternoon for the Ramadan designs).
+const clocks = { m: 5294, "m-s": 5294, "la-m": 1694, if: 8700, "if-s": 8700, su: 10140, la: 2700, third: 34140 };
+const fmt = (s, short) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return short ? (h ? `${h}:${pad(m)}` : `${m}:${pad(x)}`) : (h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`); };
+function tick() {
+  document.querySelectorAll("[data-t]").forEach((el) => { const k = el.dataset.t; el.textContent = ar(fmt(clocks[k] ?? 0, k.endsWith("-s"))); });
+  for (const k in clocks) if (clocks[k] > 0) clocks[k]--;
+}
+tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
