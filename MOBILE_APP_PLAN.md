@@ -491,6 +491,15 @@ Each launches the exact route on a cold start.
 - Native extensions read a minimal shared snapshot, not the primary SQLite database.
 - Widget data excludes history, notes, exemption reasons, and precise location.
 
+**Done on iOS 2026-12-15:**
+- A small Home Screen widget shows the next prayer and its countdown.
+- A medium «اليوم» widget shows the day's six times, the Hijri date, and both adhkar states. The app no longer records
+  prayers, so the day's times stand in for the "prayer states" above.
+- A Lock Screen ring shows the current adhkar period, morning until Asr and evening after it.
+
+All three read the keychain snapshot (`PrayerWidgetSnapshot`), not an App Group: Feather re-signs with wildcard profiles,
+which cannot carry one. The snapshot adds only today's adhkar counts and the Hijri offset to the times.
+
 ### Deep links
 
 Support routes for morning, evening, a specific card, a prayer occurrence, search, import, and reminder settings. Use the custom scheme as the guaranteed path. Universal/App Links require an early hosting spike for both Apple and Android association files.

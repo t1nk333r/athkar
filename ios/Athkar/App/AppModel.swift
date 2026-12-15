@@ -124,8 +124,9 @@ final class AppModel {
         var reportFailure: (any Error) -> Void = { _ in }
         let report: (any Error) -> Void = { reportFailure($0) }
         settings = try SettingsModel(repository: database.settings, report: report)
-        adhkar = try AdhkarSessionModel(database: database, content: content,
-                                        longAdhkarLast: settings.longOrder == .last, today: today, report: report)
+        let adhkar = try AdhkarSessionModel(database: database, content: content,
+                                            longAdhkarLast: settings.longOrder == .last, today: today, report: report)
+        self.adhkar = adhkar
         morning = AdhkarDeckModel(period: .morning, session: adhkar)
         evening = AdhkarDeckModel(period: .evening, session: adhkar)
         ruqyah = try RuqyahDeckModel(database: database, content: content, today: today, report: report)
@@ -133,7 +134,8 @@ final class AppModel {
         sleep = try ReadingDeckModel(.sleep, database: database, content: content, today: today, report: report)
         salawat = try ReadingDeckModel(.salawat, database: database, content: content, today: today, report: report)
         tasbih = try TasbihModel(database: database, today: today, report: report)
-        let prayer = try PrayerTimesModel(database: database, widget: widget ?? KeychainPrayerWidget(), report: report)
+        let prayer = try PrayerTimesModel(database: database, widget: widget ?? KeychainPrayerWidget(),
+                                          widgetAdhkar: { adhkar.widgetProgress }, report: report)
         self.prayer = prayer
         // The calendar's dates are the prayer times' dates.
         calendar = CalendarModel(repository: database.prayerRecords, report: report,

@@ -37,8 +37,10 @@ iftar, suhoor or Eid reminder opens «رمضان»: its tab from Sha'ban to Shaw
 
 ## Widget
 
-Tapping the lock-screen widget opens the `prayers` route, which opens the المواقيت tab with the times the widget
-shows.
+Tapping the prayer widget, on the Lock Screen or the Home Screen, opens the `prayers` route, which opens the
+المواقيت tab with the times the widget shows. The day widget opens `prayers` too, except its «أذكار الصباح» and
+«أذكار المساء» rows, which open `morning` and `evening`. The adhkar ring opens the deck of the period it shows:
+`morning` until the day's Asr adhan, `evening` from it.
 
 ## Opening a route
 

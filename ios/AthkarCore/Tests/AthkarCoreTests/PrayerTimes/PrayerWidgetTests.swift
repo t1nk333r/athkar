@@ -33,13 +33,15 @@ struct PrayerWidgetTests {
         #expect(day.zone == "Asia/Riyadh")
         #expect(day.format == PrayerWidgetSnapshot.currentFormat)
         #expect(day.prayers == [
-            .init(prayer: .fajr, adhan: local(day: 1, 4), iqama: local(day: 1, 4, 25)),
-            .init(prayer: .sunrise, adhan: local(day: 1, 5, 30), iqama: nil),
-            .init(prayer: .dhuhr, adhan: local(day: 1, 12), iqama: local(day: 1, 12, 20)),
-            .init(prayer: .asr, adhan: local(day: 1, 15, 30), iqama: local(day: 1, 15, 50)),
-            .init(prayer: .maghrib, adhan: local(day: 1, 18), iqama: local(day: 1, 18, 10)),
-            .init(prayer: .isha, adhan: local(day: 1, 19, 30), iqama: local(day: 1, 19, 50)),
+            .init(prayer: .fajr, adhan: local(day: 1, 4), iqama: local(day: 1, 4, 25), day: "1970-01-05"),
+            .init(prayer: .sunrise, adhan: local(day: 1, 5, 30), iqama: nil, day: "1970-01-05"),
+            .init(prayer: .dhuhr, adhan: local(day: 1, 12), iqama: local(day: 1, 12, 20), day: "1970-01-05"),
+            .init(prayer: .asr, adhan: local(day: 1, 15, 30), iqama: local(day: 1, 15, 50), day: "1970-01-05"),
+            .init(prayer: .maghrib, adhan: local(day: 1, 18), iqama: local(day: 1, 18, 10), day: "1970-01-05"),
+            .init(prayer: .isha, adhan: local(day: 1, 19, 30), iqama: local(day: 1, 19, 50), day: "1970-01-05"),
         ])
+        #expect(day.hijriOffset == nil)
+        #expect(day.adhkar == nil)
     }
 
     /// A clamped Asr and a time the schedule could not compute are left out, and a zero delay has no iqama.
@@ -161,5 +163,98 @@ struct PrayerWidgetTests {
     @Test func anEmptySnapshotHasOneEntryWithoutAState() {
         #expect(snapshot([]).timeline(from: local(day: 1, 12), limit: 10)
                 == [PrayerWidgetEntry(date: local(day: 1, 12), state: nil)])
+    }
+
+    // MARK: The home widgets and the adhkar ring
+
+    /// 1970-01-05's adhkar: the morning done, 10 of the 24 evening adhkar.
+    private let adhkar = PrayerWidgetAdhkar(date: "1970-01-05",
+                                            morning: .init(done: 26, total: 26, complete: true),
+                                            evening: .init(done: 10, total: 24, complete: false))
+
+    @Test func theSnapshotCarriesTheHijriOffsetAndTheAdhkar() throws {
+        let days = PrayerWidgetSnapshot(zone: zone, schedules: [schedule(day: 1)], delays: IqamaDelays(),
+                                        hijriOffset: -1, adhkar: adhkar)
+        #expect(days.hijriOffset == -1)
+        #expect(days.adhkar == adhkar)
+        #expect(PrayerWidgetSnapshot.decoded(from: try days.encoded()) == days)
+        let day = try #require(days.day(at: local(day: 1, 16)))
+        #expect(day.date == "1970-01-05")
+        #expect(day.prayers == days.prayers)
+        #expect(day.hijriOffset == -1)
+        #expect(day.adhkar == adhkar)
+        #expect(day.adhkar?[.evening] == adhkar.evening)
+    }
+
+    /// What an earlier version wrote has no day per time, no Hijri offset and no adhkar: it still reads, each time on
+    /// its adhan's day.
+    @Test func aSnapshotFromAnEarlierVersionStillReads() throws {
+        let earlier = #"{"format":1,"prayers":[{"adhan":\#(local(day: 1, 4).timeIntervalSince1970),"prayer":"fajr"}],"zone":"Asia/Riyadh"}"#
+        let days = try #require(PrayerWidgetSnapshot.decoded(from: Data(earlier.utf8)))
+        #expect(days.prayers == [.init(prayer: .fajr, adhan: local(day: 1, 4), iqama: nil)])
+        let day = try #require(days.day(at: local(day: 1, 3)))
+        #expect(day.date == "1970-01-05")
+        #expect(day.prayers.map(\.prayer) == [.fajr])
+        #expect(day.hijriOffset == nil)
+        #expect(day.adhkar == nil)
+        #expect(days.day(at: local(day: 2, 3)) == nil, "no time on the next day")
+    }
+
+    /// Morning until the Asr adhan, evening from it; a day with a clamped Asr turns at Maghrib.
+    @Test func theAdhkarPeriodTurnsAtAsr() {
+        let days = snapshot([schedule(day: 1), schedule(day: 2, asrClamped: true)])
+        #expect(days.day(at: local(day: 1, 0))?.period == .morning)
+        #expect(days.day(at: local(day: 1, 15, 29))?.period == .morning)
+        #expect(days.day(at: local(day: 1, 15, 30))?.period == .evening)
+        #expect(days.day(at: local(day: 1, 23, 59))?.period == .evening)
+        #expect(days.day(at: local(day: 2, 17, 59))?.period == .morning)
+        #expect(days.day(at: local(day: 2, 18))?.period == .evening)
+    }
+
+    /// The saved adhkar show on their own day; on any other, none is done yet.
+    @Test func anotherDaysAdhkarStartFromNothing() {
+        let days = PrayerWidgetSnapshot(zone: zone, schedules: [schedule(day: 1), schedule(day: 2)],
+                                        delays: IqamaDelays(), adhkar: adhkar)
+        #expect(days.day(at: local(day: 1, 12))?.adhkar == adhkar)
+        #expect(days.day(at: local(day: 2, 12))?.adhkar
+                == PrayerWidgetAdhkar(date: "1970-01-06", morning: .init(done: 0, total: 26, complete: false),
+                                      evening: .init(done: 0, total: 24, complete: false)))
+    }
+
+    /// An Isha after midnight stays with the day it belongs to; the new day lists its own six times.
+    @Test func anIshaAfterMidnightStaysOnItsDay() {
+        let days = snapshot([schedule(day: 1, isha: (24, 10)), schedule(day: 2)])
+        #expect(days.day(at: local(day: 1, 23))?.prayers.map(\.prayer)
+                == [.fajr, .sunrise, .dhuhr, .asr, .maghrib, .isha])
+        let next = days.day(at: local(day: 2, 0, 20))
+        #expect(next?.date == "1970-01-06")
+        #expect(next?.prayers.map(\.prayer) == [.fajr, .sunrise, .dhuhr, .asr, .maghrib, .isha])
+        #expect(next?.prayers.first?.adhan == local(day: 2, 4))
+    }
+
+    /// The day timeline adds each local midnight to the prayer timeline's changes.
+    @Test func theDayTimelineChangesAtMidnight() {
+        let entries = snapshot([schedule(day: 1), schedule(day: 2)]).dayTimeline(from: local(day: 1, 19), limit: 5)
+        #expect(entries.map(\.date) == [local(day: 1, 19), local(day: 1, 19, 30), local(day: 1, 19, 50),
+                                        local(day: 1, 20), local(day: 2, 0)])
+        #expect(entries.map { $0.day?.date } == ["1970-01-05", "1970-01-05", "1970-01-05", "1970-01-05",
+                                                  "1970-01-06"])
+        #expect(entries.map { $0.day?.period } == [.evening, .evening, .evening, .evening, .morning])
+        #expect(entries.last?.state?.prayer == .fajr, "the next Fajr shows across midnight")
+    }
+
+    /// Past the last time the day still shows until midnight, where the snapshot runs out.
+    @Test func theDayTimelineEndsAtTheMidnightAfterTheLastTime() {
+        let entries = snapshot([schedule(day: 1)]).dayTimeline(from: local(day: 1, 19), limit: 100)
+        #expect(entries.map(\.date) == [local(day: 1, 19), local(day: 1, 19, 30), local(day: 1, 19, 50),
+                                        local(day: 1, 20), local(day: 2, 0)])
+        #expect(entries[3].state == nil)
+        #expect(entries[3].day?.date == "1970-01-05")
+        #expect(entries.last?.day == nil)
+    }
+
+    @Test func theDayTimelineStopsAtItsLimit() {
+        let entries = snapshot([schedule(day: 1), schedule(day: 2)]).dayTimeline(from: local(day: 1, 11), limit: 3)
+        #expect(entries.map(\.date) == [local(day: 1, 11), local(day: 1, 12), local(day: 1, 12, 20)])
     }
 }

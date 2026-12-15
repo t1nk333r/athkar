@@ -278,6 +278,17 @@ final class AdhkarSessionModel {
 
     func isComplete(_ period: Period) -> Bool { state.isComplete(period, in: collections) }
 
+    /// The session's day for the widgets: each period's adhkar done out of its total, as ``summary(_:)`` counts them.
+    /// It changes only when an adhkar is completed or reset, not with every count.
+    var widgetProgress: PrayerWidgetAdhkar {
+        func progress(_ period: Period) -> PrayerWidgetAdhkar.Progress {
+            let counted = self.summary(period)
+            return PrayerWidgetAdhkar.Progress(done: counted.value, total: counted.total,
+                                               complete: counted.isComplete)
+        }
+        return PrayerWidgetAdhkar(date: state.date, morning: progress(.morning), evening: progress(.evening))
+    }
+
     /// The periods complete on `localDate`, a reminder pass's own date: none unless the session shows that date.
     /// While a new day cannot be loaded, the session still shows the day before, whose completion must not hold
     /// back the new day's reminders.
