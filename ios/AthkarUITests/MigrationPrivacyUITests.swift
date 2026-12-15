@@ -2,7 +2,7 @@ import XCTest
 
 /// Slice 7 in الإعدادات and from outside the app: «تصدير نسخة احتياطية» reaches the share sheet, «حذف كل البيانات» asks
 /// twice and leaves the day's adhkar empty, «الخصوصية» and «حول التطبيق» show their content, an `athkar://` URL opens its
-/// deck, and the first-launch import offer can be closed.
+/// deck, the first-launch import offer can be closed, and «ما الجديد» shows once after an update.
 final class MigrationPrivacyUITests: DeckTestCase {
     /// Scrolls the settings form until `element` can be tapped.
     private func scrolledTo(_ element: XCUIElement) -> XCUIElement {
@@ -110,5 +110,23 @@ final class MigrationPrivacyUITests: DeckTestCase {
         app.buttons["tab.other"].tap()
         XCTAssertTrue(app.buttons["other.ruqyah"].waitForExistence(timeout: 3))
         XCTAssertFalse(offer.waitForExistence(timeout: 2))
+    }
+
+    /// After an update «ما الجديد» shows the widgets over the app; the long-order question waits for it, and «تم»
+    /// closes it for good.
+    func testWhatsNewShowsTheWidgetsOnceAfterAnUpdate() {
+        launch(answer: nil, environment: ["ATHKAR_UITEST_WHATS_NEW": "1"])
+        let title = app.navigationBars["ما الجديد"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "«ما الجديد»")
+        XCTAssertTrue(element("whatsNew.intro").exists)
+        XCTAssertTrue(element("whatsNew.prayer").waitForExistence(timeout: 3))
+        app.buttons["whatsNew.done"].tap()
+        XCTAssertTrue(wait { !title.exists }, "closed")
+        let question = app.alerts["تأجيل الأذكار الطويلة؟"]
+        XCTAssertTrue(question.waitForExistence(timeout: 6), "the long-order question, after it")
+        question.buttons[Self.keepOrder].tap()
+
+        launch(reset: false, answer: nil)
+        XCTAssertFalse(app.navigationBars["ما الجديد"].waitForExistence(timeout: 2), "closed for good")
     }
 }
