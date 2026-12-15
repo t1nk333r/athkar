@@ -76,6 +76,12 @@ section.group > p { margin: -6px 0 0; color: var(--muted); max-width: 70ch; }
 .info .desc { margin: 0; font-size: 14px; color: var(--fg); opacity: .88; }
 .votes { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
 .vote { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); background: transparent; border-radius: 12px; padding: 8px 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.vote .c { font-variant-numeric: tabular-nums; opacity: .85; font-weight: 700; }
+.vote .c:empty { display: none; }
+.notice { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; }
+.notice.warn { border-color: var(--gold); background: var(--gold-soft); color: var(--fg); }
+.notice[hidden] { display: none; }
+.chip.sort { margin-inline-start: auto; }
 .vote svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .vote.up[aria-pressed="true"] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
 .vote.down[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
@@ -190,7 +196,7 @@ footer.note { color: var(--muted); font-size: 13px; padding-block: 4px 12px; }
   <header class="top">
     <div class="kicker">تطبيق «أذكار» لآيفون · ١٥ ديسمبر ٢٠٢٦</div>
     <h1>أدوات <span>بكرة وأصيلا</span></h1>
-    <p>ثلاثون تصميمًا لأدوات الشاشة الرئيسية وشاشة القفل. صوّت على كل تصميم بـ«أعجبني» أو «لا يعجبني»، ثم انسخ اختياراتك من أسفل الصفحة وأرسلها لنا. الأوقات والأرقام أمثلة من الرياض.</p>
+    <p>ثلاثون تصميمًا لأدوات الشاشة الرئيسية وشاشة القفل. صوّت على كل تصميم بـ«أعجبني» أو «لا يعجبني»، ويُحسب صوتك مع أصوات الجميع فورًا. التصويت متاح من دول الخليج. الأوقات والأرقام أمثلة من الرياض.</p>
     <div class="legend" aria-label="حالة التصاميم">
       <span class="pill st-shipped">متوفرة الآن</span>
       <span class="pill st-next">في التحديث القادم</span>
@@ -199,12 +205,13 @@ footer.note { color: var(--muted); font-size: 13px; padding-block: 4px 12px; }
     </div>
   </header>
 
+  <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
   <nav class="filters" id="filters" aria-label="الأقسام"></nav>
   <div id="groups" class="groups"></div>
 
   <section class="send" id="send" aria-labelledby="send-title">
-    <h2 id="send-title">أرسل اختياراتك</h2>
-    <p>تُحفظ أصواتك في متصفحك على هذا الجهاز فقط، فلا يراها أحد غيرك. انسخ النص التالي وأرسله لصاحب التطبيق في المحادثة التي وصلك منها الرابط.</p>
+    <h2 id="send-title">اختياراتك</h2>
+    <p>تصل أصواتك إلى عدّاد التصويت مع رقم عشوائي لهذا المتصفح، دون اسمك أو أي بيانات عنك، وتبقى نسخة منها في متصفحك. إن أردت أن تضيف رأيًا أو اسمك، انسخ النص التالي وأرسله لصاحب التطبيق.</p>
     <label for="voter">اسمك (اختياري)</label>
     <input id="voter" type="text" autocomplete="name" placeholder="مثلًا: أبو عبدالله">
     <label for="summary">النص الذي يُنسخ</label>
@@ -220,7 +227,7 @@ footer.note { color: var(--muted); font-size: 13px; padding-block: 4px 12px; }
 
 <div class="tally" dir="rtl" lang="ar"><div class="in">
   <div class="n" id="tally">لم تصوّت بعد</div>
-  <a class="primary" href="#send" style="text-decoration:none">أرسل اختياراتك</a>
+  <a class="primary" href="#send" style="text-decoration:none">اختياراتك</a>
 </div></div>
 
 <script>
@@ -378,9 +385,97 @@ const statusClass = { shipped: "st-shipped", next: "st-next", ramadan: "st-ramad
 designs.forEach((d, i) => { d.id = i + 1; });
 
 const KEY = "athkar-widget-votes-v1";
-let votes = {};
-try { votes = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { votes = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(votes)); } catch (e) { /* this browser keeps nothing */ } };
+const SENT_KEY = "athkar-widget-votes-sent-v1";
+const VOTER_KEY = "athkar-widget-voter-v1";
+const API = "https://votes.edge.aloqaili.xyz/api";
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch (e) { return fallback; } };
+const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* this browser keeps nothing */ } };
+let votes = read(KEY, {});
+// What the counter has accepted from this browser, so a vote that failed is sent again later.
+let sent = read(SENT_KEY, {});
+const save = () => write(KEY, votes);
+let voter = read(VOTER_KEY, null);
+if (!/^[0-9a-f]{32}$/.test(voter || "")) {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  voter = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  write(VOTER_KEY, voter);
+}
+let tallies = {};
+let voters = 0;
+let byVotes = false;
+const counts = (id) => tallies[id] || [0, 0];
+function notice(text, warn) {
+  const el = document.getElementById("notice");
+  el.textContent = text || "";
+  el.hidden = !text;
+  el.classList.toggle("warn", !!warn);
+}
+function showCounts(id) {
+  const [up, down] = counts(id);
+  document.querySelectorAll(`.vote[data-id="${id}"] .c`).forEach((el) => {
+    const n = el.closest(".vote").dataset.v === "1" ? up : down;
+    el.textContent = n ? ar(n) : "";
+  });
+}
+async function send(id, value) {
+  const response = await fetch(`${API}/vote`, {
+    method: "POST", headers: { "Content-Type": "text/plain" },
+    body: JSON.stringify({ voter, design: id, value }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.ok) {
+    tallies[id] = [data.up, data.down];
+    voters = data.voters;
+    if (value) sent[id] = value; else delete sent[id];
+    write(SENT_KEY, sent);
+    showCounts(id);
+    summary();
+    return "ok";
+  }
+  return data.error || "error";
+}
+const problems = {
+  region: "التصويت متاح من دول الخليج فقط. صوتك محفوظ في متصفحك، ويمكنك نسخ اختياراتك من أسفل الصفحة وإرسالها.",
+  rate: "أُرسلت أصوات كثيرة في وقت قصير. انتظر دقائق ثم صوّت مرة أخرى.",
+  offline: "تعذّر الوصول إلى عدّاد التصويت. صوتك محفوظ في متصفحك، ويُرسل حين يعود الاتصال.",
+};
+// Sends what the counter doesn't have yet: votes made before it existed, or while it was unreachable.
+async function catchUp() {
+  for (const d of designs) {
+    const mine = votes[d.id] || 0, theirs = sent[d.id] || 0;
+    if (mine === theirs) continue;
+    try {
+      const result = await send(d.id, mine);
+      if (result === "region" || result === "rate") { notice(problems[result], true); return; }
+    } catch (e) { notice(problems.offline, true); return; }
+  }
+}
+async function load() {
+  try {
+    const response = await fetch(`${API}/tally`, { cache: "no-store" });
+    const data = await response.json();
+    tallies = data.designs || {};
+    voters = data.voters || 0;
+    designs.forEach((d) => showCounts(d.id));
+    summary();
+    if (!data.allowed) { notice(problems.region, true); return; }
+    await catchUp();
+    if (byVotes) arrange();
+  } catch (e) {
+    notice(problems.offline, true);
+  }
+}
+// Within each group: by the order the designs were made, or by likes minus dislikes.
+function arrange() {
+  document.querySelectorAll("section.group .grid").forEach((grid) => {
+    const cards = Array.from(grid.children);
+    const id = (el) => +el.id.slice(1);
+    const score = (el) => { const [up, down] = counts(id(el)); return up - down; };
+    cards.sort((a, b) => (byVotes ? score(b) - score(a) || counts(id(b))[0] - counts(id(a))[0] : 0) || id(a) - id(b));
+    cards.forEach((c) => grid.appendChild(c));
+  });
+}
 
 function render() {
   const groupsEl = document.getElementById("groups");
@@ -392,7 +487,8 @@ function render() {
   }).join("");
   const filters = document.getElementById("filters");
   filters.innerHTML = [`<button class="chip" type="button" data-filter="all" aria-pressed="true">الكل<small>${ar(designs.length)}</small></button>`]
-    .concat(groups.map((g) => `<button class="chip" type="button" data-filter="${g.id}" aria-pressed="false">${g.name}<small>${ar(designs.filter((d) => d.g === g.id).length)}</small></button>`)).join("");
+    .concat(groups.map((g) => `<button class="chip" type="button" data-filter="${g.id}" aria-pressed="false">${g.name}<small>${ar(designs.filter((d) => d.g === g.id).length)}</small></button>`))
+    .concat([`<button class="chip sort" type="button" id="sort" aria-pressed="false">الأكثر إعجابًا أولًا</button>`]).join("");
 }
 function card(d) {
   const v = votes[d.id] || 0;
@@ -402,8 +498,8 @@ function card(d) {
       <div class="row1"><span class="num">رقم ${ar(d.id)}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill ${statusClass[d.st]}">${statusText[d.st]}</span>${d.pending ? `<span class="pill st-idea">${d.pending}</span>` : ""}</span></div>
       <h3>${d.name}</h3><div class="where">${d.where}</div><p class="desc">${d.desc}</p>
       <div class="votes" role="group" aria-label="صوتك على ${d.name}">
-        <button type="button" class="vote up" data-id="${d.id}" data-v="1" aria-pressed="${v === 1}">${icon.up}أعجبني</button>
-        <button type="button" class="vote down" data-id="${d.id}" data-v="-1" aria-pressed="${v === -1}">${icon.down}لا يعجبني</button>
+        <button type="button" class="vote up" data-id="${d.id}" data-v="1" aria-pressed="${v === 1}">${icon.up}أعجبني <span class="c"></span></button>
+        <button type="button" class="vote down" data-id="${d.id}" data-v="-1" aria-pressed="${v === -1}">${icon.down}لا يعجبني <span class="c"></span></button>
       </div></div></article>`;
 }
 function summary() {
@@ -414,19 +510,35 @@ function summary() {
   lines.push(`أعجبني (${ar(up.length)}): ${up.length ? up.join("، ") : "لا شيء"}`);
   lines.push(`لا يعجبني (${ar(down.length)}): ${down.length ? down.join("، ") : "لا شيء"}`);
   document.getElementById("summary").value = lines.join("\n");
-  document.getElementById("tally").innerHTML = up.length || down.length
-    ? `أعجبك <b class="u">${ar(up.length)}</b> · لم يعجبك <b class="d">${ar(down.length)}</b> · من ${ar(designs.length)}`
-    : "لم تصوّت بعد";
+  const everyone = voters ? ` · صوّت ${ar(voters)} ${voters === 1 ? "شخص" : voters === 2 ? "شخصان" : voters <= 10 ? "أشخاص" : "شخصًا"}` : "";
+  document.getElementById("tally").innerHTML = (up.length || down.length
+    ? `أعجبك <b class="u">${ar(up.length)}</b> · لم يعجبك <b class="d">${ar(down.length)}</b>`
+    : "لم تصوّت بعد") + everyone;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".vote");
   if (b) {
     const id = +b.dataset.id, val = +b.dataset.v;
-    votes[id] = votes[id] === val ? 0 : val;
-    if (!votes[id]) delete votes[id];
+    const before = votes[id] || 0;
+    const after = before === val ? 0 : val;
+    if (after) votes[id] = after; else delete votes[id];
     save();
-    document.querySelectorAll(`.vote[data-id="${id}"]`).forEach((x) => x.setAttribute("aria-pressed", String(votes[id] === +x.dataset.v)));
+    document.querySelectorAll(`.vote[data-id="${id}"]`).forEach((x) => x.setAttribute("aria-pressed", String(after === +x.dataset.v)));
+    const [up, down] = counts(id);
+    tallies[id] = [up + (after === 1) - (before === 1), down + (after === -1) - (before === -1)];
+    showCounts(id);
     summary();
+    send(id, after).then((result) => {
+      if (result === "ok") { if (!document.getElementById("notice").classList.contains("warn")) notice(""); return; }
+      notice(problems[result] || problems.offline, true);
+      load();
+    }).catch(() => notice(problems.offline, true));
+    return;
+  }
+  if (e.target.closest("#sort")) {
+    byVotes = !byVotes;
+    document.getElementById("sort").setAttribute("aria-pressed", String(byVotes));
+    arrange();
     return;
   }
   const f = e.target.closest("[data-filter]");
@@ -452,9 +564,10 @@ document.getElementById("clear").addEventListener("click", () => {
   votes = {}; save();
   document.querySelectorAll(".vote").forEach((x) => x.setAttribute("aria-pressed", "false"));
   summary(); document.getElementById("copied").textContent = "مُسحت أصواتك.";
+  catchUp().then(load);
 });
 
-render(); summary();
+render(); summary(); load();
 
 // Live countdowns, from the sample moment (3:40 PM; a Ramadan afternoon for the Ramadan designs).
 const clocks = { m: 5294, "m-s": 5294, "la-m": 1694, if: 8700, "if-s": 8700, su: 10140, la: 2700, third: 34140 };
