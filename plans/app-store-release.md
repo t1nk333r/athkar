@@ -16,8 +16,9 @@ The owner asked to launch on the App Store and answered:
   EU trader-status answer is still the owner's to give in App Store Connect.
 - **D2:** the store name is «بكرة وأصيلا - أذكار ومواقيت», with the Arabic subtitle and Arabic-only metadata in
   `store/ar/`. The owner first chose «بكرة وأصيلا» alone, then heard that the public would not understand it, so
-  the store name now says what the app is. The home-screen name (`CFBundleDisplayName`, app and widget) is «أذكار».
-  The app's own title and the privacy and support pages keep «بكرة وأصيلا».
+  the store name now says what the app is. The home-screen name (`CFBundleDisplayName`, app and widget) was «أذكار»
+  from 1.18. On 2026-12-15 the owner brought «بكرة وأصيلا» back under the icon from the next release (1.21); the
+  store name stays as it is. The app's own title and the privacy and support pages keep «بكرة وأصيلا».
 - **D3:** iPhone only. `TARGETED_DEVICE_FAMILY` is `1`.
 - **D4:** submit `main` as it is at release time. Nothing in the app is marked «قريبًا» any more, and the restyle (B) and
   the tab bar (C) have merged.

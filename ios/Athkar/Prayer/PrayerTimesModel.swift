@@ -29,15 +29,20 @@ final class PrayerTimesModel {
     private let settingsRepository: SettingsRepository
     private let port: any PrayerTimesPort
     private let widget: any PrayerWidgetPublisher
+    /// Today's adhkar for the widgets, which the adhkar session supplies (``AdhkarSessionModel/widgetProgress``).
+    private let widgetAdhkar: @MainActor () -> PrayerWidgetAdhkar?
     private let report: (any Error) -> Void
     private let deviceLocation = DeviceLocation()
 
     init(database: AppDatabase, port: any PrayerTimesPort = AdhanPrayerTimes(),
-         widget: any PrayerWidgetPublisher = KeychainPrayerWidget(), report: @escaping (any Error) -> Void) throws {
+         widget: any PrayerWidgetPublisher = KeychainPrayerWidget(),
+         widgetAdhkar: @escaping @MainActor () -> PrayerWidgetAdhkar? = { nil },
+         report: @escaping (any Error) -> Void) throws {
         locations = database.location
         settingsRepository = database.settings
         self.port = port
         self.widget = widget
+        self.widgetAdhkar = widgetAdhkar
         self.report = report
         let location = try locations.profile()
         self.location = location
@@ -97,16 +102,18 @@ final class PrayerTimesModel {
         dayOffset = max(-30, min(30, offset))
     }
 
-    /// The lock-screen widget's times (``PrayerWidgetSnapshot``): yesterday's and those of the next
-    /// ``PrayerWidgetSnapshot/days`` days, or none without a location. After every change to the location, the
-    /// calculation or the iqama, and when the day changes, so the days ahead stay filled.
+    /// What the widgets show (``PrayerWidgetSnapshot``): yesterday's times and those of the next
+    /// ``PrayerWidgetSnapshot/days`` days, the Hijri offset and today's adhkar, or nothing without a location. After
+    /// every change to the location, the calculation or the iqama, when the day changes, so the days ahead stay
+    /// filled, and when an adhkar period's progress changes (`AthkarApp`).
     func publishWidget(now: Date = Date()) {
         guard location != nil else {
             widget.publish(nil)
             return
         }
         let schedules = (-1..<PrayerWidgetSnapshot.days).compactMap { schedule(dayOffset: $0, now: now) }
-        widget.publish(PrayerWidgetSnapshot(zone: zone, schedules: schedules, delays: iqama))
+        widget.publish(PrayerWidgetSnapshot(zone: zone, schedules: schedules, delays: iqama,
+                                            hijriOffset: settings.hijriOffset, adhkar: widgetAdhkar()))
     }
 
     static func localDate(daysFromToday offset: Int, now: Date, in zone: TimeZone) -> String {

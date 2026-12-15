@@ -55,6 +55,16 @@ enum TestHooks {
         #endif
     }
 
+    /// A UI test sees «ما الجديد» with `ATHKAR_UITEST_WHATS_NEW=1`, as after an update; otherwise a test starting from
+    /// an empty database is a fresh install, which never shows it.
+    static var showsWhatsNew: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["ATHKAR_UITEST_WHATS_NEW"] == "1"
+        #else
+        false
+        #endif
+    }
+
     /// A UI test that starts from an empty database (`--reset-data`) is offered the first-launch import only with
     /// `ATHKAR_UITEST_IMPORT_OFFER=1`; otherwise the offer is closed for good, so the أخرى list keeps its layout in
     /// every other test and its relaunches.

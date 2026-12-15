@@ -82,7 +82,7 @@ targets:
       path: Athkar/Info.plist
       properties:
         CFBundleDevelopmentRegion: ar
-        CFBundleDisplayName: أذكار
+        CFBundleDisplayName: بكرة وأصيلا
         CFBundleShortVersionString: "1.20"
         CFBundleVersion: "21"
         # Exempt: the only cryptography is SHA-256 integrity hashing of the bundled content.
@@ -151,7 +151,7 @@ targets:
       path: AthkarWidget/Info.plist
       properties:
         CFBundleDevelopmentRegion: ar
-        CFBundleDisplayName: أذكار
+        CFBundleDisplayName: بكرة وأصيلا
         CFBundleShortVersionString: "1.20"
         CFBundleVersion: "21"
         AthkarKeychainGroup: $(ATHKAR_KEYCHAIN_GROUP)

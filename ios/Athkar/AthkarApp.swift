@@ -90,6 +90,8 @@ private struct RootView: View {
             .onChange(of: app.prayer.settings) { app.reminders.replan() }
             .onChange(of: app.adhkar.isComplete(.morning)) { app.reminders.replan() }
             .onChange(of: app.adhkar.isComplete(.evening)) { app.reminders.replan() }
+            // The widgets' adhkar follow each adhkar completed or reset.
+            .onChange(of: app.adhkar.widgetProgress) { app.prayer.publishWidget() }
     }
 
     private func refresh() {

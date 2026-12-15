@@ -66,5 +66,43 @@ final class SavedCitiesWiringTests: XCTestCase {
     }
 }
 
+/// What the actual `AppModel` publishes for the widgets besides the times: the Hijri offset and today's adhkar, each
+/// period's done out of its total (MOBILE_APP_PLAN.md §14).
+final class WidgetSnapshotWiringTests: XCTestCase {
+    @MainActor
+    func testTheWidgetsGetTheHijriOffsetAndTodaysAdhkar() throws {
+        let support = try NativeTestSupport()
+        try support.database.location.save(LocationProfile(latitude: 24.71, longitude: 46.68, zoneId: "Asia/Riyadh",
+                                                           source: .manual, updatedAt: nil))
+        let widget = RecordingPrayerWidget()
+        let app = try support.makeAppModel(widget: widget)
+        let morning = app.adhkar.summary(.morning).total
+        let evening = app.adhkar.summary(.evening).total
+        XCTAssertGreaterThan(morning, 0)
+        XCTAssertGreaterThan(evening, 0)
+        let first = try XCTUnwrap(widget.published.last ?? nil, "the first snapshot is published at launch")
+        XCTAssertEqual(first.hijriOffset, 0)
+        XCTAssertEqual(first.adhkar, PrayerWidgetAdhkar(
+            date: support.today, morning: .init(done: 0, total: morning, complete: false),
+            evening: .init(done: 0, total: evening, complete: false)))
+
+        app.prayer.setHijriOffset(1)
+        XCTAssertEqual((widget.published.last ?? nil)?.hijriOffset, 1)
+
+        // One evening adhkar counted to its target, and the morning completed by hand, which counts all of it.
+        let target = try XCTUnwrap(app.adhkar.cards.evening.first?.target)
+        for _ in 0..<target { _ = app.adhkar.tap(.evening, at: 0) }
+        XCTAssertTrue(app.adhkar.setManualCompletion(.morning, completed: true))
+        let progress = PrayerWidgetAdhkar(
+            date: support.today, morning: .init(done: morning, total: morning, complete: true),
+            evening: .init(done: 1, total: evening, complete: false))
+        XCTAssertEqual(app.adhkar.widgetProgress, progress)
+        app.prayer.publishWidget()
+        XCTAssertEqual((widget.published.last ?? nil)?.adhkar, progress)
+        XCTAssertEqual((widget.published.last ?? nil)?.hijriOffset, 1)
+        XCTAssertNil(app.failure)
+    }
+}
+
 /// 2026-10-14 at 12:00 UTC.
 private let noon = Date(timeIntervalSince1970: 1_791_979_200)

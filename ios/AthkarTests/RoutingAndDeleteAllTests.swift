@@ -35,6 +35,39 @@ final class RoutingAndDeleteAllTests: XCTestCase {
                      adhanAudio: adhan, flags: flags ?? self.flags())
     }
 
+    // MARK: «ما الجديد»
+
+    /// A fresh install starts with «ما الجديد» seen. An update (an earlier version closed the import offer) shows it
+    /// at every launch until it is closed, then never again.
+    @MainActor
+    func testWhatsNewShowsOnceAfterAnUpdateAndNeverOnAFreshInstall() throws {
+        let fresh = flags()
+        XCTAssertFalse(try makeApp(try NativeTestSupport(), flags: fresh).showsWhatsNew, "a fresh install")
+        XCTAssertEqual(fresh.string(forKey: AppModel.whatsNewSeenKey), AppModel.whatsNewRelease)
+
+        let updated = flags()
+        updated.set(true, forKey: AppModel.importOfferClosedKey)
+        let support = try NativeTestSupport()
+        let app = try makeApp(support, flags: updated)
+        XCTAssertTrue(app.showsWhatsNew)
+        XCTAssertTrue(try makeApp(support, flags: updated).showsWhatsNew, "until it is closed")
+        app.closeWhatsNew()
+        XCTAssertFalse(app.showsWhatsNew)
+        XCTAssertEqual(updated.string(forKey: AppModel.whatsNewSeenKey), AppModel.whatsNewRelease)
+        XCTAssertFalse(try makeApp(support, flags: updated).showsWhatsNew, "closed for good")
+    }
+
+    /// An update from a version that never closed the import offer is told apart by the data the database holds.
+    @MainActor
+    func testWhatsNewShowsWhenTheDatabaseHoldsData() throws {
+        let support = try NativeTestSupport()
+        try support.database.location.save(LocationProfile(latitude: 24.71, longitude: 46.68, zoneId: "Asia/Riyadh",
+                                                           source: .manual, updatedAt: nil))
+        let app = try makeApp(support, flags: flags())
+        XCTAssertTrue(app.showsWhatsNew)
+        XCTAssertFalse(app.offersWebImport)
+    }
+
     // MARK: The أخرى layout
 
     /// The أخرى layout starts as the list and is kept for the next launch; a value the app does not know reads as

@@ -98,6 +98,9 @@ final class AppModel {
     /// «استيراد من تطبيق الويب» offered on the أخرى list: on a fresh install with no user data, until it is used or
     /// closed (spec/routes.md "First launch").
     private(set) var offersWebImport: Bool
+    /// «ما الجديد» (``WhatsNewView``) shows over the app: once, after the update that brought the widgets, until it
+    /// is closed. A fresh install never shows it.
+    private(set) var showsWhatsNew: Bool
 
     @ObservationIgnored private let database: AppDatabase
     @ObservationIgnored private let transferImporter: TransferImporter
@@ -124,8 +127,9 @@ final class AppModel {
         var reportFailure: (any Error) -> Void = { _ in }
         let report: (any Error) -> Void = { reportFailure($0) }
         settings = try SettingsModel(repository: database.settings, report: report)
-        adhkar = try AdhkarSessionModel(database: database, content: content,
-                                        longAdhkarLast: settings.longOrder == .last, today: today, report: report)
+        let adhkar = try AdhkarSessionModel(database: database, content: content,
+                                            longAdhkarLast: settings.longOrder == .last, today: today, report: report)
+        self.adhkar = adhkar
         morning = AdhkarDeckModel(period: .morning, session: adhkar)
         evening = AdhkarDeckModel(period: .evening, session: adhkar)
         ruqyah = try RuqyahDeckModel(database: database, content: content, today: today, report: report)
@@ -133,7 +137,8 @@ final class AppModel {
         sleep = try ReadingDeckModel(.sleep, database: database, content: content, today: today, report: report)
         salawat = try ReadingDeckModel(.salawat, database: database, content: content, today: today, report: report)
         tasbih = try TasbihModel(database: database, today: today, report: report)
-        let prayer = try PrayerTimesModel(database: database, widget: widget ?? KeychainPrayerWidget(), report: report)
+        let prayer = try PrayerTimesModel(database: database, widget: widget ?? KeychainPrayerWidget(),
+                                          widgetAdhkar: { adhkar.widgetProgress }, report: report)
         self.prayer = prayer
         // The calendar's dates are the prayer times' dates.
         calendar = CalendarModel(repository: database.prayerRecords, report: report,
@@ -149,11 +154,22 @@ final class AppModel {
             database: database, collections: content.packs.adhkar,
             suwar: content.suwar.suwar.map { SuwarOutline(id: $0.id, name: $0.surah, pageIDs: $0.pages.map(\.id)) })
         backupImporter = BackupImporter(database: database, content: content.packs)
+        // An earlier launch closed the import offer, or this one finds data: the app was used before this update.
+        let usedBefore = try flags.bool(forKey: Self.importOfferClosedKey) || database.hasUserData()
         // Offered once: a launch that finds user data closes the offer for good.
-        if !flags.bool(forKey: Self.importOfferClosedKey), try database.hasUserData() {
+        if usedBefore {
             flags.set(true, forKey: Self.importOfferClosedKey)
         }
         offersWebImport = !flags.bool(forKey: Self.importOfferClosedKey)
+        // «ما الجديد» once to someone updating; a fresh install starts with it seen.
+        if flags.string(forKey: Self.whatsNewSeenKey) == Self.whatsNewRelease {
+            showsWhatsNew = false
+        } else if usedBefore {
+            showsWhatsNew = true
+        } else {
+            flags.set(Self.whatsNewRelease, forKey: Self.whatsNewSeenKey)
+            showsWhatsNew = false
+        }
         otherLayout = flags.string(forKey: Self.otherLayoutKey).flatMap(OtherLayout.init(rawValue:)) ?? .list
         rootTab = flags.string(forKey: Self.rootTabKey).flatMap(RootTab.init(rawValue:)) ?? .adhkar
         applyAdvanceUnfinished()
@@ -252,6 +268,7 @@ final class AppModel {
             UserDefaults.standard.removeObject(forKey: importOfferClosedKey)
             UserDefaults.standard.removeObject(forKey: otherLayoutKey)
             UserDefaults.standard.removeObject(forKey: rootTabKey)
+            UserDefaults.standard.removeObject(forKey: whatsNewSeenKey)
         }
         #endif
         let database = try AppDatabase.onDisk(at: url)
@@ -259,6 +276,7 @@ final class AppModel {
         try BundledContent.recordInstalls(manifest: content.manifest, in: database)
         let app = try AppModel(database: database, content: content, today: Self.today())
         if TestHooks.hidesImportOffer(arguments: arguments) { app.closeImportOffer() }
+        if TestHooks.showsWhatsNew { app.showWhatsNew() }
         return app
     }
 
@@ -405,9 +423,24 @@ final class AppModel {
         offersWebImport = false
     }
 
+    /// Closes «ما الجديد» for good, by «تم», a swipe or a route opened over it.
+    func closeWhatsNew() {
+        flags.set(Self.whatsNewRelease, forKey: Self.whatsNewSeenKey)
+        showsWhatsNew = false
+    }
+
+    /// Shows «ما الجديد» again, as after an update (UI tests).
+    func showWhatsNew() {
+        showsWhatsNew = true
+    }
+
     static let importOfferClosedKey = "onboarding.webImportOfferClosed"
     static let otherLayoutKey = "display.otherLayout"
     static let rootTabKey = "display.rootTab"
+    /// The «ما الجديد» last closed, by ``whatsNewRelease``.
+    static let whatsNewSeenKey = "onboarding.whatsNewSeen"
+    /// What «ما الجديد» shows: the widgets. A later changelog takes a new name, so it shows once more.
+    static let whatsNewRelease = "widgets"
 
     /// Reads back everything from the tables, after an import or «حذف كل البيانات»: settings (the long-adhkar order
     /// included), the sessions of the day on screen, the calendar, the location and prayer calculation, and the
