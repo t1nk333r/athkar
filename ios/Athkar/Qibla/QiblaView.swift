@@ -15,6 +15,7 @@ struct QiblaView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var heading = DeviceHeading()
     @State private var alignmentHaptic = AlignmentHaptic()
+    @State private var schedule = CompassSchedule()
 
     var body: some View {
         ScrollView {
@@ -31,12 +32,29 @@ struct QiblaView: View {
             .padding(.top, 8)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .onAppear { heading.start() }
+        .onAppear {
+            run(schedule.appInBackground(scenePhase == .background))
+            run(schedule.tabShown(true))
+        }
         .task { await CityDirectory.shared.load() }
-        .onDisappear { heading.stop() }
-        // A heading from before the app left the foreground is stale: start again on return.
+        .onDisappear { run(schedule.tabShown(false)) }
+        // A heading from before the app left the foreground is stale: start again on return, but only on this tab
+        // (CompassSchedule).
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { heading.stop() } else if phase == .active { heading.start() }
+            if phase == .background {
+                run(schedule.appInBackground(true))
+            } else if phase == .active {
+                run(schedule.appInBackground(false))
+            }
+        }
+    }
+
+    /// Starts or stops the compass as ``CompassSchedule`` says.
+    private func run(_ start: Bool?) {
+        switch start {
+        case true?: heading.start()
+        case false?: heading.stop()
+        case nil: break
         }
     }
 
