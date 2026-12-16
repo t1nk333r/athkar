@@ -4,10 +4,12 @@ import SwiftUI
 /// The المواقيت tab: the day in large Naskh with the Moon's phase, the prayer counted to with its time left (the next
 /// adhan or, after an adhan, its iqama) in a ring that fills as it nears, when the Asr or Isha under way leaves its
 /// time, the day's six times with their symbols, the iqamas, the start of «الإشراق», midnight and the night's last
-/// third; the location that produced them, and the calculation settings (NATIVE_APP_PLAN.md §7.3).
+/// third; the location that produced them, and the calculation settings (NATIVE_APP_PLAN.md §7.3). A tap on a time
+/// still to come shows the time left to it, in the row or in a bubble over it (``TimeLeftStyle``), for a few seconds.
 struct PrayerTimesView: View {
     let model: PrayerTimesModel
     let reminders: ReminderModel
+    var timeLeftStyle: TimeLeftStyle = .inline
 
     @Environment(\.palette) private var palette
     @Environment(AdhanPlayer.self) private var adhan: AdhanPlayer?
@@ -15,6 +17,8 @@ struct PrayerTimesView: View {
     @State private var showsReminders = false
     private let cities = CityDirectory.shared
     @State private var showsManualLocation = false
+    /// The time left shown on a tapped row, until it times out, the row is tapped again or another row is tapped.
+    @State private var timeLeft: TimeLeftTap?
 
     var body: some View {
         ScrollView {
@@ -39,8 +43,17 @@ struct PrayerTimesView: View {
                 links
             }
             .padding(.top, 8)
+            // A little space between the last card and the tab bar.
+            .padding(.bottom, 5)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .task(id: timeLeft?.token) {
+            guard let shown = timeLeft else { return }
+            try? await Task.sleep(for: .seconds(timeLeftStyle == .inline ? 4 : 3))
+            guard !Task.isCancelled, timeLeft?.token == shown.token else { return }
+            withAnimation(.easeOut(duration: 0.2)) { timeLeft = nil }
+        }
+        .onChange(of: model.dayOffset) { timeLeft = nil }
         .task { await cities.load() }
         .sheet(isPresented: $showsReminders) {
             PrayerRemindersView(reminders: reminders, prayer: model)
@@ -310,7 +323,9 @@ struct PrayerTimesView: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(value(time, in: schedule))
                             .font(.title3.weight(isNext ? .bold : .semibold).monospacedDigit())
-                        if let schedule, let detail = detail(time, in: schedule) {
+                        if let left = inlineTimeLeft("prayer.time.\(time.rawValue)") {
+                            left
+                        } else if let schedule, let detail = detail(time, in: schedule) {
                             Text(detail)
                                 .font(.caption.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(isNext ? palette.accentStrong : palette.textSecondary)
@@ -324,6 +339,7 @@ struct PrayerTimesView: View {
                 .frame(minHeight: 60)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("prayer.time.\(time.rawValue)")
+                .timeLeftTap(timeLeftRow("prayer.time.\(time.rawValue)", at: instant(time, in: schedule), now: now))
             }
             Rule()
             midnight(now: now)
@@ -351,7 +367,7 @@ struct PrayerTimesView: View {
             ? Midnight.tonight(at: now, in: model.zone) { model.nightTimes(on: $0) }
             : model.shownSchedule.flatMap { Midnight.night(after: $0.localDate) { model.nightTimes(on: $0) } }
         return nightRow("منتصف الليل", symbol: PrayerSymbol.midnight, at: midnight?.at, isNow: false,
-                        id: "prayer.time.midnight")
+                        id: "prayer.time.midnight", now: now)
     }
 
     /// «الثلث الأخير» of the night after the shown day's Maghrib; today, of the night under way until Fajr, marked
@@ -361,11 +377,12 @@ struct PrayerTimesView: View {
             ? LastThird.tonight(at: now, in: model.zone) { model.nightTimes(on: $0) }
             : model.shownSchedule.flatMap { LastThird.night(after: $0.localDate) { model.nightTimes(on: $0) } }
         return nightRow("الثلث الأخير", symbol: PrayerSymbol.lastThird, at: third?.start,
-                        isNow: third?.contains(now) == true, id: "prayer.time.lastThird")
+                        isNow: third?.contains(now) == true, id: "prayer.time.lastThird", now: now)
     }
 
     /// A time of the night under the six: quieter than they are, unless it is under way («الآن»).
-    private func nightRow(_ title: String, symbol: String, at instant: Date?, isNow: Bool, id: String) -> some View {
+    private func nightRow(_ title: String, symbol: String, at instant: Date?, isNow: Bool, id: String,
+                          now: Date) -> some View {
         HStack(spacing: 12) {
             Text(title)
                 .font(.title3.weight(isNow ? .bold : .semibold))
@@ -377,6 +394,8 @@ struct PrayerTimesView: View {
                 if isNow {
                     Text("الآن")
                         .font(.caption.weight(.semibold))
+                } else if let left = inlineTimeLeft(id) {
+                    left
                 }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -387,6 +406,7 @@ struct PrayerTimesView: View {
         .frame(minHeight: 60)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(id)
+        .timeLeftTap(timeLeftRow(id, at: instant, now: now))
     }
 
     /// The five times behind the home row's «وقت نهي» notice (``ProhibitedTime``), as Ibn Baz's fatwa lists
@@ -408,6 +428,43 @@ struct PrayerTimesView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
             .accessibilityIdentifier("prayer.prohibited")
+    }
+
+    /// The instant a row of the six stands for, or nil when it has none (an Asr the calculation could not place).
+    private func instant(_ time: PrayerTime, in schedule: PrayerSchedule?) -> Date? {
+        guard let schedule, !(time == .asr && schedule.asrClamped) else { return nil }
+        return schedule[time]
+    }
+
+    // MARK: Time left
+
+    /// The time left on the row `id` when it shows in the row: under the time, in the accent, in place of its line.
+    private func inlineTimeLeft(_ id: String) -> Text? {
+        guard timeLeftStyle == .inline, let timeLeft, timeLeft.id == id else { return nil }
+        return Text(timeLeft.text)
+            .font(.caption.weight(.bold).monospacedDigit())
+            .foregroundStyle(palette.accentStrong)
+    }
+
+    /// What the row `id` needs to show its time left: what it shows now, how, and its tap.
+    private func timeLeftRow(_ id: String, at instant: Date?, now: Date) -> TimeLeftRow {
+        TimeLeftRow(shown: timeLeft?.id == id ? timeLeft?.text : nil, style: timeLeftStyle, palette: palette,
+                    isUpcoming: instant.map { $0 > now } ?? false) { tapped(id, at: instant) }
+    }
+
+    /// A tap on the row `id`: «بعد …» to `instant` when it is still to come, measured now and not at the last minute
+    /// the table was drawn; the same row tapped again hides it. A time already past does nothing.
+    private func tapped(_ id: String, at instant: Date?) {
+        let now = Date()
+        guard let instant, instant > now else { return }
+        if timeLeft?.id == id {
+            withAnimation(.easeOut(duration: 0.2)) { timeLeft = nil }
+            return
+        }
+        let minutes = max(1, Int((instant.timeIntervalSince(now) / 60).rounded(.up)))
+        let text = "بعد " + ArabicFormat.timeLeft(minutes: minutes)
+        withAnimation(.easeOut(duration: 0.2)) { timeLeft = TimeLeftTap(id: id, text: text) }
+        AccessibilityNotification.Announcement(text).post()
     }
 
     private func value(_ time: PrayerTime, in schedule: PrayerSchedule?) -> String {
@@ -462,6 +519,97 @@ struct PrayerTimesView: View {
         .padding(.vertical, 12).padding(.horizontal, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(palette)
+    }
+}
+
+/// How a tap on a time still to come in «أوقات الصلاة» shows the time left to it, chosen in الإعدادات: under the time,
+/// in place of its line, on a tinted row, or in a bubble over the row.
+enum TimeLeftStyle: String, CaseIterable, Identifiable, Sendable {
+    case inline, bubble
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .inline: "في الصف"
+        case .bubble: "فقاعة"
+        }
+    }
+}
+
+/// A time left on screen: the row it is on, its words, and a token that tells a tap from the one before it.
+private struct TimeLeftTap {
+    let id: String
+    let text: String
+    let token = UUID()
+}
+
+/// A prayer table row's part in showing its time left.
+private struct TimeLeftRow {
+    /// «بعد …» while this row shows it.
+    let shown: String?
+    let style: TimeLeftStyle
+    let palette: Palette
+    /// The row's time is still to come, so a tap shows the time left to it.
+    let isUpcoming: Bool
+    let tap: () -> Void
+}
+
+private extension View {
+    /// The row tinted while it shows its time left in place, or the bubble over it; and the tap that shows it.
+    func timeLeftTap(_ row: TimeLeftRow) -> some View {
+        background {
+            if row.shown != nil, row.style == .inline {
+                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(row.palette.accentSoft)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let text = row.shown, row.style == .bubble {
+                TimeLeftBubble(text: text, palette: row.palette)
+                    // Its point rests on the row's top edge.
+                    .alignmentGuide(.top) { $0[.bottom] - 4 }
+                    .transition(.opacity.combined(with: .offset(y: 4)))
+                    .accessibilityHidden(true)
+            }
+        }
+        // Over the row above it, which comes first in the card.
+        .zIndex(row.shown == nil ? 0 : 1)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: row.tap)
+        .accessibilityAddTraits(row.isUpcoming ? .isButton : [])
+        .accessibilityHint(row.isUpcoming ? "يعرض الوقت المتبقي" : "")
+    }
+}
+
+/// «بعد …» in the accent, pointing down at the row it is for.
+private struct TimeLeftBubble: View {
+    let text: String
+    let palette: Palette
+
+    var body: some View {
+        Text(text)
+            .font(.subheadline.weight(.bold).monospacedDigit())
+            .foregroundStyle(palette.onAccent)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accent))
+            .padding(.bottom, 6)
+            .background(alignment: .bottom) {
+                DownPointer().fill(palette.accent).frame(width: 12, height: 6)
+            }
+    }
+}
+
+private struct DownPointer: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            path.closeSubpath()
+        }
     }
 }
 
