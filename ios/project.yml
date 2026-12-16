@@ -73,7 +73,8 @@ targets:
         # «أيقونة التطبيق» in الإعدادات (tools/app-icons.py); Xcode lists them under CFBundleAlternateIcons.
         # AppIconLetter is a copy of AppIcon, so «الباء» never asks iOS to restore the primary icon.
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconLetter AppIconHorizon
-        # Used only when the build is signed with a team: the shared keychain group.
+        # Used only when the build is signed with a team: the shared keychain group, and Time Sensitive notifications
+        # for «إعادة التذكير».
         CODE_SIGN_ENTITLEMENTS: Athkar/Athkar.entitlements
     dependencies:
       - package: AthkarCore
@@ -91,6 +92,8 @@ targets:
         # One-shot, when-in-use, prayer times only (NATIVE_APP_PLAN.md §7.4, §8.5).
         NSLocationWhenInUseUsageDescription: يُطلب موقعك مرة واحدة عند الحاجة، لحساب مواقيت الصلاة واتجاه القبلة فقط. يُحفظ على جهازك بدقة تقريبية ولا يُرسل إلى أي جهة.
         # «مسح رمز QR» in «استيراد من تطبيق الويب» (NATIVE_APP_PLAN.md §6.4): the camera only reads the code.
+        # «منبّه» in «إعادة التذكير» (iOS 26 and later): the adhkar follow-ups ring as AlarmKit alarms.
+        NSAlarmKitUsageDescription: يُستخدم المنبّه لإعادة تذكيرك بالأذكار إن لم تُكملها، حين تختار «منبّه» في «إعادة التذكير». لا يُضبط أي منبّه آخر.
         NSCameraUsageDescription: تُستخدم الكاميرا لقراءة رمز QR لنقل التقدّم من تطبيق الويب فقط. يُقرأ الرمز على جهازك، ولا تُحفظ الصور ولا تُرسل إلى أي جهة.
         # A transfer code saved as text, or a PWA backup, opened from Files or the share sheet; it is copied in, not
         # edited in place.

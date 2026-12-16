@@ -2,19 +2,25 @@ import AthkarCore
 import SwiftUI
 import UIKit
 
-/// «التذكيرات المرتبطة بالصلاة» in الإعدادات: the athkar PWA's two toggles, fajr + 60 and asr + 60, with today's times.
+/// «التذكيرات المرتبطة بالصلاة» in الإعدادات: the athkar PWA's two toggles, fajr + 60 and asr + 60, with today's times,
+/// and, while either is on, «إعادة التذكير».
 struct AdhkarReminderSection: View {
     let app: AppModel
 
     @Environment(\.palette) private var palette
 
     var body: some View {
-        PageSection("التذكيرات المرتبطة بالصلاة") {
-            toggle(.morning, note: "بعد الفجر بساعة", prayer: .fajr)
-            toggle(.evening, note: "بعد العصر بساعة", prayer: .asr)
-        } footer: {
-            ReminderStatusNote(reminders: app.reminders, hasLocation: app.prayer.location != nil,
-                               enabled: app.reminders.isEnabled(.morning) || app.reminders.isEnabled(.evening))
+        Group {
+            PageSection("التذكيرات المرتبطة بالصلاة") {
+                toggle(.morning, note: "بعد الفجر بساعة", prayer: .fajr)
+                toggle(.evening, note: "بعد العصر بساعة", prayer: .asr)
+            } footer: {
+                ReminderStatusNote(reminders: app.reminders, hasLocation: app.prayer.location != nil,
+                                   enabled: app.reminders.isEnabled(.morning) || app.reminders.isEnabled(.evening))
+            }
+            if app.reminders.isEnabled(.morning) || app.reminders.isEnabled(.evening) {
+                AdhkarFollowUpSection(reminders: app.reminders, prayer: app.prayer)
+            }
         }
         .task { await app.reminders.refreshAuthorization() }
     }
@@ -33,6 +39,107 @@ struct AdhkarReminderSection: View {
             }
         }
         .accessibilityIdentifier("settings.reminder.\(period.rawValue)")
+    }
+}
+
+/// «إعادة التذكير»: how many times an adhkar reminder comes again while its period is not complete, how far apart, and,
+/// on iOS 26 and later, «منبّه», which rings them as alarms (``AdhkarFollowUps``).
+struct AdhkarFollowUpSection: View {
+    let reminders: ReminderModel
+    let prayer: PrayerTimesModel
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        let followUps = prayer.adhkarFollowUps
+        PageSection("إعادة التذكير") {
+            Picker(selection: Binding(get: { followUps.count }, set: { count in update { $0.count = count } })) {
+                Text("بلا إعادة").tag(0)
+                ForEach(AdhkarFollowUps.counts, id: \.self) { count in
+                    Text(Self.countLabel(count)).tag(count)
+                }
+            } label: {
+                Text("إن لم تُكملها").font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
+            }
+            .accessibilityIdentifier("settings.followUps.count")
+            if followUps.isEnabled {
+                Picker(selection: Binding(get: { followUps.interval }, set: { interval in
+                    update { $0.interval = interval }
+                })) {
+                    ForEach(AdhkarFollowUps.intervals, id: \.self) { interval in
+                        Text(Self.intervalLabel(interval)).tag(interval)
+                    }
+                } label: {
+                    Text("المدة بينها").foregroundStyle(palette.textSecondary)
+                }
+                .accessibilityIdentifier("settings.followUps.interval")
+                if reminders.alarmAuthorization != nil {
+                    Toggle(isOn: Binding(get: { followUps.alarm }, set: { alarm in update { $0.alarm = alarm } })) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("منبّه").font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
+                            Text("ترنّ الإعادة منبّهًا ولو كان الجهاز صامتًا")
+                                .font(.footnote).foregroundStyle(palette.textSecondary)
+                        }
+                    }
+                    .accessibilityIdentifier("settings.followUps.alarm")
+                }
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(footer(followUps))
+                if followUps.isEnabled, followUps.alarm, reminders.alarmAuthorization == .denied,
+                   let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link("فتح إعدادات التطبيق", destination: url)
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityIdentifier("settings.followUps.openSettings")
+                }
+            }
+        }
+    }
+
+    private func footer(_ followUps: AdhkarFollowUps) -> String {
+        let base = "إذا لم تُكمل أذكار الفترة بعد تذكيرها، يُعاد التذكير بالعدد والمدة اللذين تختارهما، ويتوقف حين تُكملها. لا تتجاوز إعادة أذكار الصباح وقت العصر، ولا إعادة أذكار المساء الساعة الثانية عشرة ليلًا."
+        guard followUps.isEnabled else { return base }
+        if followUps.alarm, reminders.alarmAuthorization == .allowed {
+            return base + " ترنّ منبّهًا فيه «إيقاف» و«افتح الأذكار»."
+        }
+        let notice = " تصل تنبيهًا حساسًا للوقت يظهر ولو كان وضع التركيز مفعّلًا، ما لم توقف ذلك من إعدادات الإشعارات."
+        if followUps.alarm, reminders.alarmAuthorization == .denied {
+            return base + notice + " المنبّهات غير مسموح بها لهذا التطبيق، فاسمح بها من الإعدادات لترنّ الإعادة."
+        }
+        return base + notice
+    }
+
+    /// A changed choice is stored, then the pending reminders are planned again with it. Turning «منبّه» on asks for
+    /// AlarmKit's permission first.
+    private func update(_ change: (inout AdhkarFollowUps) -> Void) {
+        var next = prayer.adhkarFollowUps
+        change(&next)
+        guard next != prayer.adhkarFollowUps, prayer.setAdhkarFollowUps(next) else { return }
+        Task {
+            if next.isEnabled, next.alarm { await reminders.requestAlarmPermission() }
+            reminders.replan()
+        }
+    }
+
+    /// «مرة واحدة»، «مرتان»، «٣ مرات».
+    static func countLabel(_ count: Int) -> String {
+        switch count {
+        case 1: "مرة واحدة"
+        case 2: "مرتان"
+        case 3...10: "\(ArabicFormat.number(count)) مرات"
+        default: "\(ArabicFormat.number(count)) مرة"
+        }
+    }
+
+    /// «١٥ دقيقة»، «ساعة»، «ساعة ونصف»، «ساعتان».
+    static func intervalLabel(_ minutes: Int) -> String {
+        switch minutes {
+        case 60: "ساعة"
+        case 90: "ساعة ونصف"
+        case 120: "ساعتان"
+        default: ReminderModel.minutesLabel(minutes)
+        }
     }
 }
 

@@ -96,6 +96,7 @@ extension BackupImporter {
         try put(backup.ramadan?.reminders, .ramadanReminders)
         try put(backup.ramadan?.qadaOwed, .qadaOwed)
         try put(backup.reminders.exits, .exitReminders)
+        try put(backup.reminders.followUps, .adhkarFollowUps)
         try put(backup.suwar.selected, .suwarSelectedSura)
         try put(backup.tasbih.selected, .tasbihSelected)
         try put(backup.tasbih.target, .tasbihTarget)

@@ -78,6 +78,55 @@ final class ReminderActionTests: XCTestCase {
                                          offsetMinutes: 60, isCatchUp: false)
         XCTAssertEqual(ReminderModel.content(adhkar, ruleId: "adhkar_morning").categoryIdentifier, "")
     }
+
+    /// «إعادة التذكير» on the morning reminder: its follow-ups today and tomorrow are notifications; with «منبّه»
+    /// allowed they ring as alarms and leave the notifications, the first reminder staying one; completing the morning
+    /// removes today's.
+    @MainActor
+    func testFollowUpsAreNotificationsOrAlarms() async throws {
+        let center = RecordingReminderCenter()
+        let (app, today, database) = try makeApp(center: center)
+        try database.reminders.save(.adhkar(.morning, enabled: true, updatedAt: Date(timeIntervalSince1970: 0)))
+        app.reminders.reload()
+        XCTAssertTrue(app.prayer.setAdhkarFollowUps(AdhkarFollowUps(count: 2, interval: 30)))
+        await app.reminders.replanAndWait()
+        let tomorrow = try XCTUnwrap(LocalDate.adding(1, to: today))
+        let followUps: Set = ["adhkar.morning.\(today).1", "adhkar.morning.\(today).2",
+                              "adhkar.morning.\(tomorrow).1", "adhkar.morning.\(tomorrow).2"]
+        XCTAssertTrue(followUps.isSubset(of: center.pendingIDs))
+        XCTAssertTrue(center.pendingIDs.contains("adhkar.morning.\(today)"))
+
+        let alarms = RecordingAlarmScheduler(state: .denied)
+        app.reminders.alarms = alarms
+        XCTAssertEqual(app.reminders.alarmAuthorization, .denied)
+        XCTAssertTrue(app.prayer.setAdhkarFollowUps(AdhkarFollowUps(count: 2, interval: 30, alarm: true)))
+        await app.reminders.replanAndWait()
+        // Not allowed: they stay notifications, and AlarmKit is not asked.
+        XCTAssertTrue(followUps.isSubset(of: center.pendingIDs))
+        XCTAssertTrue(alarms.synced.isEmpty)
+
+        alarms.state = .allowed
+        await app.reminders.replanAndWait()
+        XCTAssertEqual(Set(try XCTUnwrap(alarms.synced.last).map(\.id)), followUps)
+        XCTAssertTrue(followUps.isDisjoint(with: center.pendingIDs))
+        XCTAssertTrue(center.pendingIDs.contains("adhkar.morning.\(today)"))
+        XCTAssertNil(app.failure)
+    }
+}
+
+/// Alarms as AlarmKit would hold them, with a permission the test sets.
+@MainActor
+final class RecordingAlarmScheduler: ReminderAlarmScheduler {
+    var state: ReminderModel.Authorization
+    private(set) var synced: [[PlannedNotification]] = []
+
+    init(state: ReminderModel.Authorization) {
+        self.state = state
+    }
+
+    func authorization() -> ReminderModel.Authorization { state }
+    func requestAuthorization() async throws {}
+    func sync(_ alarms: [PlannedNotification]) async throws { synced.append(alarms) }
 }
 
 /// A notification centre that holds what it is given, for the app-unit tests (the portable tests' controlled centre

@@ -22,15 +22,22 @@ public struct PlannedNotification: Equatable, Sendable {
     public let offsetMinutes: Int
     /// Planned late, inside the catch-up window, to fire at once.
     public let isCatchUp: Bool
+    /// `0` for a reminder's first notification; *n* for an adhkar reminder's *n*th follow-up (``AdhkarFollowUps``).
+    public let followUp: Int
 
-    public init(id: String, target: Target, localDate: String, fireAt: Date, offsetMinutes: Int, isCatchUp: Bool) {
+    public init(id: String, target: Target, localDate: String, fireAt: Date, offsetMinutes: Int, isCatchUp: Bool,
+                followUp: Int = 0) {
         self.id = id
         self.target = target
         self.localDate = localDate
         self.fireAt = fireAt
         self.offsetMinutes = offsetMinutes
         self.isCatchUp = isCatchUp
+        self.followUp = followUp
     }
+
+    /// An adhkar reminder's follow-up, which the app sends Time Sensitive or as an alarm.
+    public var isFollowUp: Bool { followUp > 0 }
 }
 
 /// A plan and what the budget left out of it.
@@ -58,6 +65,8 @@ public struct ReminderPlan: Equatable, Sendable {
 /// - the Ramadan reminders (``RamadanReminders``) are planned on their Hijri days while still ahead, with no catch-up:
 ///   an iftar or suhoor reminder past its time has nothing left to prepare for.
 /// - the exit reminders (``ExitReminders``) are planned before the yellowing and before midnight in the same way.
+/// - an adhkar reminder's follow-ups (``AdhkarFollowUps``) are planned today and tomorrow while its period is not
+///   complete, after its time whether or not it already fired, still ahead and before the period's end; no catch-up.
 /// Prayer records (`prayer_records`) play no part: a prayer reminder fires as scheduled.
 /// It plans `horizonDays` days ahead and keeps the earliest `budget` (iOS allows 64 pending requests per app).
 public enum ReminderPlanner {
@@ -74,25 +83,28 @@ public enum ReminderPlanner {
     ///   - firedToday: IDs of rules whose notification already fired today (delivered, or `lastShown` is today).
     ///   - ramadan: the Ramadan reminders turned on, and `hijriOffset` the days the shown Hijri date is moved by.
     ///   - exits: the exit reminders turned on, and `asrSchool` the school, which decides whether Asr has a yellowing.
+    ///   - followUps: «إعادة التذكير» for the adhkar reminders.
     public static func plan(now: Date, zone: TimeZone, rules: [ReminderRule],
                             schedule: (String) -> PrayerSchedule?, completeToday: Set<Period>,
                             firedToday: Set<String>,
                             ramadan: RamadanReminders = RamadanReminders(),
                             hijriOffset: Int = 0, exits: ExitReminders = ExitReminders(),
-                            asrSchool: AsrSchool = .standard) -> [PlannedNotification] {
+                            asrSchool: AsrSchool = .standard,
+                            followUps: AdhkarFollowUps = AdhkarFollowUps()) -> [PlannedNotification] {
         makePlan(now: now, zone: zone, rules: rules, schedule: schedule, completeToday: completeToday,
                  firedToday: firedToday, ramadan: ramadan,
-                 hijriOffset: hijriOffset, exits: exits, asrSchool: asrSchool).notifications
+                 hijriOffset: hijriOffset, exits: exits, asrSchool: asrSchool, followUps: followUps).notifications
     }
 
-    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:ramadan:hijriOffset:exits:asrSchool:)``, with how many
-    /// notifications the budget left out (the diagnostics screen shows it). `budget` is the iOS limit unless a test
-    /// lowers it.
+    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:ramadan:hijriOffset:exits:asrSchool:followUps:)``,
+    /// with how many notifications the budget left out (the diagnostics screen shows it). `budget` is the iOS limit
+    /// unless a test lowers it.
     public static func makePlan(now: Date, zone: TimeZone, rules: [ReminderRule],
                                 schedule: (String) -> PrayerSchedule?, completeToday: Set<Period>,
                                 firedToday: Set<String>,
                                 ramadan: RamadanReminders = RamadanReminders(), hijriOffset: Int = 0,
                                 exits: ExitReminders = ExitReminders(), asrSchool: AsrSchool = .standard,
+                                followUps: AdhkarFollowUps = AdhkarFollowUps(),
                                 budget: Int = ReminderPlanner.budget) -> ReminderPlan {
         let active = rules.filter { $0.enabled && $0.kind != .personal }
         guard !active.isEmpty || ramadan.anyEnabled || exits.anyEnabled else {
@@ -108,11 +120,16 @@ public enum ReminderPlanner {
             guard let times = schedule(localDate) else { continue }
             for rule in active {
                 guard let item = notification(for: rule, times: times, localDate: localDate) else { continue }
-                if day == 0 {
-                    if case .adhkar(let period) = item.target, completeToday.contains(period) { continue }
-                    // Once a day: shown today, it waits for tomorrow even if today's time is still ahead.
-                    if firedToday.contains(rule.id) { continue }
+                if case .adhkar(let period) = item.target {
+                    if day == 0, completeToday.contains(period) { continue }
+                    // Whether or not the first one fired: the period is still not complete.
+                    if day < AdhkarFollowUps.days {
+                        planned += followUps.notifications(after: item, period: period, times: times, zone: zone,
+                                                           now: now)
+                    }
                 }
+                // Once a day: shown today, it waits for tomorrow even if today's time is still ahead.
+                if day == 0, firedToday.contains(rule.id) { continue }
                 if item.fireAt > now {
                     planned.append(item)
                 } else if day == 0, now.timeIntervalSince(item.fireAt) <= catchUpWindow {

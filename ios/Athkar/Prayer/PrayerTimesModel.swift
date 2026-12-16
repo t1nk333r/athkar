@@ -17,6 +17,8 @@ final class PrayerTimesModel {
     private(set) var iqama: IqamaDelays
     /// «قبل اصفرار الشمس» and «قبل منتصف الليل» (`exit_reminders`), which follow these times.
     private(set) var exitReminders: ExitReminders
+    /// «إعادة التذكير» (`adhkar_follow_ups`) for the adhkar reminders, which follow these times too.
+    private(set) var adhkarFollowUps: AdhkarFollowUps
     /// «صوت الأذان» (`adhan_sound`), which the reminders at each adhan sound.
     private(set) var adhanSound: AdhanSound
     /// Days from today of the schedule on screen.
@@ -50,6 +52,7 @@ final class PrayerTimesModel {
         settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
         iqama = try settingsRepository.value(for: .iqamaDelays)
         exitReminders = try settingsRepository.value(for: .exitReminders)
+        adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
         adhanSound = try settingsRepository.value(for: .adhanSound)
         publishWidget()
     }
@@ -199,6 +202,7 @@ final class PrayerTimesModel {
             settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
             iqama = try settingsRepository.value(for: .iqamaDelays)
             exitReminders = try settingsRepository.value(for: .exitReminders)
+            adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
             adhanSound = try settingsRepository.value(for: .adhanSound)
         } catch {
             report(error)
@@ -216,6 +220,7 @@ final class PrayerTimesModel {
             settings = try settingsRepository.calculationSettings(latitude: location?.latitude)
             iqama = try settingsRepository.value(for: .iqamaDelays)
             exitReminders = try settingsRepository.value(for: .exitReminders)
+            adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
             adhanSound = try settingsRepository.value(for: .adhanSound)
             locationProblem = nil
         } catch {
@@ -257,6 +262,19 @@ final class PrayerTimesModel {
         do {
             try settingsRepository.set(next, for: .exitReminders)
             exitReminders = next
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+
+    /// Stores «إعادة التذكير». Returns whether it was stored; a refused write is reported and changes nothing.
+    @discardableResult
+    func setAdhkarFollowUps(_ followUps: AdhkarFollowUps) -> Bool {
+        do {
+            try settingsRepository.set(followUps, for: .adhkarFollowUps)
+            adhkarFollowUps = followUps
             return true
         } catch {
             report(error)
