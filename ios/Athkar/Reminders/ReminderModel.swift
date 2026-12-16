@@ -246,10 +246,10 @@ final class ReminderModel {
         // With «منبّه» allowed, the follow-ups and the prayer reminders it is on for ring as alarms and are not
         // notifications too. One list holds them all: a sync cancels every alarm it is not given.
         let alarmsAllowed = alarmStatus == .allowed
-        let followUps = inputs?.followUps ?? AdhkarFollowUps()
+        let followUpSetting = inputs?.followUps ?? AdhkarFollowUps()
         let prayerAlarm = inputs?.prayerAlarm ?? false
         let rings = { (item: PlannedNotification) in
-            alarmsAllowed && Self.ringsAsAlarm(item, followUps: followUps, prayerAlarm: prayerAlarm)
+            alarmsAllowed && Self.ringsAsAlarm(item, followUps: followUpSetting, prayerAlarm: prayerAlarm)
         }
         let alarmPlan = result.notifications.filter(rings)
         let plan = result.notifications.filter { item in
