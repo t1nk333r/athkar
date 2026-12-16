@@ -4,7 +4,7 @@ import SwiftUI
 /// «الإعدادات»: reading and appearance, the app icon, reminders, long-order and haptics, manual completion, the data,
 /// mostly in the athkar PWA's wording, laid out like its settings sheet: sections on the page, rules between rows.
 /// Every change is written to the `settings` table (or the adhkar session) as it is made, except the icon, which iOS
-/// keeps.
+/// keeps, and the time-left style, which stays on this device (``AppModel/timeLeftStyle``).
 struct SettingsView: View {
     let app: AppModel
 
@@ -36,6 +36,11 @@ struct SettingsView: View {
                                    "الأذان القادم والتاريخ الهجري وتنبيه أوقات النهي عن الصلاة، مكان عنوان «بكرة وأصيلا».")
                     }
                     .accessibilityIdentifier("settings.homePrayerRow")
+                    segmented("الوقت المتبقي في «أوقات الصلاة»",
+                              selection: Binding(get: { app.timeLeftStyle }, set: { app.timeLeftStyle = $0 }),
+                              identifier: "settings.timeLeftStyle",
+                              options: TimeLeftStyle.allCases.map { ($0, $0.title) },
+                              note: "اضغط على وقت قادم لترى كم بقي عليه.")
                 }
 
                 if AppIconChoice.isAvailable {

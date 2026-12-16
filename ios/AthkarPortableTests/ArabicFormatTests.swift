@@ -21,6 +21,17 @@ final class ArabicFormatTests: XCTestCase {
         XCTAssertEqual(ArabicFormat.minutesLeft(662), "١١ ساعة ودقيقتين")
     }
 
+    /// The prayer table's «بعد …» on a tap: as ``ArabicFormat/minutesLeft(_:)`` under a day, then days and whole hours.
+    func testTimeLeftCountsDaysAndHoursFromADay() {
+        XCTAssertEqual(ArabicFormat.timeLeft(minutes: 1), "دقيقة")
+        XCTAssertEqual(ArabicFormat.timeLeft(minutes: 138), "ساعتين و١٨ دقيقة")
+        XCTAssertEqual(ArabicFormat.timeLeft(minutes: 1439), "٢٣ ساعة و٥٩ دقيقة")
+        XCTAssertEqual(ArabicFormat.timeLeft(minutes: 1440), "يوم")
+        XCTAssertEqual(ArabicFormat.timeLeft(minutes: 1440 + 3 * 60 + 59), "يوم و٣ ساعات")
+        XCTAssertEqual(ArabicFormat.timeLeft(minutes: 2 * 1440 + 60), "يومين وساعة")
+        XCTAssertEqual(ArabicFormat.timeLeft(minutes: 3 * 1440 + 11 * 60), "٣ أيام و١١ ساعة")
+    }
+
     func testCountdownIsMinutesAndTwoDigitSeconds() {
         XCTAssertEqual(ArabicFormat.countdown(seconds: 899), "١٤:٥٩")
         XCTAssertEqual(ArabicFormat.countdown(seconds: 900), "١٥:٠٠")

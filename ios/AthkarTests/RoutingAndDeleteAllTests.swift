@@ -86,6 +86,22 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertNil(first.failure)
     }
 
+    /// A prayer time's time left shows in its row until «فقاعة» is chosen, and the choice is kept for the next launch;
+    /// a value the app does not know reads as the row.
+    @MainActor
+    func testTimeLeftStyleIsKeptForTheNextLaunch() throws {
+        let support = try NativeTestSupport()
+        let flags = flags()
+        let first = try makeApp(support, flags: flags)
+        XCTAssertEqual(first.timeLeftStyle, .inline)
+        first.timeLeftStyle = .bubble
+        XCTAssertEqual(flags.string(forKey: AppModel.timeLeftStyleKey), "bubble")
+        XCTAssertEqual(try makeApp(support, flags: flags).timeLeftStyle, .bubble)
+        flags.set("toast", forKey: AppModel.timeLeftStyleKey)
+        XCTAssertEqual(try makeApp(support, flags: flags).timeLeftStyle, .inline)
+        XCTAssertNil(first.failure)
+    }
+
     /// The tab bar opens on الأذكار the first time and on the last tab used afterwards; an unknown value reads as
     /// الأذكار.
     @MainActor
@@ -375,6 +391,7 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         app.tab = .other
         app.otherSection = .tasbih
         app.otherLayout = .grid
+        app.timeLeftStyle = .bubble
         app.rootTab = .more
         app.moreSection = .occasions
 
@@ -404,6 +421,8 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertTrue(app.offersWebImport)
         XCTAssertEqual(app.otherLayout, .list)
         XCTAssertNil(flags.string(forKey: AppModel.otherLayoutKey))
+        XCTAssertEqual(app.timeLeftStyle, .inline)
+        XCTAssertNil(flags.string(forKey: AppModel.timeLeftStyleKey))
         XCTAssertNil(app.failure)
 
         // A replan afterwards still plans nothing.

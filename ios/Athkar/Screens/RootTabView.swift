@@ -72,7 +72,7 @@ struct RootTabView: View {
             // reads it, and TabView writes its selection back as it updates.
             TabView(selection: Binding(get: { app.shownRootTab }, set: { if app.rootTab != $0 { app.rootTab = $0 } })) {
                 TabPage(title: RootTab.prayer.title) {
-                    PrayerTimesView(model: app.prayer, reminders: app.reminders)
+                    PrayerTimesView(model: app.prayer, reminders: app.reminders, timeLeftStyle: app.timeLeftStyle)
                         .id(app.routesOpened)
                 }
                 .tabItem { Label(RootTab.prayer.title, systemImage: RootTab.prayer.systemImage) }
