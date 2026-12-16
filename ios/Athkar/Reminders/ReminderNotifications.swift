@@ -1,6 +1,12 @@
 import AthkarCore
 import Foundation
 import UserNotifications
+#if canImport(AlarmKit)
+import AlarmKit
+import AppIntents
+import CryptoKit
+import SwiftUI
+#endif
 
 /// `ReminderNotificationCenter` on iOS's `UNUserNotificationCenter` (NATIVE_APP_PLAN.md §7.5).
 @MainActor
@@ -94,8 +100,14 @@ extension ReminderModel {
             let section = AdhkarSessionModel.title(period)
             let prayer = period == .morning ? "الفجر" : "العصر"
             content.title = section
-            content.body = "مرّت ساعة على صلاة \(prayer). حان وقت \(section)."
             content.threadIdentifier = "adhkar"
+            if item.isFollowUp {
+                // «إعادة التذكير»: through a Focus and the scheduled summary, where the app has the entitlement.
+                content.body = followUpBody(period)
+                content.interruptionLevel = .timeSensitive
+            } else {
+                content.body = "مرّت ساعة على صلاة \(prayer). حان وقت \(section)."
+            }
         case .prayer(let key):
             let name = PrayerNames.name(key.prayerTime)
             content.title = "صلاة \(name)"
@@ -113,6 +125,144 @@ extension ReminderModel {
         return content
     }
 }
+
+extension ReminderModel {
+    /// A follow-up notification's body.
+    static func followUpBody(_ period: Period) -> String {
+        "لم تُكمل \(AdhkarSessionModel.title(period)) بعد."
+    }
+}
+
+#if canImport(AlarmKit)
+/// `ReminderAlarmScheduler` on AlarmKit (iOS 26 and later): the adhkar follow-ups ring as alarms, through silent mode
+/// and a Focus, with «إيقاف» and «افتح الأذكار». An alarm's ID derives from its request ID and fire time, so a replan
+/// keeps an unchanged alarm and replaces a moved one.
+@available(iOS 26.0, *)
+@MainActor
+final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
+    private var manager: AlarmManager { AlarmManager.shared }
+
+    func authorization() -> ReminderModel.Authorization {
+        switch manager.authorizationState {
+        case .notDetermined: .notDetermined
+        case .authorized: .allowed
+        case .denied: .denied
+        @unknown default: .denied
+        }
+    }
+
+    func requestAuthorization() async throws {
+        _ = try await manager.requestAuthorization()
+    }
+
+    func sync(_ alarms: [PlannedNotification]) async throws {
+        let wanted = Dictionary(alarms.map { (Self.alarmID($0), $0) }, uniquingKeysWith: { first, _ in first })
+        let scheduled = try manager.alarms
+        // One ringing now is left to the user's «إيقاف»: its time has passed, so no plan holds it.
+        for alarm in scheduled where wanted[alarm.id] == nil && alarm.state != .alerting {
+            try manager.cancel(id: alarm.id)
+        }
+        let held = Set(scheduled.map(\.id))
+        for (id, item) in wanted where !held.contains(id) {
+            _ = try await manager.schedule(id: id, configuration: Self.configuration(item, id: id))
+        }
+    }
+
+    /// A UUID from the SHA-256 of the request ID and the fire time (version 5's layout).
+    nonisolated static func alarmID(_ item: PlannedNotification) -> UUID {
+        let key = "\(item.id)@\(Int(item.fireAt.timeIntervalSince1970.rounded()))"
+        var b = Array(SHA256.hash(data: Data(key.utf8)).prefix(16))
+        b[6] = (b[6] & 0x0F) | 0x50
+        b[8] = (b[8] & 0x3F) | 0x80
+        return UUID(uuid: (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
+                           b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]))
+    }
+
+    private static func configuration(_ item: PlannedNotification, id: UUID)
+        -> AlarmManager.AlarmConfiguration<AdhkarAlarmMetadata> {
+        let period: Period = switch item.target {
+        case .adhkar(let period): period
+        default: .morning
+        }
+        let alert = AlarmPresentation.Alert(
+            title: LocalizedStringResource(stringLiteral: AdhkarSessionModel.title(period)),
+            stopButton: AlarmButton(text: "إيقاف", textColor: .white, systemImageName: "stop.circle"),
+            secondaryButton: AlarmButton(text: "افتح الأذكار", textColor: .white, systemImageName: "book"),
+            secondaryButtonBehavior: .custom)
+        let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert),
+                                         metadata: AdhkarAlarmMetadata(period: period.rawValue),
+                                         tintColor: Color(red: 0.16, green: 0.45, blue: 0.36))
+        return AlarmManager.AlarmConfiguration(countdownDuration: nil, schedule: .fixed(item.fireAt),
+                                               attributes: attributes,
+                                               stopIntent: StopAdhkarAlarmIntent(alarmID: id.uuidString),
+                                               secondaryIntent: OpenAdhkarAlarmIntent(alarmID: id.uuidString,
+                                                                                      period: period.rawValue))
+    }
+}
+
+/// What an adhkar alarm carries: its period.
+@available(iOS 26.0, *)
+struct AdhkarAlarmMetadata: AlarmMetadata {
+    var period: String
+}
+
+/// «إيقاف» on a ringing alarm.
+@available(iOS 26.0, *)
+struct StopAdhkarAlarmIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "إيقاف"
+    static let isDiscoverable = false
+
+    @Parameter(title: "المنبّه")
+    var alarmID: String
+
+    init(alarmID: String) {
+        self.alarmID = alarmID
+    }
+
+    init() {
+        alarmID = ""
+    }
+
+    func perform() async throws -> some IntentResult {
+        if let id = UUID(uuidString: alarmID) { try AlarmManager.shared.stop(id: id) }
+        return .result()
+    }
+}
+
+/// «افتح الأذكار» on a ringing alarm: stops it and opens the app at the period's deck, as tapping its notification
+/// does.
+@available(iOS 26.0, *)
+struct OpenAdhkarAlarmIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "افتح الأذكار"
+    static let openAppWhenRun = true
+    static let isDiscoverable = false
+
+    @Parameter(title: "المنبّه")
+    var alarmID: String
+
+    @Parameter(title: "الفترة")
+    var period: String
+
+    init(alarmID: String, period: String) {
+        self.alarmID = alarmID
+        self.period = period
+    }
+
+    init() {
+        alarmID = ""
+        period = Period.morning.rawValue
+    }
+
+    func perform() async throws -> some IntentResult {
+        if let id = UUID(uuidString: alarmID) { try? AlarmManager.shared.stop(id: id) }
+        let requestId = "adhkar.\(period).alarm"
+        await MainActor.run {
+            ReminderTaps.shared.open(ReminderPayload(ruleId: nil, requestId: requestId), deliveredAt: Date())
+        }
+        return .result()
+    }
+}
+#endif
 
 /// Receives notifications while the app runs and their taps, and hands them to ``ReminderTaps/shared``. Set as the
 /// centre's delegate at launch, before the app finishes launching, so a tap that cold-launches the app is delivered.

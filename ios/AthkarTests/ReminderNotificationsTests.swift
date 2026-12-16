@@ -104,6 +104,44 @@ final class ReminderNotificationsTests: XCTestCase {
                        PendingReminder(id: "prayer.fajr.2100-01-01", title: "صلاة الفجر", fireAt: fajrReminder))
     }
 
+    /// «إعادة التذكير»: a follow-up is Time Sensitive and says the period is not complete; the first stays active.
+    @MainActor
+    func testAFollowUpIsTimeSensitive() {
+        let fireAt = Date(timeIntervalSince1970: 4_102_455_000)
+        let first = PlannedNotification(id: "adhkar.evening.2100-01-01", target: .adhkar(.evening),
+                                        localDate: "2100-01-01", fireAt: fireAt, offsetMinutes: 60, isCatchUp: false)
+        let followUp = PlannedNotification(id: "adhkar.evening.2100-01-01.2", target: .adhkar(.evening),
+                                           localDate: "2100-01-01", fireAt: fireAt.addingTimeInterval(3600),
+                                           offsetMinutes: 120, isCatchUp: false, followUp: 2)
+        let firstContent = ReminderModel.content(first, ruleId: "adhkar_evening")
+        XCTAssertEqual(firstContent.interruptionLevel, .active)
+        XCTAssertEqual(firstContent.body, "مرّت ساعة على صلاة العصر. حان وقت أذكار المساء.")
+        let content = ReminderModel.content(followUp, ruleId: "adhkar_evening")
+        XCTAssertEqual(content.interruptionLevel, .timeSensitive)
+        XCTAssertEqual(content.title, "أذكار المساء")
+        XCTAssertEqual(content.body, "لم تُكمل أذكار المساء بعد.")
+        XCTAssertEqual(content.threadIdentifier, "adhkar")
+        XCTAssertEqual(content.userInfo[ReminderModel.targetKey] as? String, "adhkar.evening.2100-01-01.2")
+        // A tapped follow-up opens its deck, as the first does.
+        XCTAssertEqual(ReminderPayload(content.userInfo).deck, .evening)
+    }
+
+    /// An alarm's ID follows its request ID and fire time: the same plan keeps it, a moved time replaces it.
+    @MainActor
+    func testAnAlarmIDFollowsItsRequestAndTime() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("AlarmKit needs iOS 26") }
+        let fireAt = Date(timeIntervalSince1970: 4_102_455_000)
+        func item(_ id: String, _ at: Date) -> PlannedNotification {
+            PlannedNotification(id: id, target: .adhkar(.morning), localDate: "2100-01-01", fireAt: at,
+                                offsetMinutes: 90, isCatchUp: false, followUp: 1)
+        }
+        let id = AdhkarAlarmScheduler.alarmID(item("adhkar.morning.2100-01-01.1", fireAt))
+        XCTAssertEqual(id, AdhkarAlarmScheduler.alarmID(item("adhkar.morning.2100-01-01.1", fireAt)))
+        XCTAssertNotEqual(id, AdhkarAlarmScheduler.alarmID(item("adhkar.morning.2100-01-01.2", fireAt)))
+        XCTAssertNotEqual(id, AdhkarAlarmScheduler.alarmID(item("adhkar.morning.2100-01-01.1",
+                                                                 fireAt.addingTimeInterval(60))))
+    }
+
     @MainActor
     func testAuthorizationStatusesMapToTheModelsThreeStates() {
         XCTAssertEqual(UserNotificationCenterAdapter.authorization(.notDetermined), .notDetermined)

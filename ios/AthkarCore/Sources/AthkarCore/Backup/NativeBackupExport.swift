@@ -161,6 +161,8 @@ private enum Tables {
             location: active.map(entry),
             otherCities: others.isEmpty ? nil : others.map(entry),
             // Both turned off again reads as never set.
-            exits: try stored(.exitReminders, in: db).flatMap { $0.anyEnabled ? $0 : nil })
+            exits: try stored(.exitReminders, in: db).flatMap { $0.anyEnabled ? $0 : nil },
+            // Turned off again reads as never set.
+            followUps: try stored(.adhkarFollowUps, in: db).flatMap { $0.isEnabled ? $0 : nil })
     }
 }

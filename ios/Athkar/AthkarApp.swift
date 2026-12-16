@@ -12,6 +12,10 @@ struct AthkarApp: App {
         _launch = State(initialValue: launch)
         if case let .success(app) = launch {
             app.reminders.refreshScheduler = AppRefreshScheduler()
+            // The follow-ups' «منبّه»: AlarmKit, iOS 26 and later.
+            #if canImport(AlarmKit)
+            if #available(iOS 26.0, *) { app.reminders.alarms = AdhkarAlarmScheduler() }
+            #endif
         }
         let center = UNUserNotificationCenter.current()
         // No actions: the prayer category that carried «سجّل الصلاة» is cleared from earlier versions.

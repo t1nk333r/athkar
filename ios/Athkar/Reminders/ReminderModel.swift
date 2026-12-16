@@ -8,7 +8,8 @@ import Observation
 /// rebuilding replaces them instead of adding duplicates. Permission is asked only when a reminder is turned on.
 /// An opportunistic background refresh replans while the app is not opened (`runBackgroundRefresh()`).
 /// iOS's notification centre is reached through `ReminderNotificationCenter` (`ReminderNotifications.swift`), its
-/// background scheduler through `ReminderRefreshScheduler` (`BackgroundRefresh.swift`).
+/// background scheduler through `ReminderRefreshScheduler` (`BackgroundRefresh.swift`). With «منبّه» on iOS 26 and
+/// later, the adhkar follow-ups ring as AlarmKit alarms instead, through `ReminderAlarmScheduler`.
 @MainActor
 @Observable
 final class ReminderModel {
@@ -18,6 +19,8 @@ final class ReminderModel {
 
     private(set) var rules: [String: ReminderRule] = [:]
     private(set) var authorization: Authorization = .notDetermined
+    /// AlarmKit's permission, for the follow-ups' «منبّه»; `nil` where there are no alarms (before iOS 26).
+    private(set) var alarmAuthorization: Authorization?
     /// The earliest pending reminder as iOS holds it, after the last replan.
     private(set) var nextPending: (title: String, fireAt: Date)?
     /// What the diagnostics screen shows (NATIVE_APP_PLAN.md §8.4): counts and times, never worship data.
@@ -36,6 +39,10 @@ final class ReminderModel {
     @ObservationIgnored private(set) var replanTask: Task<Void, Never>?
     /// Asks iOS for the next background refresh; `nil` where there is none (the portable tests that do not set one).
     @ObservationIgnored var refreshScheduler: (any ReminderRefreshScheduler)?
+    /// Schedules the follow-ups as alarms; `nil` before iOS 26 and in the portable tests that do not set one.
+    @ObservationIgnored var alarms: (any ReminderAlarmScheduler)? {
+        didSet { alarmAuthorization = alarms?.authorization() }
+    }
     @ObservationIgnored private let diagnosticsStore: any ReminderDiagnosticsStore
     /// The zone of the last pass, which places the next background refresh after its midnight.
     @ObservationIgnored private var planZone: TimeZone = .current
@@ -52,6 +59,8 @@ final class ReminderModel {
         var asrSchool = AsrSchool.standard
         /// «صوت الأذان», which the reminders at a prayer's adhan sound.
         var adhanSound = AdhanSound.system
+        /// «إعادة التذكير» for the adhkar reminders.
+        var followUps = AdhkarFollowUps()
     }
 
     /// Counts and times for the diagnostics screen. A count is `nil` until a pass or a read sets it.
@@ -156,6 +165,21 @@ final class ReminderModel {
 
     func refreshAuthorization() async {
         authorization = await center.authorization()
+        alarmAuthorization = alarms?.authorization()
+    }
+
+    /// Asks for AlarmKit's permission if it was never asked: «منبّه» was turned on. A refusal is not an error; the
+    /// follow-ups then stay notifications.
+    func requestAlarmPermission() async {
+        guard let alarms else { return }
+        if alarms.authorization() == .notDetermined {
+            do {
+                try await alarms.requestAuthorization()
+            } catch {
+                report(error)
+            }
+        }
+        alarmAuthorization = alarms.authorization()
     }
 
     // MARK: Planning
@@ -194,6 +218,8 @@ final class ReminderModel {
 
         let status = await center.authorization()
         authorization = status
+        let alarmStatus = alarms?.authorization()
+        alarmAuthorization = alarmStatus
         guard isCurrent() else { return }
         let now = clock()
         let inputs = inputs(now)
@@ -210,16 +236,22 @@ final class ReminderModel {
                                               schedule: inputs.schedule, completeToday: inputs.completeToday,
                                               firedToday: firedToday,
                                               ramadan: inputs.ramadan, hijriOffset: inputs.hijriOffset,
-                                              exits: inputs.exits, asrSchool: inputs.asrSchool)
+                                              exits: inputs.exits, asrSchool: inputs.asrSchool,
+                                              followUps: inputs.followUps)
         }
-        let plan = result.notifications
+        // With «منبّه» allowed, the follow-ups ring as alarms and are not notifications too.
+        let rings = inputs?.followUps.alarm == true && alarmStatus == .allowed
+        let alarmPlan = rings ? result.notifications.filter(\.isFollowUp) : []
+        let plan = rings ? result.notifications.filter { !$0.isFollowUp } : result.notifications
 
         let wanted = Set(plan.map(\.id))
         let pending = await center.pendingRequests().map(\.id).filter(Self.isOwned)
         guard isCurrent() else { return }
         center.removePendingRequests(withIdentifiers: pending.filter { !wanted.contains($0) })
-        // Today's delivered adhkar reminder goes once its period is complete (`periodIsComplete`).
-        let settled = (inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }.sorted()
+        // Today's delivered adhkar reminder and its follow-ups go once its period is complete (`periodIsComplete`).
+        let firsts = (inputs?.completeToday ?? []).map { "adhkar.\($0.rawValue).\(today)" }
+        let followUps = delivered.map(\.id).filter { id in firsts.contains { id.hasPrefix($0 + ".") } }
+        let settled = (firsts + followUps).sorted()
         if !settled.isEmpty {
             center.removeDeliveredNotifications(withIdentifiers: settled)
         }
@@ -231,6 +263,15 @@ final class ReminderModel {
                                                      adhanSound: inputs?.adhanSound ?? .system))
             } catch {
                 // An outdated pass leaves the failure to the newer one, which adds every wanted request again.
+                if isCurrent() { report(error) }
+            }
+        }
+        // Without AlarmKit's permission the app has no alarms to keep or cancel, so AlarmKit is not asked.
+        if let alarms, alarmStatus == .allowed {
+            guard isCurrent() else { return }
+            do {
+                try await alarms.sync(alarmPlan)
+            } catch {
                 if isCurrent() { report(error) }
             }
         }
@@ -399,6 +440,17 @@ protocol ReminderNotificationCenter: AnyObject {
     /// Adds a request, replacing a pending one with the same ID. Cancellation does not stop it: once called, it
     /// completes.
     func add(_ request: ReminderRequest) async throws
+}
+
+/// The adhkar follow-ups as alarms (AlarmKit, iOS 26 and later): `AdhkarAlarmScheduler` in the app
+/// (`ReminderNotifications.swift`), a recording scheduler in the tests.
+@MainActor
+protocol ReminderAlarmScheduler: AnyObject {
+    func authorization() -> ReminderModel.Authorization
+    /// Asks for permission to schedule alarms.
+    func requestAuthorization() async throws
+    /// Leaves exactly `alarms` scheduled: adds the missing ones and cancels every other alarm the app scheduled.
+    func sync(_ alarms: [PlannedNotification]) async throws
 }
 
 /// Asks iOS for a background refresh: `BGTaskScheduler` in the app (`BackgroundRefresh.swift`), a recording scheduler

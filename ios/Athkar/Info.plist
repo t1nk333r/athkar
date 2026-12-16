@@ -69,6 +69,8 @@
 	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>يُستخدم المنبّه لإعادة تذكيرك بالأذكار إن لم تُكملها، حين تختار «منبّه» في «إعادة التذكير». لا يُضبط أي منبّه آخر.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>تُستخدم الكاميرا لقراءة رمز QR لنقل التقدّم من تطبيق الويب فقط. يُقرأ الرمز على جهازك، ولا تُحفظ الصور ولا تُرسل إلى أي جهة.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

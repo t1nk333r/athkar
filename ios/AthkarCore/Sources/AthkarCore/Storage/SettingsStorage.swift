@@ -88,6 +88,11 @@ extension SettingKey where Value == ExitReminders {
     public static var exitReminders: Self { Self(name: "exit_reminders", defaultValue: ExitReminders()) }
 }
 
+extension SettingKey where Value == AdhkarFollowUps {
+    /// «إعادة التذكير» (``AdhkarFollowUps``).
+    public static var adhkarFollowUps: Self { Self(name: "adhkar_follow_ups", defaultValue: AdhkarFollowUps()) }
+}
+
 extension SettingKey where Value == AdhanSound {
     /// «صوت الأذان» (``AdhanSound``): native only.
     public static var adhanSound: Self { Self(name: "adhan_sound", defaultValue: .system) }

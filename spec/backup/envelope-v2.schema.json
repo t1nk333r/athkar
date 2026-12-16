@@ -918,6 +918,26 @@
               "maximum": 120
             }
           }
+        },
+        "followUps": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["count", "interval", "alarm"],
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "interval": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 240
+            },
+            "alarm": {
+              "type": "boolean"
+            }
+          }
         }
       }
     }

@@ -366,14 +366,17 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         public var otherCities: [Location]?
         /// The `exit_reminders` setting, only when the user set it.
         public var exits: ExitReminders?
+        /// The `adhkar_follow_ups` setting, only while it is on.
+        public var followUps: AdhkarFollowUps?
 
         public init(rules: [Rule] = [], lastShown: [String: String] = [:], location: Location? = nil,
-                    otherCities: [Location]? = nil, exits: ExitReminders? = nil) {
+                    otherCities: [Location]? = nil, exits: ExitReminders? = nil, followUps: AdhkarFollowUps? = nil) {
             self.rules = rules
             self.lastShown = lastShown
             self.location = location
             self.otherCities = otherCities
             self.exits = exits
+            self.followUps = followUps
         }
 
         public struct Rule: Codable, Equatable, Sendable {
@@ -563,6 +566,10 @@ extension NativeBackup {
                 try checkRange(minutes, ExitReminders.leadRange, "reminders.exits.\(kind.rawValue)")
             }
         }
+        if let followUps = reminders.followUps {
+            try checkRange(followUps.count, AdhkarFollowUps.countRange, "reminders.followUps.count")
+            try checkRange(followUps.interval, AdhkarFollowUps.intervalRange, "reminders.followUps.interval")
+        }
 
         if let selected = tasbih.selected { try checkID(selected, "tasbih.selected") }
         if let target = tasbih.target { try checkRange(target, 0...9999, "tasbih.target") }
@@ -720,6 +727,7 @@ extension KeyShape {
                 "location": city,
                 "otherCities": .list(city),
                 "exits": object(["asr", "midnight"]),
+                "followUps": object(["count", "interval", "alarm"]),
             ]),
         ])
     }()
