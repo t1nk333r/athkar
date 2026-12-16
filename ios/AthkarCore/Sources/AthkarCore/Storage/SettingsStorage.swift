@@ -120,6 +120,9 @@ extension SettingKey where Value == Bool {
     /// «التنقل دون إكمال العدد»: «التالي» and a forward swipe leave a card whose count is not finished, in every deck,
     /// without counting it (the PWA's `athkar-advance-unfinished-v1`).
     public static var advanceUnfinished: Self { Self(name: "advance_unfinished", defaultValue: false) }
+    /// «منبّه» in «تنبيهات الصلاة»: on iOS 26 and later, each prayer's reminder rings as an AlarmKit alarm instead of
+    /// arriving as a notification. Native only.
+    public static var prayerAlarm: Self { Self(name: "prayer_alarm", defaultValue: false) }
 }
 
 extension SettingKey where Value == String {

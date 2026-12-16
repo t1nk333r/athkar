@@ -46,7 +46,9 @@ private enum Tables {
             // Left out while off, so the file stays readable by an app that predates the setting.
             advanceUnfinished: try stored(.advanceUnfinished, in: db).flatMap { $0 ? true : nil },
             // Left out for «الافتراضي», likewise.
-            adhanSound: try stored(.adhanSound, in: db).flatMap { $0 == .system ? nil : $0 })
+            adhanSound: try stored(.adhanSound, in: db).flatMap { $0 == .system ? nil : $0 },
+            // Left out while off, likewise.
+            prayerAlarm: try stored(.prayerAlarm, in: db).flatMap { $0 ? true : nil })
     }
 
     static func prayerSettings(in db: Database) throws -> NativeBackup.PrayerSettings {

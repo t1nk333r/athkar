@@ -135,11 +135,48 @@ final class ReminderNotificationsTests: XCTestCase {
             PlannedNotification(id: id, target: .adhkar(.morning), localDate: "2100-01-01", fireAt: at,
                                 offsetMinutes: 90, isCatchUp: false, followUp: 1)
         }
-        let id = AdhkarAlarmScheduler.alarmID(item("adhkar.morning.2100-01-01.1", fireAt))
-        XCTAssertEqual(id, AdhkarAlarmScheduler.alarmID(item("adhkar.morning.2100-01-01.1", fireAt)))
-        XCTAssertNotEqual(id, AdhkarAlarmScheduler.alarmID(item("adhkar.morning.2100-01-01.2", fireAt)))
-        XCTAssertNotEqual(id, AdhkarAlarmScheduler.alarmID(item("adhkar.morning.2100-01-01.1",
+        let id = AlarmKitReminderScheduler.alarmID(item("adhkar.morning.2100-01-01.1", fireAt))
+        XCTAssertEqual(id, AlarmKitReminderScheduler.alarmID(item("adhkar.morning.2100-01-01.1", fireAt)))
+        XCTAssertNotEqual(id, AlarmKitReminderScheduler.alarmID(item("adhkar.morning.2100-01-01.2", fireAt)))
+        XCTAssertNotEqual(id, AlarmKitReminderScheduler.alarmID(item("adhkar.morning.2100-01-01.1",
                                                                  fireAt.addingTimeInterval(60))))
+    }
+
+    /// A prayer's reminder is Time Sensitive, before the adhan or at it, a catch-up too; an exit reminder stays active.
+    @MainActor
+    func testAPrayerReminderIsTimeSensitive() {
+        XCTAssertEqual(UserNotificationCenterAdapter.request(fajrRequest()).content.interruptionLevel, .timeSensitive)
+        for (offset, catchUp) in [(0, false), (0, true)] {
+            let item = PlannedNotification(id: "prayer.isha.2100-01-01", target: .prayer(.isha),
+                                           localDate: "2100-01-01", fireAt: fajrReminder, offsetMinutes: offset,
+                                           isCatchUp: catchUp)
+            XCTAssertEqual(ReminderModel.content(item, ruleId: "prayer_isha").interruptionLevel, .timeSensitive)
+        }
+        let exit = PlannedNotification(id: "exit.midnight.2100-01-01", target: .exit(.midnight),
+                                       localDate: "2100-01-01", fireAt: fajrReminder, offsetMinutes: -30,
+                                       isCatchUp: false)
+        XCTAssertEqual(ReminderModel.content(exit, ruleId: "exit_midnight").interruptionLevel, .active)
+    }
+
+    /// A prayer's alarm at its adhan changes ID with «صوت الأذان»'s part in it, so a replan replaces it with one that
+    /// rings the new sound; one before the adhan, or a follow-up, keeps its ID.
+    @MainActor
+    func testAPrayerAlarmIDFollowsTheAdhanSound() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("AlarmKit needs iOS 26") }
+        func item(_ offset: Int) -> PlannedNotification {
+            PlannedNotification(id: "prayer.dhuhr.2100-01-01", target: .prayer(.dhuhr), localDate: "2100-01-01",
+                                fireAt: fajrReminder, offsetMinutes: offset, isCatchUp: false)
+        }
+        let ids = AdhanSound.allCases.map { AlarmKitReminderScheduler.alarmID(item(0), adhanSound: $0) }
+        XCTAssertEqual(Set(ids).count, 3)
+        XCTAssertEqual(ids[0], AlarmKitReminderScheduler.alarmID(item(0)))
+        let before = AdhanSound.allCases.map { AlarmKitReminderScheduler.alarmID(item(-10), adhanSound: $0) }
+        XCTAssertEqual(Set(before).count, 1)
+        let followUp = PlannedNotification(id: "adhkar.morning.2100-01-01.1", target: .adhkar(.morning),
+                                           localDate: "2100-01-01", fireAt: fajrReminder, offsetMinutes: 90,
+                                           isCatchUp: false, followUp: 1)
+        XCTAssertEqual(AlarmKitReminderScheduler.alarmID(followUp, adhanSound: .full),
+                       AlarmKitReminderScheduler.alarmID(followUp))
     }
 
     @MainActor

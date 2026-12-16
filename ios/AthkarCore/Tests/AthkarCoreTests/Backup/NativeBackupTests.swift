@@ -168,6 +168,28 @@ struct NativeBackupRoundTripTests {
         #expect(!text.contains(#""adhanSound""#))
     }
 
+    /// «منبّه» for the prayer reminders is left out while off, goes out once on and comes back on restore; the example,
+    /// from before the setting, restores it off.
+    @Test func prayerAlarmRoundTripsAndAnOlderFileRestoresItOff() throws {
+        let file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        #expect(file.preferences.prayerAlarm == nil)
+        let database = try imported(nativeFile)
+        #expect(try database.settings.value(for: .prayerAlarm) == false)
+
+        try database.settings.set(true, for: .prayerAlarm)
+        let exported = try exportNative(database, like: file)
+        #expect(exported.preferences.prayerAlarm == true)
+        #expect(try JSONValue(data: exported.encoded())["preferences"]?["prayerAlarm"] == .bool(true))
+        let restored = try AppDatabase.inMemory()
+        try importer(restored).importFile(try BackupFile.decode(exported.encoded()))
+        #expect(try restored.settings.value(for: .prayerAlarm) == true)
+
+        // Turned off again, it is left out, so the file stays readable by an app that predates the setting.
+        try database.settings.set(false, for: .prayerAlarm)
+        let text = String(decoding: try exportNative(database, like: file).encoded(), as: UTF8.self)
+        #expect(!text.contains(#""prayerAlarm""#))
+    }
+
     @Test func emptyDatabaseExportsEmptySections() throws {
         let backup = try BackupExporter(database: AppDatabase.inMemory()).exportNative(
             timeZone: "UTC", exportedAt: Instant.at("2026-10-31T00:00:00.000Z"))
