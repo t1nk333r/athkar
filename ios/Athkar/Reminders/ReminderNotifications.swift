@@ -152,7 +152,7 @@ final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
     }
 
     func requestAuthorization() async throws {
-        _ = try await manager.requestAuthorization()
+        try await Self.askForAuthorization()
     }
 
     func sync(_ alarms: [PlannedNotification]) async throws {
@@ -164,8 +164,23 @@ final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
         }
         let held = Set(scheduled.map(\.id))
         for (id, item) in wanted where !held.contains(id) {
-            _ = try await manager.schedule(id: id, configuration: Self.configuration(item, id: id))
+            let period: Period = switch item.target {
+            case .adhkar(let period): period
+            default: .morning
+            }
+            try await Self.schedule(id: id, at: item.fireAt, period: period, title: AdhkarSessionModel.title(period))
         }
+    }
+
+    // AlarmManager is not Sendable: its async calls run off the main actor, on `AlarmManager.shared` read there.
+
+    private nonisolated static func askForAuthorization() async throws {
+        _ = try await AlarmManager.shared.requestAuthorization()
+    }
+
+    private nonisolated static func schedule(id: UUID, at fireAt: Date, period: Period, title: String) async throws {
+        _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration(id: id, at: fireAt,
+                                                                                        period: period, title: title))
     }
 
     /// A UUID from the SHA-256 of the request ID and the fire time (version 5's layout).
@@ -178,21 +193,17 @@ final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
                            b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]))
     }
 
-    private static func configuration(_ item: PlannedNotification, id: UUID)
+    private nonisolated static func configuration(id: UUID, at fireAt: Date, period: Period, title: String)
         -> AlarmManager.AlarmConfiguration<AdhkarAlarmMetadata> {
-        let period: Period = switch item.target {
-        case .adhkar(let period): period
-        default: .morning
-        }
         let alert = AlarmPresentation.Alert(
-            title: LocalizedStringResource(stringLiteral: AdhkarSessionModel.title(period)),
+            title: LocalizedStringResource(stringLiteral: title),
             stopButton: AlarmButton(text: "إيقاف", textColor: .white, systemImageName: "stop.circle"),
             secondaryButton: AlarmButton(text: "افتح الأذكار", textColor: .white, systemImageName: "book"),
             secondaryButtonBehavior: .custom)
         let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert),
                                          metadata: AdhkarAlarmMetadata(period: period.rawValue),
                                          tintColor: Color(red: 0.16, green: 0.45, blue: 0.36))
-        return AlarmManager.AlarmConfiguration(countdownDuration: nil, schedule: .fixed(item.fireAt),
+        return AlarmManager.AlarmConfiguration(countdownDuration: nil, schedule: .fixed(fireAt),
                                                attributes: attributes,
                                                stopIntent: StopAdhkarAlarmIntent(alarmID: id.uuidString),
                                                secondaryIntent: OpenAdhkarAlarmIntent(alarmID: id.uuidString,
