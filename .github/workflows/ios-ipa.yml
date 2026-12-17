@@ -166,7 +166,8 @@ jobs:
   tests:
     name: Mac tests the changes reach
     runs-on: xcode-27
-    timeout-minutes: 120
+    # A run of every class took 1h32m to 1h54m in December 2026, and ran past 2h on two 1.24 (25) attempts.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
