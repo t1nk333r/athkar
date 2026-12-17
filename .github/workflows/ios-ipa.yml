@@ -166,7 +166,9 @@ jobs:
   tests:
     name: Mac tests the changes reach
     runs-on: xcode-27
-    # A run of every class took 1h32m to 1h54m in December 2026, and ran past 2h on two 1.24 (25) attempts.
+    # A run of every class took 1h32m to 1h54m in December 2026. From the 1.24 (25) tag on, runs hung until
+    # the job limit, two hours and then three, and a canceled job keeps no log, so each test also gets ten
+    # minutes (-default-test-execution-time-allowance): a test that hangs fails under its own name.
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
@@ -312,6 +314,7 @@ jobs:
             status=0
             xcodebuild -project ios/Athkar.xcodeproj -scheme Athkar \
               -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
               -derivedDataPath "$RUNNER_TEMP/DerivedData" \
               -resultBundlePath "$RUNNER_TEMP/tests-$round.xcresult" \
               CODE_SIGNING_ALLOWED=NO "$action" "${selection[@]}" 2>&1 \
@@ -369,7 +372,9 @@ jobs:
         if: always() && steps.select.outputs.run == '1'
         with:
           name: tests-xcresult
-          path: ${{ runner.temp }}/tests-*.xcresult
+          path: |
+            ${{ runner.temp }}/tests-*.xcresult
+            ${{ runner.temp }}/tests.log
           if-no-files-found: ignore
 
   store-screenshots:
