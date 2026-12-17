@@ -167,8 +167,8 @@ jobs:
     name: Mac tests the changes reach
     runs-on: xcode-27
     # A run of every class took 1h32m to 1h54m in December 2026. From the 1.24 (25) tag on, runs hung until
-    # the job limit, two hours and then three, and a canceled job keeps no log, so each test also gets ten
-    # minutes (-default-test-execution-time-allowance): a test that hangs fails under its own name.
+    # the job limit, two hours and then three, and a canceled job keeps no log. So each test gets ten
+    # minutes (-default-test-execution-time-allowance), and the test step has its own, lower limit.
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
@@ -268,6 +268,9 @@ jobs:
 
       - name: Run them on a simulator
         if: steps.select.outputs.run == '1'
+        # Below the job's limit, so that a hang fails this step and the steps after it still save
+        # the logs: a job canceled at its own limit keeps no log at all.
+        timeout-minutes: 150
         env:
           ONLY: ${{ steps.select.outputs.only }}
           DEVICE: ${{ steps.simulator.outputs.device }}
@@ -375,6 +378,7 @@ jobs:
           path: |
             ${{ runner.temp }}/tests-*.xcresult
             ${{ runner.temp }}/tests.log
+            ${{ runner.temp }}/round.log
           if-no-files-found: ignore
 
   store-screenshots:
