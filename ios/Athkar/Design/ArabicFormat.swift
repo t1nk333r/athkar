@@ -59,6 +59,18 @@ enum ArabicFormat {
         return hourWords + " و" + minuteWords
     }
 
+    /// A time left worded to follow «بعد», as ``minutesLeft(_:)`` under a day; from a day on, in days and whole hours:
+    /// «يوم»، «يوم و٣ ساعات»، «يومين وساعة»، «٣ أيام». `total` is in minutes and at least 1.
+    static func timeLeft(minutes total: Int) -> String {
+        let day = 24 * 60
+        guard total >= day else { return minutesLeft(total) }
+        let days = total / day
+        let hours = total % day / 60
+        let dayWords = counted(days, one: "يوم", two: "يومين", few: "أيام", many: "يومًا")
+        if hours == 0 { return dayWords }
+        return dayWords + " و" + counted(hours, one: "ساعة", two: "ساعتين", few: "ساعات", many: "ساعة")
+    }
+
     /// Minutes and seconds left, «١٤:٥٩», «٠:٠٥».
     static func countdown(seconds total: Int) -> String {
         let seconds = max(0, total)

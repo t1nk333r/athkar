@@ -76,6 +76,11 @@ final class AppModel {
     var otherLayout: OtherLayout {
         didSet { flags.set(otherLayout.rawValue, forKey: Self.otherLayoutKey) }
     }
+    /// How a tap on a time still to come in «أوقات الصلاة» shows the time left to it, chosen in الإعدادات. Kept in
+    /// `flags` on this device, as ``otherLayout``: a backup leaves it out.
+    var timeLeftStyle: TimeLeftStyle {
+        didSet { flags.set(timeLeftStyle.rawValue, forKey: Self.timeLeftStyleKey) }
+    }
     /// A deck is on screen (not the أخرى list, nor «مسبحة»).
     var showsDeck: Bool { tab != .other || otherSection?.deck != nil }
     /// «مسبحة» is on screen.
@@ -171,6 +176,7 @@ final class AppModel {
             showsWhatsNew = false
         }
         otherLayout = flags.string(forKey: Self.otherLayoutKey).flatMap(OtherLayout.init(rawValue:)) ?? .list
+        timeLeftStyle = flags.string(forKey: Self.timeLeftStyleKey).flatMap(TimeLeftStyle.init(rawValue:)) ?? .inline
         rootTab = flags.string(forKey: Self.rootTabKey).flatMap(RootTab.init(rawValue:)) ?? .adhkar
         applyAdvanceUnfinished()
         reportFailure = { [weak self] error in
@@ -269,6 +275,7 @@ final class AppModel {
             }
             UserDefaults.standard.removeObject(forKey: importOfferClosedKey)
             UserDefaults.standard.removeObject(forKey: otherLayoutKey)
+            UserDefaults.standard.removeObject(forKey: timeLeftStyleKey)
             UserDefaults.standard.removeObject(forKey: rootTabKey)
             UserDefaults.standard.removeObject(forKey: whatsNewSeenKey)
         }
@@ -438,6 +445,7 @@ final class AppModel {
 
     static let importOfferClosedKey = "onboarding.webImportOfferClosed"
     static let otherLayoutKey = "display.otherLayout"
+    static let timeLeftStyleKey = "display.timeLeftStyle"
     static let rootTabKey = "display.rootTab"
     /// The «ما الجديد» last closed, by ``whatsNewRelease``.
     static let whatsNewSeenKey = "onboarding.whatsNewSeen"
@@ -472,7 +480,8 @@ final class AppModel {
 
     /// «حذف كل البيانات» (spec/schema.md "Delete all data"): every user table is emptied in one transaction, then
     /// every model reads the empty tables, the reminders are replanned (nothing is planned) and every pending and
-    /// delivered notification, the diagnostics times, the import offer's flag and the أخرى layout are cleared.
+    /// delivered notification, the diagnostics times, the import offer's flag, the أخرى layout and the time-left style
+    /// are cleared.
     /// Returns whether the data was deleted; a failure is reported and changes nothing.
     @discardableResult
     func deleteAllData() async -> Bool {
@@ -486,6 +495,8 @@ final class AppModel {
         offersWebImport = true
         otherLayout = .list
         flags.removeObject(forKey: Self.otherLayoutKey)
+        timeLeftStyle = .inline
+        flags.removeObject(forKey: Self.timeLeftStyleKey)
         rootTab = .adhkar
         moreSection = nil
         flags.removeObject(forKey: Self.rootTabKey)
