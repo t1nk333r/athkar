@@ -8,8 +8,9 @@ import Observation
 /// rebuilding replaces them instead of adding duplicates. Permission is asked only when a reminder is turned on.
 /// An opportunistic background refresh replans while the app is not opened (`runBackgroundRefresh()`).
 /// iOS's notification centre is reached through `ReminderNotificationCenter` (`ReminderNotifications.swift`), its
-/// background scheduler through `ReminderRefreshScheduler` (`BackgroundRefresh.swift`). With «منبّه» on iOS 26 and
-/// later, the adhkar follow-ups ring as AlarmKit alarms instead, through `ReminderAlarmScheduler`.
+/// background scheduler through `ReminderRefreshScheduler` (`BackgroundRefresh.swift`). On iOS 26 and later, the adhkar
+/// follow-ups with their «منبّه», and the prayer reminders with theirs, ring as AlarmKit alarms instead, through
+/// `ReminderAlarmScheduler`.
 @MainActor
 @Observable
 final class ReminderModel {
@@ -19,7 +20,8 @@ final class ReminderModel {
 
     private(set) var rules: [String: ReminderRule] = [:]
     private(set) var authorization: Authorization = .notDetermined
-    /// AlarmKit's permission, for the follow-ups' «منبّه»; `nil` where there are no alarms (before iOS 26).
+    /// AlarmKit's permission, for the «منبّه» of the follow-ups and the prayers; `nil` where there are no alarms (before
+    /// iOS 26).
     private(set) var alarmAuthorization: Authorization?
     /// The earliest pending reminder as iOS holds it, after the last replan.
     private(set) var nextPending: (title: String, fireAt: Date)?
@@ -39,7 +41,7 @@ final class ReminderModel {
     @ObservationIgnored private(set) var replanTask: Task<Void, Never>?
     /// Asks iOS for the next background refresh; `nil` where there is none (the portable tests that do not set one).
     @ObservationIgnored var refreshScheduler: (any ReminderRefreshScheduler)?
-    /// Schedules the follow-ups as alarms; `nil` before iOS 26 and in the portable tests that do not set one.
+    /// Schedules the alarms; `nil` before iOS 26 and in the portable tests that do not set one.
     @ObservationIgnored var alarms: (any ReminderAlarmScheduler)? {
         didSet { alarmAuthorization = alarms?.authorization() }
     }
@@ -61,6 +63,8 @@ final class ReminderModel {
         var adhanSound = AdhanSound.system
         /// «إعادة التذكير» for the adhkar reminders.
         var followUps = AdhkarFollowUps()
+        /// «منبّه» for the prayer reminders.
+        var prayerAlarm = false
     }
 
     /// Counts and times for the diagnostics screen. A count is `nil` until a pass or a read sets it.
@@ -168,8 +172,8 @@ final class ReminderModel {
         alarmAuthorization = alarms?.authorization()
     }
 
-    /// Asks for AlarmKit's permission if it was never asked: «منبّه» was turned on. A refusal is not an error; the
-    /// follow-ups then stay notifications.
+    /// Asks for AlarmKit's permission if it was never asked: a «منبّه» was turned on. A refusal is not an error; the
+    /// reminders then stay notifications.
     func requestAlarmPermission() async {
         guard let alarms else { return }
         if alarms.authorization() == .notDetermined {
@@ -239,10 +243,19 @@ final class ReminderModel {
                                               exits: inputs.exits, asrSchool: inputs.asrSchool,
                                               followUps: inputs.followUps)
         }
-        // With «منبّه» allowed, the follow-ups ring as alarms and are not notifications too.
-        let rings = inputs?.followUps.alarm == true && alarmStatus == .allowed
-        let alarmPlan = rings ? result.notifications.filter(\.isFollowUp) : []
-        let plan = rings ? result.notifications.filter { !$0.isFollowUp } : result.notifications
+        // With «منبّه» allowed, the follow-ups and the prayer reminders it is on for ring as alarms and are not
+        // notifications too. One list holds them all: a sync cancels every alarm it is not given.
+        let alarmsAllowed = alarmStatus == .allowed
+        let followUpSetting = inputs?.followUps ?? AdhkarFollowUps()
+        let prayerAlarm = inputs?.prayerAlarm ?? false
+        let rings = { (item: PlannedNotification) in
+            alarmsAllowed && Self.ringsAsAlarm(item, followUps: followUpSetting, prayerAlarm: prayerAlarm)
+        }
+        let alarmPlan = result.notifications.filter(rings)
+        let plan = result.notifications.filter { item in
+            // A prayer's catch-up would repeat an alarm that may already have rung: the app cannot tell.
+            !rings(item) && !(alarmsAllowed && prayerAlarm && item.isCatchUp && Self.isPrayer(item))
+        }
 
         let wanted = Set(plan.map(\.id))
         let pending = await center.pendingRequests().map(\.id).filter(Self.isOwned)
@@ -270,7 +283,7 @@ final class ReminderModel {
         if let alarms, alarmStatus == .allowed {
             guard isCurrent() else { return }
             do {
-                try await alarms.sync(alarmPlan)
+                try await alarms.sync(alarmPlan, adhanSound: inputs?.adhanSound ?? .system)
             } catch {
                 if isCurrent() { report(error) }
             }
@@ -367,6 +380,19 @@ final class ReminderModel {
 
     private static func isOwned(_ id: String) -> Bool { ownedPrefixes.contains { id.hasPrefix($0) } }
 
+    /// Whether a planned reminder rings as an alarm while AlarmKit is allowed: a follow-up with «إعادة التذكير»'s
+    /// «منبّه», a prayer's reminder with «تنبيهات الصلاة»'s, unless it is a catch-up, which fires at once.
+    nonisolated static func ringsAsAlarm(_ item: PlannedNotification, followUps: AdhkarFollowUps,
+                                         prayerAlarm: Bool) -> Bool {
+        if item.isFollowUp { return followUps.alarm }
+        return prayerAlarm && isPrayer(item) && !item.isCatchUp
+    }
+
+    nonisolated static func isPrayer(_ item: PlannedNotification) -> Bool {
+        if case .prayer = item.target { return true }
+        return false
+    }
+
     /// Delivered notifications become `lastShown` (the PWA's `reminderPreferences.lastShown`), so a replan the same
     /// day neither repeats nor catches them up.
     private func recordDelivered(_ delivered: [DeliveredReminder], today: String, zone: TimeZone) {
@@ -442,7 +468,7 @@ protocol ReminderNotificationCenter: AnyObject {
     func add(_ request: ReminderRequest) async throws
 }
 
-/// The adhkar follow-ups as alarms (AlarmKit, iOS 26 and later): `AdhkarAlarmScheduler` in the app
+/// The reminders that ring as alarms (AlarmKit, iOS 26 and later): `AlarmKitReminderScheduler` in the app
 /// (`ReminderNotifications.swift`), a recording scheduler in the tests.
 @MainActor
 protocol ReminderAlarmScheduler: AnyObject {
@@ -450,7 +476,8 @@ protocol ReminderAlarmScheduler: AnyObject {
     /// Asks for permission to schedule alarms.
     func requestAuthorization() async throws
     /// Leaves exactly `alarms` scheduled: adds the missing ones and cancels every other alarm the app scheduled.
-    func sync(_ alarms: [PlannedNotification]) async throws
+    /// «صوت الأذان» decides what a prayer's alarm at its adhan rings.
+    func sync(_ alarms: [PlannedNotification], adhanSound: AdhanSound) async throws
 }
 
 /// Asks iOS for a background refresh: `BGTaskScheduler` in the app (`BackgroundRefresh.swift`), a recording scheduler

@@ -98,6 +98,9 @@
             "takbeer",
             "full"
           ]
+        },
+        "prayerAlarm": {
+          "type": "boolean"
         }
       }
     },

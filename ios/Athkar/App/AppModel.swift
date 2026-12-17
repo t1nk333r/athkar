@@ -198,7 +198,8 @@ final class AppModel {
                 exits: prayer.exitReminders,
                 asrSchool: prayer.settings.asrSchool,
                 adhanSound: prayer.adhanSound,
-                followUps: prayer.adhkarFollowUps)
+                followUps: prayer.adhkarFollowUps,
+                prayerAlarm: prayer.prayerAlarm)
         }
         // A Ramadan reminder turned on asks for permission, as a rule does; any change replans.
         ramadan.didChangeReminders = { [weak self] enabled in

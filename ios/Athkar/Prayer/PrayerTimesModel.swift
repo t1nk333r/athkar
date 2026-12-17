@@ -21,6 +21,8 @@ final class PrayerTimesModel {
     private(set) var adhkarFollowUps: AdhkarFollowUps
     /// «صوت الأذان» (`adhan_sound`), which the reminders at each adhan sound.
     private(set) var adhanSound: AdhanSound
+    /// «منبّه» (`prayer_alarm`): on iOS 26 and later, each prayer's reminder rings as an alarm.
+    private(set) var prayerAlarm: Bool
     /// Days from today of the schedule on screen.
     private(set) var dayOffset = 0
     private(set) var isLocating = false
@@ -54,6 +56,7 @@ final class PrayerTimesModel {
         exitReminders = try settingsRepository.value(for: .exitReminders)
         adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
         adhanSound = try settingsRepository.value(for: .adhanSound)
+        prayerAlarm = try settingsRepository.value(for: .prayerAlarm)
         publishWidget()
     }
 
@@ -204,6 +207,7 @@ final class PrayerTimesModel {
             exitReminders = try settingsRepository.value(for: .exitReminders)
             adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
             adhanSound = try settingsRepository.value(for: .adhanSound)
+            prayerAlarm = try settingsRepository.value(for: .prayerAlarm)
         } catch {
             report(error)
         }
@@ -222,6 +226,7 @@ final class PrayerTimesModel {
             exitReminders = try settingsRepository.value(for: .exitReminders)
             adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
             adhanSound = try settingsRepository.value(for: .adhanSound)
+            prayerAlarm = try settingsRepository.value(for: .prayerAlarm)
             locationProblem = nil
         } catch {
             report(error)
@@ -275,6 +280,20 @@ final class PrayerTimesModel {
         do {
             try settingsRepository.set(followUps, for: .adhkarFollowUps)
             adhkarFollowUps = followUps
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+
+    /// Stores «منبّه» for the prayer reminders. Returns whether it was stored; a refused write is reported and changes
+    /// nothing.
+    @discardableResult
+    func setPrayerAlarm(_ on: Bool) -> Bool {
+        do {
+            try settingsRepository.set(on, for: .prayerAlarm)
+            prayerAlarm = on
             return true
         } catch {
             report(error)

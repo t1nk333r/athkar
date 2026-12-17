@@ -2,6 +2,7 @@ import AthkarCore
 import Foundation
 import UserNotifications
 #if canImport(AlarmKit)
+import ActivityKit
 import AlarmKit
 import AppIntents
 import CryptoKit
@@ -113,6 +114,9 @@ extension ReminderModel {
             content.title = "صلاة \(name)"
             content.body = prayerBody(name, offsetMinutes: item.offsetMinutes)
             content.threadIdentifier = "prayer"
+            // Through a Focus and the scheduled summary, where the app has the entitlement. The ring/silent switch
+            // still silences it; «منبّه» rings through that on iOS 26 and later.
+            content.interruptionLevel = .timeSensitive
         case .ramadan(let kind):
             content.title = RamadanText.title(kind)
             content.body = RamadanText.body(kind)
@@ -134,12 +138,13 @@ extension ReminderModel {
 }
 
 #if canImport(AlarmKit)
-/// `ReminderAlarmScheduler` on AlarmKit (iOS 26 and later): the adhkar follow-ups ring as alarms, through silent mode
-/// and a Focus, with «إيقاف» and «افتح الأذكار». An alarm's ID derives from its request ID and fire time, so a replan
-/// keeps an unchanged alarm and replaces a moved one.
+/// `ReminderAlarmScheduler` on AlarmKit (iOS 26 and later). The adhkar follow-ups ring with «إيقاف» and «افتح الأذكار»,
+/// the prayer reminders with «إيقاف» and «أوقات الصلاة» (or «الأذان كاملًا»), through silent mode and a Focus. An
+/// alarm's ID derives from its request ID, fire time and sound, so a replan keeps an unchanged alarm and replaces a
+/// moved or changed one.
 @available(iOS 26.0, *)
 @MainActor
-final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
+final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
     private var manager: AlarmManager { AlarmManager.shared }
 
     func authorization() -> ReminderModel.Authorization {
@@ -155,8 +160,9 @@ final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
         try await Self.askForAuthorization()
     }
 
-    func sync(_ alarms: [PlannedNotification]) async throws {
-        let wanted = Dictionary(alarms.map { (Self.alarmID($0), $0) }, uniquingKeysWith: { first, _ in first })
+    func sync(_ alarms: [PlannedNotification], adhanSound: AdhanSound) async throws {
+        let wanted = Dictionary(alarms.map { (Self.alarmID($0, adhanSound: adhanSound), $0) },
+                                uniquingKeysWith: { first, _ in first })
         let scheduled = try manager.alarms
         // One ringing now is left to the user's «إيقاف»: its time has passed, so no plan holds it.
         for alarm in scheduled where wanted[alarm.id] == nil && alarm.state != .alerting {
@@ -164,11 +170,19 @@ final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
         }
         let held = Set(scheduled.map(\.id))
         for (id, item) in wanted where !held.contains(id) {
-            let period: Period = switch item.target {
-            case .adhkar(let period): period
-            default: .morning
+            switch item.target {
+            case .prayer(let key):
+                try await Self.schedulePrayer(id: id, at: item.fireAt, prayer: key.rawValue,
+                                              title: "صلاة \(PrayerNames.name(key.prayerTime))",
+                                              takbeer: adhanSound.notificationSound(for: item) == .takbeer,
+                                              playsAdhan: adhanSound.playsFullAdhan(for: item))
+            case .adhkar(let period):
+                try await Self.schedule(id: id, at: item.fireAt, period: period,
+                                        title: AdhkarSessionModel.title(period))
+            default:
+                // Only follow-ups and prayer reminders ring (`ReminderModel.ringsAsAlarm`).
+                continue
             }
-            try await Self.schedule(id: id, at: item.fireAt, period: period, title: AdhkarSessionModel.title(period))
         }
     }
 
@@ -183,15 +197,27 @@ final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
                                                                                         period: period, title: title))
     }
 
-    /// A UUID from the SHA-256 of the request ID and the fire time (version 5's layout).
-    nonisolated static func alarmID(_ item: PlannedNotification) -> UUID {
-        let key = "\(item.id)@\(Int(item.fireAt.timeIntervalSince1970.rounded()))"
+    private nonisolated static func schedulePrayer(id: UUID, at fireAt: Date, prayer: String, title: String,
+                                                   takbeer: Bool, playsAdhan: Bool) async throws {
+        _ = try await AlarmManager.shared.schedule(
+            id: id, configuration: prayerConfiguration(id: id, at: fireAt, prayer: prayer, title: title,
+                                                       takbeer: takbeer, playsAdhan: playsAdhan))
+    }
+
+    /// A UUID from the SHA-256 of the request ID, the fire time and, for a prayer's alarm at its adhan, «صوت الأذان»'s
+    /// part in it (version 5's layout). A follow-up's key is the request ID and fire time alone.
+    nonisolated static func alarmID(_ item: PlannedNotification, adhanSound: AdhanSound = .system) -> UUID {
+        var key = "\(item.id)@\(Int(item.fireAt.timeIntervalSince1970.rounded()))"
+        if adhanSound.notificationSound(for: item) == .takbeer { key += "#takbeer" }
+        if adhanSound.playsFullAdhan(for: item) { key += "#adhan" }
         var b = Array(SHA256.hash(data: Data(key.utf8)).prefix(16))
         b[6] = (b[6] & 0x0F) | 0x50
         b[8] = (b[8] & 0x3F) | 0x80
         return UUID(uuid: (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
                            b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]))
     }
+
+    private nonisolated static let tint = Color(red: 0.16, green: 0.45, blue: 0.36)
 
     private nonisolated static func configuration(id: UUID, at fireAt: Date, period: Period, title: String)
         -> AlarmManager.AlarmConfiguration<AdhkarAlarmMetadata> {
@@ -202,12 +228,39 @@ final class AdhkarAlarmScheduler: ReminderAlarmScheduler {
             secondaryButtonBehavior: .custom)
         let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert),
                                          metadata: AdhkarAlarmMetadata(period: period.rawValue),
-                                         tintColor: Color(red: 0.16, green: 0.45, blue: 0.36))
+                                         tintColor: tint)
         return AlarmManager.AlarmConfiguration(countdownDuration: nil, schedule: .fixed(fireAt),
                                                attributes: attributes,
                                                stopIntent: StopAdhkarAlarmIntent(alarmID: id.uuidString),
                                                secondaryIntent: OpenAdhkarAlarmIntent(alarmID: id.uuidString,
                                                                                       period: period.rawValue))
+    }
+
+    /// A prayer's alarm: the takbeer (`adhan-takbeer.caf`, the notification's sound) with «التكبير» or «الأذان
+    /// كاملًا» at the adhan, the system's alarm sound otherwise. With «الأذان كاملًا» its second button opens the app
+    /// and plays the whole adhan, as tapping the notification does.
+    private nonisolated static func prayerConfiguration(id: UUID, at fireAt: Date, prayer: String, title: String,
+                                                        takbeer: Bool, playsAdhan: Bool)
+        -> AlarmManager.AlarmConfiguration<PrayerAlarmMetadata> {
+        let secondary = playsAdhan
+            ? AlarmButton(text: "الأذان كاملًا", textColor: .white, systemImageName: "speaker.wave.2")
+            : AlarmButton(text: "أوقات الصلاة", textColor: .white, systemImageName: "clock")
+        let alert = AlarmPresentation.Alert(
+            title: LocalizedStringResource(stringLiteral: title),
+            stopButton: AlarmButton(text: "إيقاف", textColor: .white, systemImageName: "stop.circle"),
+            secondaryButton: secondary,
+            secondaryButtonBehavior: .custom)
+        let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert),
+                                         metadata: PrayerAlarmMetadata(prayer: prayer),
+                                         tintColor: tint)
+        let sound: AlertConfiguration.AlertSound = takbeer ? .named("adhan-takbeer.caf") : .default
+        return AlarmManager.AlarmConfiguration(countdownDuration: nil, schedule: .fixed(fireAt),
+                                               attributes: attributes,
+                                               stopIntent: StopAdhkarAlarmIntent(alarmID: id.uuidString),
+                                               secondaryIntent: OpenPrayerAlarmIntent(alarmID: id.uuidString,
+                                                                                      prayer: prayer,
+                                                                                      playsAdhan: playsAdhan),
+                                               sound: sound)
     }
 }
 
@@ -217,7 +270,13 @@ struct AdhkarAlarmMetadata: AlarmMetadata {
     var period: String
 }
 
-/// «إيقاف» on a ringing alarm.
+/// What a prayer's alarm carries: its prayer (`ReminderRule.PrayerKey`).
+@available(iOS 26.0, *)
+struct PrayerAlarmMetadata: AlarmMetadata {
+    var prayer: String
+}
+
+/// «إيقاف» on a ringing alarm, an adhkar follow-up's or a prayer's.
 @available(iOS 26.0, *)
 struct StopAdhkarAlarmIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "إيقاف"
@@ -269,6 +328,45 @@ struct OpenAdhkarAlarmIntent: LiveActivityIntent {
         let requestId = "adhkar.\(period).alarm"
         await MainActor.run {
             ReminderTaps.shared.open(ReminderPayload(ruleId: nil, requestId: requestId), deliveredAt: Date())
+        }
+        return .result()
+    }
+}
+
+/// «أوقات الصلاة» or «الأذان كاملًا» on a prayer's ringing alarm: stops it and opens the app at أوقات الصلاة, as tapping
+/// its notification does; with «الأذان كاملًا» the whole adhan plays from the beginning.
+@available(iOS 26.0, *)
+struct OpenPrayerAlarmIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "أوقات الصلاة"
+    static let openAppWhenRun = true
+    static let isDiscoverable = false
+
+    @Parameter(title: "المنبّه")
+    var alarmID: String
+
+    @Parameter(title: "الصلاة")
+    var prayer: String
+
+    @Parameter(title: "الأذان كاملًا")
+    var playsAdhan: Bool
+
+    init(alarmID: String, prayer: String, playsAdhan: Bool) {
+        self.alarmID = alarmID
+        self.prayer = prayer
+        self.playsAdhan = playsAdhan
+    }
+
+    init() {
+        alarmID = ""
+        prayer = ReminderRule.PrayerKey.fajr.rawValue
+        playsAdhan = false
+    }
+
+    func perform() async throws -> some IntentResult {
+        if let id = UUID(uuidString: alarmID) { try? AlarmManager.shared.stop(id: id) }
+        let payload = ReminderPayload(ruleId: nil, requestId: "prayer.\(prayer).alarm", playsAdhan: playsAdhan)
+        await MainActor.run {
+            ReminderTaps.shared.open(payload, deliveredAt: Date())
         }
         return .result()
     }

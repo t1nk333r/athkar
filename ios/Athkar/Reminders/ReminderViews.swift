@@ -144,7 +144,8 @@ struct AdhkarFollowUpSection: View {
 }
 
 /// «تنبيهات الصلاة»: a reminder per prayer, at the adhan or a few minutes before it, the sound of the reminders at the
-/// adhan, and the reminders before the yellowing and midnight, as cards on the page (``PageSection``), like الإعدادات.
+/// adhan, on iOS 26 and later «منبّه», which rings them as alarms, and the reminders before the yellowing and midnight,
+/// as cards on the page (``PageSection``), like الإعدادات.
 struct PrayerRemindersView: View {
     let reminders: ReminderModel
     let prayer: PrayerTimesModel
@@ -174,6 +175,9 @@ struct PrayerRemindersView: View {
                     .accessibilityIdentifier("prayer.reminders.adhanSound")
                 } footer: {
                     Text("بصوت الشيخ ناصر القطامي، في تنبيه «عند الأذان» وحده، وتبقى سائر التنبيهات بصوت الجهاز. لا يتجاوز صوت الإشعار ٣٠ ثانية، فيُسمع فيه التكبير، ويُرفع الأذان كاملًا إذا فتحت التنبيه أو وصل والتطبيق مفتوح. في الفجر يُكتفى بالتكبير لأن التسجيل بلا «الصلاة خير من النوم».")
+                }
+                if reminders.alarmAuthorization != nil {
+                    alarmSection
                 }
                 PageSection("خروج الوقت") {
                     ForEach(ExitReminders.Kind.allCases, id: \.self) { kind in exitRow(kind) }
@@ -226,6 +230,46 @@ struct PrayerRemindersView: View {
                 Text("موعد التنبيه").foregroundStyle(palette.textSecondary)
             }
             .accessibilityIdentifier("prayer.reminder.\(key.rawValue).offset")
+        }
+    }
+
+    /// «منبّه» (iOS 26 and later): every prayer reminder turned on rings as an alarm.
+    private var alarmSection: some View {
+        PageSection("المنبّه") {
+            Toggle(isOn: Binding(get: { prayer.prayerAlarm }, set: { setPrayerAlarm($0) })) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("منبّه").font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
+                    Text("ترنّ تنبيهات الصلاة منبّهًا ولو كان الجهاز صامتًا")
+                        .font(.footnote).foregroundStyle(palette.textSecondary)
+                }
+            }
+            .accessibilityIdentifier("prayer.reminders.alarm")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(alarmFooter)
+                if prayer.prayerAlarm, reminders.alarmAuthorization == .denied,
+                   let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link("فتح إعدادات التطبيق", destination: url)
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityIdentifier("prayer.reminders.alarm.openSettings")
+                }
+            }
+        }
+    }
+
+    private var alarmFooter: String {
+        let base = "يرنّ تنبيه كل صلاة مفعّلة منبّهًا في موعده ولو كان الجهاز صامتًا أو وضع التركيز مفعّلًا، فيه «إيقاف» و«أوقات الصلاة». يرنّ تنبيه «عند الأذان» بالتكبير إن اخترته أو الأذان كاملًا في «صوت الأذان»، ومع «الأذان كاملًا» يرفع زرّه الثاني الأذان في التطبيق."
+        guard prayer.prayerAlarm, reminders.alarmAuthorization == .denied else { return base }
+        return base + " المنبّهات غير مسموح بها لهذا التطبيق، فتصل التنبيهات إشعارات حتى تسمح بها من الإعدادات."
+    }
+
+    /// A changed choice is stored, then the pending reminders are planned again with it. Turning it on asks for
+    /// AlarmKit's permission first.
+    private func setPrayerAlarm(_ on: Bool) {
+        guard on != prayer.prayerAlarm, prayer.setPrayerAlarm(on) else { return }
+        Task {
+            if on { await reminders.requestAlarmPermission() }
+            reminders.replan()
         }
     }
 

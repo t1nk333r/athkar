@@ -112,6 +112,70 @@ final class ReminderActionTests: XCTestCase {
         XCTAssertTrue(center.pendingIDs.contains("adhkar.morning.\(today)"))
         XCTAssertNil(app.failure)
     }
+
+    /// «منبّه» in «تنبيهات الصلاة»: the week's Isha reminders stay notifications until AlarmKit is allowed, then ring
+    /// as alarms in the same sync as the follow-ups' (a second sync would cancel the first's), with «صوت الأذان»;
+    /// turned off, they are notifications again and the sync holds the follow-ups alone.
+    @MainActor
+    func testPrayerRemindersRingAsAlarmsWithTheFollowUps() async throws {
+        let center = RecordingReminderCenter()
+        let (app, today, database) = try makeApp(center: center)
+        try database.reminders.save(.adhkar(.morning, enabled: true, updatedAt: Date(timeIntervalSince1970: 0)))
+        app.reminders.reload()
+        XCTAssertTrue(app.prayer.setAdhkarFollowUps(AdhkarFollowUps(count: 1, interval: 30, alarm: true)))
+        XCTAssertTrue(app.prayer.setAdhanSound(.takbeer))
+        let alarms = RecordingAlarmScheduler(state: .denied)
+        app.reminders.alarms = alarms
+        XCTAssertTrue(app.prayer.setPrayerAlarm(true))
+        await app.reminders.replanAndWait()
+        let isha = Set(center.pendingIDs.filter { $0.hasPrefix("prayer.isha.") })
+        XCTAssertEqual(isha.count, ReminderPlanner.horizonDays)
+        XCTAssertTrue(isha.contains("prayer.isha.\(today)"))
+        // Not allowed: they stay notifications, and AlarmKit is not asked.
+        XCTAssertTrue(alarms.synced.isEmpty)
+
+        alarms.state = .allowed
+        await app.reminders.replanAndWait()
+        let tomorrow = try XCTUnwrap(LocalDate.adding(1, to: today))
+        let followUps: Set = ["adhkar.morning.\(today).1", "adhkar.morning.\(tomorrow).1"]
+        XCTAssertEqual(alarms.synced.count, 1)
+        XCTAssertEqual(Set(try XCTUnwrap(alarms.synced.last).map(\.id)), isha.union(followUps))
+        XCTAssertEqual(alarms.sounds.last, .takbeer)
+        XCTAssertTrue(isha.isDisjoint(with: center.pendingIDs))
+        XCTAssertTrue(center.pendingIDs.contains("adhkar.morning.\(today)"))
+
+        XCTAssertTrue(app.prayer.setPrayerAlarm(false))
+        await app.reminders.replanAndWait()
+        XCTAssertEqual(Set(try XCTUnwrap(alarms.synced.last).map(\.id)), followUps)
+        XCTAssertTrue(isha.isSubset(of: center.pendingIDs))
+        XCTAssertNil(app.failure)
+    }
+
+    /// Which planned reminders ring: a follow-up with its «منبّه», a prayer's reminder with its own, never a catch-up
+    /// or another kind.
+    func testWhatRingsAsAnAlarm() {
+        let at = Date(timeIntervalSince1970: 4_102_500_000)
+        let prayer = PlannedNotification(id: "prayer.isha.2100-01-01", target: .prayer(.isha), localDate: "2100-01-01",
+                                         fireAt: at, offsetMinutes: -10, isCatchUp: false)
+        let catchUp = PlannedNotification(id: "prayer.isha.2100-01-01", target: .prayer(.isha), localDate: "2100-01-01",
+                                          fireAt: at, offsetMinutes: 0, isCatchUp: true)
+        let followUp = PlannedNotification(id: "adhkar.morning.2100-01-01.1", target: .adhkar(.morning),
+                                           localDate: "2100-01-01", fireAt: at, offsetMinutes: 90, isCatchUp: false,
+                                           followUp: 1)
+        let first = PlannedNotification(id: "adhkar.morning.2100-01-01", target: .adhkar(.morning),
+                                        localDate: "2100-01-01", fireAt: at, offsetMinutes: 60, isCatchUp: false)
+        let exit = PlannedNotification(id: "exit.midnight.2100-01-01", target: .exit(.midnight),
+                                       localDate: "2100-01-01", fireAt: at, offsetMinutes: -30, isCatchUp: false)
+        let off = AdhkarFollowUps(count: 1, interval: 30, alarm: false)
+        let on = AdhkarFollowUps(count: 1, interval: 30, alarm: true)
+        XCTAssertTrue(ReminderModel.ringsAsAlarm(prayer, followUps: off, prayerAlarm: true))
+        XCTAssertFalse(ReminderModel.ringsAsAlarm(prayer, followUps: on, prayerAlarm: false))
+        XCTAssertFalse(ReminderModel.ringsAsAlarm(catchUp, followUps: off, prayerAlarm: true))
+        XCTAssertTrue(ReminderModel.ringsAsAlarm(followUp, followUps: on, prayerAlarm: false))
+        XCTAssertFalse(ReminderModel.ringsAsAlarm(followUp, followUps: off, prayerAlarm: true))
+        XCTAssertFalse(ReminderModel.ringsAsAlarm(first, followUps: on, prayerAlarm: true))
+        XCTAssertFalse(ReminderModel.ringsAsAlarm(exit, followUps: on, prayerAlarm: true))
+    }
 }
 
 /// Alarms as AlarmKit would hold them, with a permission the test sets.
@@ -119,6 +183,8 @@ final class ReminderActionTests: XCTestCase {
 final class RecordingAlarmScheduler: ReminderAlarmScheduler {
     var state: ReminderModel.Authorization
     private(set) var synced: [[PlannedNotification]] = []
+    /// «صوت الأذان» each sync was given.
+    private(set) var sounds: [AdhanSound] = []
 
     init(state: ReminderModel.Authorization) {
         self.state = state
@@ -126,7 +192,10 @@ final class RecordingAlarmScheduler: ReminderAlarmScheduler {
 
     func authorization() -> ReminderModel.Authorization { state }
     func requestAuthorization() async throws {}
-    func sync(_ alarms: [PlannedNotification]) async throws { synced.append(alarms) }
+    func sync(_ alarms: [PlannedNotification], adhanSound: AdhanSound) async throws {
+        synced.append(alarms)
+        sounds.append(adhanSound)
+    }
 }
 
 /// A notification centre that holds what it is given, for the app-unit tests (the portable tests' controlled centre

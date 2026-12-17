@@ -85,6 +85,7 @@ extension BackupImporter {
         try put(preferences.colourTheme, .colourTheme)
         try put(preferences.advanceUnfinished, .advanceUnfinished)
         try put(preferences.adhanSound, .adhanSound)
+        try put(preferences.prayerAlarm, .prayerAlarm)
         let prayer = backup.prayerSettings
         try put(prayer.calculationMethod, .calculationMethod)
         try put(prayer.asrSchool, .asrSchool)

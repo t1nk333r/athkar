@@ -12,9 +12,9 @@ struct AthkarApp: App {
         _launch = State(initialValue: launch)
         if case let .success(app) = launch {
             app.reminders.refreshScheduler = AppRefreshScheduler()
-            // The follow-ups' «منبّه»: AlarmKit, iOS 26 and later.
+            // «منبّه» for the follow-ups and the prayers: AlarmKit, iOS 26 and later.
             #if canImport(AlarmKit)
-            if #available(iOS 26.0, *) { app.reminders.alarms = AdhkarAlarmScheduler() }
+            if #available(iOS 26.0, *) { app.reminders.alarms = AlarmKitReminderScheduler() }
             #endif
         }
         let center = UNUserNotificationCenter.current()
