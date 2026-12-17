@@ -166,10 +166,15 @@ jobs:
   tests:
     name: Mac tests the changes reach
     runs-on: xcode-27
-    # A run of every class took 1h32m to 1h54m in December 2026. From the 1.24 (25) tag on, runs hung until
-    # the job limit, two hours and then three, and a canceled job keeps no log. So each test gets ten
-    # minutes (-default-test-execution-time-allowance), and the test step has its own, lower limit.
+    # A run of every class took 1h32m to 1h54m in December 2026. On the xcode-27 image of 2026-12-16, Xcode
+    # 27.1 took about two hours to compile one batch of app files that it had compiled in 18 seconds on the
+    # image before, so runs reached the job limit. The tests build with Xcode 27.3 instead, which that image
+    # also has; the IPA and the App Store builds stay on 27.1. Each test gets ten minutes
+    # (-default-test-execution-time-allowance), and the test step has its own, lower limit, because a job
+    # canceled at its own limit keeps no log.
     timeout-minutes: 180
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
         with:

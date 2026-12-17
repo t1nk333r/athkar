@@ -277,7 +277,8 @@ not read the Feather token, publish or install anything.
 ## GitHub workflow
 
 `.github/workflows/ios-ipa.yml` builds the app with Xcode 27.1 (the iOS 27.1 SDK) on GitHub's
-`xcode-27` runner. Hosted runners cost nothing for this public repository, and the workflow
+`xcode-27` runner. Its Mac tests build with Xcode 27.3 instead: on the image of 2026-12-16, Xcode
+27.1 took about two hours to compile the app for the tests. Hosted runners cost nothing for this public repository, and the workflow
 needs no lane lock or native grant. It runs on three events:
 
 - A pushed version tag, `ios-<CFBundleShortVersionString>-build-<CFBundleVersion>`, such as
@@ -287,7 +288,7 @@ needs no lane lock or native grant. It runs on three events:
 - A manual run from the Actions tab. The IPA stays a run artifact. The `base` input chooses
   the tests, as below.
 - A pull request that changes the workflow itself. It never releases. The selector treats the
-  workflow as a Mac runner, so such a pull request runs both test targets in full, up to two
+  workflow as a Mac runner, so such a pull request runs both test targets in full, up to three
   hours of runner time per push; a newer push cancels the older run.
 
 `.github/workflows/ios-store.yml` archives the app signed for the App Store and uploads it to
