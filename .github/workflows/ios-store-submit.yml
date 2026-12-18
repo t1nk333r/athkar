@@ -1,0 +1,64 @@
+# Submits an uploaded build for App Review as a new App Store version (tools/asc-submit.py): it makes the version or
+# takes the open one, attaches the build, sets a manual release, writes What's New from store/<locale>/whats_new.txt
+# and submits. Run it by hand after ios-store.yml has uploaded the build and App Store Connect has processed it.
+# Leave `submit` off first: that run only reads and prints what it would change. Apple's approval never releases the
+# version; someone presses Release in App Store Connect. Uses the same API key as ios-store.yml.
+name: iOS App Store submit
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "CFBundleShortVersionString, such as 1.24"
+        required: true
+      build:
+        description: "CFBundleVersion, such as 25"
+        required: true
+      submit:
+        description: "Submit for review. Off: only check and print what would change"
+        type: boolean
+        default: false
+      replace_open_version:
+        description: "Give an open version that was never submitted this version number"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-store-submit
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    name: Submit for review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the token library
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet cryptography==44.0.0
+
+      - name: Submit
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ATHKAR_BUNDLE_ID: ${{ vars.ATHKAR_BUNDLE_ID }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          SUBMIT: ${{ inputs.submit }}
+          REPLACE_OPEN: ${{ inputs.replace_open_version }}
+        run: |
+          set -euo pipefail
+          flags=()
+          [[ $SUBMIT == true ]] && flags+=(--submit)
+          [[ $REPLACE_OPEN == true ]] && flags+=(--replace-open-version)
+          "$RUNNER_TEMP/venv/bin/python" tools/asc-submit.py --version "$VERSION" --build "$BUILD" "${flags[@]}"

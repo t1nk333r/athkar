@@ -18,6 +18,9 @@ App Review.
 The copy names only what the app does on `main`. Update it in the same change that adds or removes a feature it
 mentions. The privacy label is «Data Not Collected», as `privacy.html` explains.
 
+`.github/workflows/ios-store-submit.yml` writes `whats_new.txt` into the version it submits for review, so update
+the file before that run (`docs/agents/ios-linux.md`, "GitHub workflow").
+
 The screenshots come from `StoreScreenshotUITests`, run by the `store_screenshots` input of
 `.github/workflows/ios-ipa.yml`, which uploads them as the `store-screenshots` artifact: the 6.3-inch set App Store
 Connect requires and the optional 6.9-inch set, as JPEG without an alpha channel. Take them again after the restyle

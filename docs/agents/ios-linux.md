@@ -303,6 +303,15 @@ the widget share their keychain group, writes the key to `$RUNNER_TEMP` and dele
 Store and Feather builds share one `CFBundleVersion` sequence, since a store build number can only go
 up. It runs no tests; `tools/affected-tests.py` lists it as untested.
 
+`.github/workflows/ios-store-submit.yml` submits an uploaded build for App Review. Run it by hand with
+the version and build number once App Store Connect has processed the upload. `tools/asc-submit.py`, with
+the same API key, finds the build, makes the App Store version or takes the open one with that
+number, attaches the build, sets a manual release, writes What's New from `store/<locale>/whats_new.txt`
+and submits. With `submit` off, the default, it only reads and prints what it would change. App Store
+Connect allows one open version; `replace_open_version` renumbers an open version that was never
+submitted. Approval never releases the version: someone presses Release in App Store Connect. Both
+files are listed as untested.
+
 The `ipa` job builds Release for `generic/platform=iOS` without signing, then signs ad hoc with
 no profile, as `tools/ios-mac-run.sh ipa` did, the lock-screen widget before the app. It checks
 the bundle identifier (`local.dev.athkar`), the widget's (`local.dev.athkar.widget`) and that
