@@ -166,7 +166,15 @@ jobs:
   tests:
     name: Mac tests the changes reach
     runs-on: xcode-27
-    timeout-minutes: 120
+    # A run of every class took 1h32m to 1h54m in December 2026. On the xcode-27 image of 2026-12-16, Xcode
+    # 27.1 took about two hours to compile one batch of app files that it had compiled in 18 seconds on the
+    # image before, so runs reached the job limit. The tests build with Xcode 27.3 instead, which that image
+    # also has; the IPA and the App Store builds stay on 27.1. Each test gets ten minutes
+    # (-default-test-execution-time-allowance), and the test step has its own, lower limit, because a job
+    # canceled at its own limit keeps no log.
+    timeout-minutes: 180
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
         with:
@@ -265,6 +273,9 @@ jobs:
 
       - name: Run them on a simulator
         if: steps.select.outputs.run == '1'
+        # Below the job's limit, so that a hang fails this step and the steps after it still save
+        # the logs: a job canceled at its own limit keeps no log at all.
+        timeout-minutes: 150
         env:
           ONLY: ${{ steps.select.outputs.only }}
           DEVICE: ${{ steps.simulator.outputs.device }}
@@ -311,6 +322,7 @@ jobs:
             status=0
             xcodebuild -project ios/Athkar.xcodeproj -scheme Athkar \
               -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
               -derivedDataPath "$RUNNER_TEMP/DerivedData" \
               -resultBundlePath "$RUNNER_TEMP/tests-$round.xcresult" \
               CODE_SIGNING_ALLOWED=NO "$action" "${selection[@]}" 2>&1 \
@@ -368,7 +380,10 @@ jobs:
         if: always() && steps.select.outputs.run == '1'
         with:
           name: tests-xcresult
-          path: ${{ runner.temp }}/tests-*.xcresult
+          path: |
+            ${{ runner.temp }}/tests-*.xcresult
+            ${{ runner.temp }}/tests.log
+            ${{ runner.temp }}/round.log
           if-no-files-found: ignore
 
   store-screenshots:
