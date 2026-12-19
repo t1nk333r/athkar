@@ -205,7 +205,7 @@ final class ReminderNotificationsTests: XCTestCase {
     }
 
     /// «قبل الأذان بـ…»'s alarm rings the gentle chime (`pre-adhan-chime.caf`), bundled at the app's root as Linear
-    /// PCM, 16-bit, mono, 48 kHz, 10 s: the format AlarmKit's alert sound plays, under its 30 s limit.
+    /// PCM, 16-bit, mono, 48 kHz, 3 s: the format AlarmKit's alert sound plays, under its 30 s limit.
     @MainActor
     func testThePreAdhanChimeIsBundledAsAlarmPCM() throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("AlarmKit needs iOS 26") }
@@ -220,7 +220,7 @@ final class ReminderNotificationsTests: XCTestCase {
         XCTAssertEqual(format.channelCount, 1)
         XCTAssertEqual(format.streamDescription.pointee.mBitsPerChannel, 16)
         let seconds = Double(file.length) / format.sampleRate
-        XCTAssertEqual(seconds, 10.0, accuracy: 0.01)
+        XCTAssertEqual(seconds, 3.0, accuracy: 0.01)
         XCTAssertLessThan(seconds, 30, "AlarmKit's alert sound limit")
     }
 

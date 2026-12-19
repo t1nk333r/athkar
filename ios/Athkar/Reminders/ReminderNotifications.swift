@@ -244,7 +244,7 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
     nonisolated static let takbeerAlarmSound = "adhan-takbeer-alarm.caf"
 
     /// The gentle chime a prayer's alarm before the adhan («قبل الأذان بـ…») rings: `audio/pre-adhan-chime.caf`, a
-    /// 10 s soft two-phrase bell in Linear PCM at 48 kHz, synthesized by `tools/pre-adhan-chime.py`.
+    /// 3 s soft bell arpeggio in Linear PCM at 48 kHz, synthesized by `tools/pre-adhan-chime.py`.
     nonisolated static let preAdhanAlarmSound = "pre-adhan-chime.caf"
 
     /// The sound file a prayer's alarm rings, or `nil` for the system's alarm sound. A reminder before the adhan

@@ -7,9 +7,9 @@ Writes 16-bit little-endian mono PCM at 48 kHz to standard output. Pipe it into 
     python3 tools/pre-adhan-chime.py | ffmpeg -f s16le -ar 48000 -ac 1 -i - -c:a pcm_s16le \
       -fflags +bitexact -map_metadata -1 -f caf audio/pre-adhan-chime.caf
 
-The chime is two phrases of soft bell notes, a rising C major arpeggio (C5, E5, G5, C6) and its answer (E5, G5, C6)
-three seconds later, each note a few decaying partials with a 10 ms soft attack. The output is deterministic: the
-same script and command produce the same bytes, whose SHA-256 audio/README.md records.
+The chime is one short phrase of soft bell notes, a rising C major arpeggio (C5, E5, G5, C6) a fifth of a second
+apart, fading to silence by 3 s, each note a few decaying partials with a 10 ms soft attack. The output is
+deterministic: the same script and command produce the same bytes, whose SHA-256 audio/README.md records.
 """
 
 import math
@@ -17,20 +17,17 @@ import struct
 import sys
 
 RATE = 48_000
-SECONDS = 10.0
+SECONDS = 3.0
 PEAK = 0.70  # -3.1 dBFS: gentle, yet audible at alarm volume
-FADE_OUT = 0.8  # s, the last 0.8 s fade to silence
+FADE_OUT = 0.6  # s, the last 0.6 s fade to silence
 ATTACK = 0.010  # s, raised-cosine attack on every note, no click
 
 # (frequency Hz, start s, velocity)
 NOTES = [
     (523.25, 0.00, 0.80),  # C5
-    (659.25, 0.42, 0.78),  # E5
-    (783.99, 0.84, 0.82),  # G5
-    (1046.50, 1.26, 0.55),  # C6
-    (659.25, 4.30, 0.60),  # E5
-    (783.99, 4.72, 0.63),  # G5
-    (1046.50, 5.14, 0.68),  # C6
+    (659.25, 0.22, 0.78),  # E5
+    (783.99, 0.44, 0.82),  # G5
+    (1046.50, 0.66, 0.62),  # C6
 ]
 
 # (ratio to the note's frequency, amplitude, decay factor). The slightly detuned twin of the fundamental gives the
@@ -44,7 +41,7 @@ PARTIALS = [
     (0.5, 0.15, 1.10),
 ]
 
-DECAY = 1.5  # s, the fundamental's time constant
+DECAY = 0.75  # s, the fundamental's time constant
 DECAY_SLOPE = 0.35  # higher notes decay a little faster
 
 
