@@ -236,9 +236,14 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
                                                                                       period: period.rawValue))
     }
 
-    /// A prayer's alarm: the takbeer (`adhan-takbeer.caf`, the notification's sound) with «التكبير» or «الأذان
-    /// كاملًا» at the adhan, the system's alarm sound otherwise. With «الأذان كاملًا» its second button opens the app
-    /// and plays the whole adhan, as tapping the notification does.
+    /// The takbeer a prayer's alarm at the adhan rings: `audio/adhan-takbeer-alarm.caf`, the notification's 27 s clip
+    /// in Linear PCM at 48 kHz. With the notification's IMA4 file (`adhan-takbeer.caf`, 22.05 kHz) the alarm rang the
+    /// system's alarm sound instead (1.24; audio/README.md).
+    nonisolated static let takbeerAlarmSound = "adhan-takbeer-alarm.caf"
+
+    /// A prayer's alarm: the takbeer (`adhan-takbeer-alarm.caf`) with «التكبير» or «الأذان كاملًا» at the adhan, the
+    /// system's alarm sound otherwise. With «الأذان كاملًا» its second button opens the app and plays the whole adhan,
+    /// as tapping the notification does.
     private nonisolated static func prayerConfiguration(id: UUID, at fireAt: Date, prayer: String, title: String,
                                                         takbeer: Bool, playsAdhan: Bool)
         -> AlarmManager.AlarmConfiguration<PrayerAlarmMetadata> {
@@ -253,7 +258,7 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
         let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert),
                                          metadata: PrayerAlarmMetadata(prayer: prayer),
                                          tintColor: tint)
-        let sound: AlertConfiguration.AlertSound = takbeer ? .named("adhan-takbeer.caf") : .default
+        let sound: AlertConfiguration.AlertSound = takbeer ? .named(takbeerAlarmSound) : .default
         return AlarmManager.AlarmConfiguration(countdownDuration: nil, schedule: .fixed(fireAt),
                                                attributes: attributes,
                                                stopIntent: StopAdhkarAlarmIntent(alarmID: id.uuidString),

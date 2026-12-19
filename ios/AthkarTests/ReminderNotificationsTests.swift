@@ -1,4 +1,5 @@
 import AthkarCore
+import AVFoundation
 import Foundation
 import UserNotifications
 import XCTest
@@ -60,7 +61,8 @@ final class ReminderNotificationsTests: XCTestCase {
     }
 
     /// «صوت الأذان»: the reminder at the adhan carries the whole adhan's flag only with «الأذان كاملًا» and not at Fajr;
-    /// a reminder before the adhan never does. Both sounds are in the app bundle, the takbeer at its root.
+    /// a reminder before the adhan never does. The sounds are in the app bundle, the takbeer and the alarms' copy of it
+    /// at its root.
     @MainActor
     func testTheAdhanFlagAndTheBundledSounds() throws {
         func content(_ key: ReminderRule.PrayerKey, offset: Int, _ sound: AdhanSound) -> UNNotificationContent {
@@ -83,6 +85,7 @@ final class ReminderNotificationsTests: XCTestCase {
             XCTAssertNotNil(content(.fajr, offset: 0, sound).sound)
         }
         XCTAssertNotNil(Bundle.main.url(forResource: "adhan-takbeer", withExtension: "caf"))
+        XCTAssertNotNil(Bundle.main.url(forResource: "adhan-takbeer-alarm", withExtension: "caf"))
         XCTAssertNotNil(Bundle.main.url(forResource: "adhan-full", withExtension: "m4a"))
     }
 
@@ -177,6 +180,24 @@ final class ReminderNotificationsTests: XCTestCase {
                                            isCatchUp: false, followUp: 1)
         XCTAssertEqual(AlarmKitReminderScheduler.alarmID(followUp, adhanSound: .full),
                        AlarmKitReminderScheduler.alarmID(followUp))
+    }
+
+    /// «منبّه» with «التكبير» or «الأذان كاملًا» at the adhan: the alarm rings the alarm's own copy of the takbeer
+    /// (`adhan-takbeer-alarm.caf`), not the notification's file. It is bundled at the app's root as Linear PCM,
+    /// 16-bit, mono, 48 kHz, 27 s: the format AlarmKit's alert sound plays.
+    @MainActor
+    func testAPrayerAlarmsTakbeerIsTheAlarmsOwnPCMCopy() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("AlarmKit needs iOS 26") }
+        XCTAssertEqual(AlarmKitReminderScheduler.takbeerAlarmSound, "adhan-takbeer-alarm.caf")
+        XCTAssertNotEqual(AlarmKitReminderScheduler.takbeerAlarmSound, ReminderModel.takbeerSound.rawValue)
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "adhan-takbeer-alarm", withExtension: "caf"))
+        let file = try AVAudioFile(forReading: url)
+        let format = file.fileFormat
+        XCTAssertEqual(format.commonFormat, .pcmFormatInt16)
+        XCTAssertEqual(format.sampleRate, 48_000)
+        XCTAssertEqual(format.channelCount, 1)
+        XCTAssertEqual(format.streamDescription.pointee.mBitsPerChannel, 16)
+        XCTAssertEqual(Double(file.length) / format.sampleRate, 27.0, accuracy: 0.01)
     }
 
     @MainActor
