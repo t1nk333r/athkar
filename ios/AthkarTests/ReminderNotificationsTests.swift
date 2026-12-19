@@ -200,6 +200,31 @@ final class ReminderNotificationsTests: XCTestCase {
         XCTAssertEqual(Double(file.length) / format.sampleRate, 27.0, accuracy: 0.01)
     }
 
+    /// «منبّه» and «صوت الأذان»: only the reminder at the adhan («عند الأذان») rings the takbeer. A reminder before the
+    /// adhan keeps the system's alarm sound with «التكبير» and «الأذان كاملًا» alike, and its second button is
+    /// «أوقات الصلاة», not «الأذان كاملًا»; a catch-up and «الافتراضي» keep the system alarm sound at the adhan too.
+    @MainActor
+    func testOnlyTheAdhanPrayerAlarmRingsTheTakbeer() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("AlarmKit needs iOS 26") }
+        func item(_ offset: Int, catchUp: Bool = false) -> PlannedNotification {
+            PlannedNotification(id: "prayer.fajr.2100-01-01", target: .prayer(.fajr), localDate: "2100-01-01",
+                                fireAt: fajrReminder, offsetMinutes: offset, isCatchUp: catchUp)
+        }
+        let soundName = AlarmKitReminderScheduler.prayerAlarmSoundName
+        XCTAssertNil(soundName(item(0), .system))
+        XCTAssertEqual(soundName(item(0), .takbeer), AlarmKitReminderScheduler.takbeerAlarmSound)
+        XCTAssertEqual(soundName(item(0), .full), AlarmKitReminderScheduler.takbeerAlarmSound)
+        XCTAssertNil(soundName(item(0, catchUp: true), .takbeer))
+        XCTAssertNil(soundName(item(0, catchUp: true), .full))
+        for offset in [-5, -10, -15, -30] {
+            for sound in AdhanSound.allCases {
+                XCTAssertNil(soundName(item(offset), sound), "\(offset) \(sound)")
+                XCTAssertFalse(sound.playsFullAdhan(for: item(offset)), "\(offset) \(sound)")
+            }
+            XCTAssertTrue(AdhanSound.full.playsFullAdhan(for: item(0)), "the adhan keeps «الأذان كاملًا»")
+        }
+    }
+
     @MainActor
     func testAuthorizationStatusesMapToTheModelsThreeStates() {
         XCTAssertEqual(UserNotificationCenterAdapter.authorization(.notDetermined), .notDetermined)

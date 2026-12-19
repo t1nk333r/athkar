@@ -174,7 +174,7 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
             case .prayer(let key):
                 try await Self.schedulePrayer(id: id, at: item.fireAt, prayer: key.rawValue,
                                               title: "صلاة \(PrayerNames.name(key.prayerTime))",
-                                              takbeer: adhanSound.notificationSound(for: item) == .takbeer,
+                                              soundName: Self.prayerAlarmSoundName(for: item, adhanSound: adhanSound),
                                               playsAdhan: adhanSound.playsFullAdhan(for: item))
             case .adhkar(let period):
                 try await Self.schedule(id: id, at: item.fireAt, period: period,
@@ -198,10 +198,10 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
     }
 
     private nonisolated static func schedulePrayer(id: UUID, at fireAt: Date, prayer: String, title: String,
-                                                   takbeer: Bool, playsAdhan: Bool) async throws {
+                                                   soundName: String?, playsAdhan: Bool) async throws {
         _ = try await AlarmManager.shared.schedule(
             id: id, configuration: prayerConfiguration(id: id, at: fireAt, prayer: prayer, title: title,
-                                                       takbeer: takbeer, playsAdhan: playsAdhan))
+                                                       soundName: soundName, playsAdhan: playsAdhan))
     }
 
     /// A UUID from the SHA-256 of the request ID, the fire time and, for a prayer's alarm at its adhan, «صوت الأذان»'s
@@ -241,11 +241,18 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
     /// system's alarm sound instead (1.24; audio/README.md).
     nonisolated static let takbeerAlarmSound = "adhan-takbeer-alarm.caf"
 
+    /// The sound file a prayer's alarm rings, or `nil` for the system's alarm sound. Only the reminder at the adhan
+    /// («عند الأذان») rings the takbeer, with «التكبير» or «الأذان كاملًا» in «صوت الأذان»; a reminder before the adhan,
+    /// a catch-up and «الافتراضي» keep the system's alarm sound.
+    nonisolated static func prayerAlarmSoundName(for item: PlannedNotification, adhanSound: AdhanSound) -> String? {
+        adhanSound.notificationSound(for: item) == .takbeer ? takbeerAlarmSound : nil
+    }
+
     /// A prayer's alarm: the takbeer (`adhan-takbeer-alarm.caf`) with «التكبير» or «الأذان كاملًا» at the adhan, the
     /// system's alarm sound otherwise. With «الأذان كاملًا» its second button opens the app and plays the whole adhan,
     /// as tapping the notification does.
     private nonisolated static func prayerConfiguration(id: UUID, at fireAt: Date, prayer: String, title: String,
-                                                        takbeer: Bool, playsAdhan: Bool)
+                                                        soundName: String?, playsAdhan: Bool)
         -> AlarmManager.AlarmConfiguration<PrayerAlarmMetadata> {
         let secondary = playsAdhan
             ? AlarmButton(text: "الأذان كاملًا", textColor: .white, systemImageName: "speaker.wave.2")
@@ -258,7 +265,7 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
         let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert),
                                          metadata: PrayerAlarmMetadata(prayer: prayer),
                                          tintColor: tint)
-        let sound: AlertConfiguration.AlertSound = takbeer ? .named(takbeerAlarmSound) : .default
+        let sound: AlertConfiguration.AlertSound = soundName.map { AlertConfiguration.AlertSound.named($0) } ?? .default
         return AlarmManager.AlarmConfiguration(countdownDuration: nil, schedule: .fixed(fireAt),
                                                attributes: attributes,
                                                stopIntent: StopAdhkarAlarmIntent(alarmID: id.uuidString),
