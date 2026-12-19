@@ -60,12 +60,15 @@ targets:
       - path: ../data/cities.tsv
         buildPhase: resources
         group: Resources
-      # «صوت الأذان» (audio/README.md): the notification's takbeer, the AlarmKit alarms' takbeer and the whole adhan,
-      # at the bundle's root.
+      # «صوت الأذان» (audio/README.md): the notification's takbeer, the AlarmKit alarms' takbeer, the chime before the
+      # adhan and the whole adhan, at the bundle's root.
       - path: ../audio/adhan-takbeer.caf
         buildPhase: resources
         group: Resources
       - path: ../audio/adhan-takbeer-alarm.caf
+        buildPhase: resources
+        group: Resources
+      - path: ../audio/pre-adhan-chime.caf
         buildPhase: resources
         group: Resources
       - path: ../audio/adhan-full.m4a

@@ -70,6 +70,7 @@
 		8A3D58026FC84A79980871E7 /* TasbihText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8191873837858F429947CAAC /* TasbihText.swift */; };
 		8A90259FD61D99FEC70FCD16 /* CityListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F91F55368E7E2502EBB8602E /* CityListView.swift */; };
 		8BE21B5B46C84CD0ADF15BDF /* TasbihView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20697D6F353875EC43A63CD0 /* TasbihView.swift */; };
+		8D406B1D9F37FBB6DD51B17F /* pre-adhan-chime.caf in Resources */ = {isa = PBXBuildFile; fileRef = 261CFF213E2C27446F2065DA /* pre-adhan-chime.caf */; };
 		8D92D84B987ACDEC28D1BF3D /* StoreScreenshotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC6B8415B735D417C06F8195 /* StoreScreenshotUITests.swift */; };
 		90AB3DA847704DAD8569BBA9 /* TasbihSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE5744EDB5CB8589D6B2E4D /* TasbihSheets.swift */; };
 		932D3B146B29CF85FC33DCC2 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2F99B6FBD6922278D08ED4 /* SettingsView.swift */; };
@@ -193,6 +194,7 @@
 		1DD72ADD1F451B78814AA637 /* salawat.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = salawat.v1.json; path = ../content/salawat.v1.json; sourceTree = "<group>"; };
 		204F141E2D9C1C962271896B /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		20697D6F353875EC43A63CD0 /* TasbihView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasbihView.swift; sourceTree = "<group>"; };
+		261CFF213E2C27446F2065DA /* pre-adhan-chime.caf */ = {isa = PBXFileReference; name = "pre-adhan-chime.caf"; path = "../audio/pre-adhan-chime.caf"; sourceTree = "<group>"; };
 		27D2779D803C0DEA8171968D /* AthkarCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AthkarCore; path = AthkarCore; sourceTree = SOURCE_ROOT; };
 		280D113BC4D51E078DBDB5AA /* RamadanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RamadanView.swift; sourceTree = "<group>"; };
 		3323EC2D7C5109C2B7FFB57A /* CityDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityDirectory.swift; sourceTree = "<group>"; };
@@ -459,6 +461,7 @@
 				A82F0F70D83610DEBB048A9D /* kfgqpc-hafs-v30.ttf */,
 				3F2D7A0CB0E1E8C5226E94EA /* kfgqpc-uthman-taha-naskh.ttf */,
 				3CADA9419CAC70B90CD19CFD /* manifest.json */,
+				261CFF213E2C27446F2065DA /* pre-adhan-chime.caf */,
 				CE857DADF37638C3F15FE817 /* ruqyah.v1.json */,
 				1DD72ADD1F451B78814AA637 /* salawat.v1.json */,
 				1156A62963581177782F7585 /* sleep.v1.json */,
@@ -796,6 +799,7 @@
 				DFDF1111CCFA43A6D30C55BF /* kfgqpc-hafs-v30.ttf in Resources */,
 				B8685A7D7E4A58C43B82ED4A /* kfgqpc-uthman-taha-naskh.ttf in Resources */,
 				F96134CFA1F9A4AF648287CC /* manifest.json in Resources */,
+				8D406B1D9F37FBB6DD51B17F /* pre-adhan-chime.caf in Resources */,
 				83DD627C7721197F32CE0AA2 /* ruqyah.v1.json in Resources */,
 				B7817DFC7EEFC62B0AF66C1A /* salawat.v1.json in Resources */,
 				98DF2C311C63A5FA1AA08B07 /* sleep.v1.json in Resources */,
