@@ -1,12 +1,14 @@
 # Audio
 
 The iOS app bundles these files at its root for «صوت الأذان» in «تنبيهات الصلاة» (`AdhanSound`, spec/schema.md
-`adhan_sound`). All come from one recording of the adhan by Sheikh Nasser Al-Qatami (ناصر القطامي).
+`adhan_sound`). The adhan files come from one recording of the adhan by Sheikh Nasser Al-Qatami (ناصر القطامي);
+`pre-adhan-chime.caf` is synthesized, not recorded.
 
 | File | What | Format | SHA-256 |
 |------|------|--------|---------|
 | `adhan-takbeer.caf` | The opening takbeer: the notification's sound for «التكبير» and «الأذان كاملًا» | IMA4, mono, 22.05 kHz, 27.0 s | `feca96a64a992d6ac5d7e6934d07c4ea4ee7e0bd6d7828b3648d5330f64b446d` |
 | `adhan-takbeer-alarm.caf` | The same takbeer for «منبّه»'s alarms at the adhan (AlarmKit, iOS 26 and later) | Linear PCM, 16-bit, mono, 48 kHz, 27.0 s | `9e7883c8029a277f55f0d192712d08e6e6bd82ac18be073a1e023492b41e9bf1` |
+| `pre-adhan-chime.caf` | A gentle chime for «منبّه»'s alarms before the adhan («قبل الأذان بـ…») | Linear PCM, 16-bit, mono, 48 kHz, 10.0 s | `af157ec4828692886794289dad202a891235bccdb92ffc432e22a6898f7a1e3f` |
 | `adhan-full.m4a` | The whole adhan, which the app plays for «الأذان كاملًا» | AAC, stereo, 96 kbit/s, 132.6 s | `46f1cf85d96ab819ef278b7b435f8cc88ffcb6b405684b3f678bac66b91c0e70` |
 
 ## Source
@@ -26,6 +28,17 @@ The iOS app bundles these files at its root for «صوت الأذان» in «ت�
   AlarmKit's alert sound (the prayer reminders' «منبّه», `AlarmKitReminderScheduler`) rings this copy. In 1.24 the
   alarm was given the notification's `adhan-takbeer.caf` (IMA4 at 22.05 kHz), and it rang the system's own alarm
   sound instead of the takbeer.
+- `pre-adhan-chime.caf` is not from the recording: `tools/pre-adhan-chime.py` synthesizes a gentle two-phrase bell
+  chime (C5–E5–G5–C6, then E5–G5–C6, the peak at -3 dBFS, fading to silence by 10 s), and ffmpeg packs the samples:
+
+  ```sh
+  python3 tools/pre-adhan-chime.py | ffmpeg -f s16le -ar 48000 -ac 1 -i - -c:a pcm_s16le \
+    -fflags +bitexact -map_metadata -1 -f caf audio/pre-adhan-chime.caf
+  ```
+
+  AlarmKit's alert sound (the prayer reminders' «منبّه», `AlarmKitReminderScheduler`) rings it for the reminders
+  before the adhan («قبل الأذان بـ…»), whatever «صوت الأذان» says; the reminder at the adhan rings the takbeer or
+  the system's alarm sound. Before it, a pre-adhan alarm rang the iPhone's own Clock alarm sound.
 - `adhan-full.m4a` is the whole file, re-encoded without cuts.
 
 The recording is the regular adhan, without «الصلاة خير من النوم». Fajr therefore gets only the takbeer, never the
