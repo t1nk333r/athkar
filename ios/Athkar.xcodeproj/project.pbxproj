@@ -55,6 +55,7 @@
 		64B683DDF039D486630601E7 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9B85A291084AF937C35C88A /* Haptics.swift */; };
 		6B168BA3F2BD04284522302C /* SuwarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163466F44FCE8FF9E95437AD /* SuwarUITests.swift */; };
 		6CE7B5D9E16F1AE3ECC5CAFC /* SalawatUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFDF6FD1681C287E3D1B40CA /* SalawatUITests.swift */; };
+		6D637C8F0E248AA272275AAA /* adhan-takbeer-alarm.caf in Resources */ = {isa = PBXBuildFile; fileRef = B6A6054249338BE47A80EB32 /* adhan-takbeer-alarm.caf */; };
 		716C616145CBF64162DDACE5 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 827A69EE6FC987D2A09EA2BB /* RootTabView.swift */; };
 		72C6EBAC166FFCDDEA1E4E4A /* TrackerCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC7CAA08865E2F5153B81DB4 /* TrackerCalendarView.swift */; };
 		749F95A4450C8B5F4B1C455B /* DeviceHeadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06750E28AA29F8F17A5D8A5E /* DeviceHeadingTests.swift */; };
@@ -261,6 +262,7 @@
 		B32ABBC22790FC58FB2EA91F /* TransferDecodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferDecodeTests.swift; sourceTree = "<group>"; };
 		B36120CD1E9397C75C966E81 /* ScreenshotUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotUITests.swift; sourceTree = "<group>"; };
 		B3A82188372947D0F57D1F36 /* AboutReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutReport.swift; sourceTree = "<group>"; };
+		B6A6054249338BE47A80EB32 /* adhan-takbeer-alarm.caf */ = {isa = PBXFileReference; name = "adhan-takbeer-alarm.caf"; path = "../audio/adhan-takbeer-alarm.caf"; sourceTree = "<group>"; };
 		B70A4FE7DB61A178262341A0 /* cities.tsv */ = {isa = PBXFileReference; name = cities.tsv; path = ../data/cities.tsv; sourceTree = "<group>"; };
 		B714704C81ED5A22715203DD /* DeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckView.swift; sourceTree = "<group>"; };
 		B88E3BD6816278BEE77D9409 /* AutoFitUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoFitUITests.swift; sourceTree = "<group>"; };
@@ -450,6 +452,7 @@
 			isa = PBXGroup;
 			children = (
 				C7EDBBE5B10AD2867D44E605 /* adhan-full.m4a */,
+				B6A6054249338BE47A80EB32 /* adhan-takbeer-alarm.caf */,
 				9C843A65386AAFC498149F92 /* adhan-takbeer.caf */,
 				C91EA781FB90F2751708543C /* adhkar.v1.json */,
 				B70A4FE7DB61A178262341A0 /* cities.tsv */,
@@ -786,6 +789,7 @@
 				A06DC5D44DC79BA41CF265A5 /* Assets.xcassets in Resources */,
 				BF97B81EE6262A3497A20F98 /* PrivacyInfo.xcprivacy in Resources */,
 				9E3D7F320120E95AEB966E5A /* adhan-full.m4a in Resources */,
+				6D637C8F0E248AA272275AAA /* adhan-takbeer-alarm.caf in Resources */,
 				33574830363D57CFB74ABA91 /* adhan-takbeer.caf in Resources */,
 				31C4579D00ACA12576F06DA9 /* adhkar.v1.json in Resources */,
 				7D215945F044DE54FD0AF17D /* cities.tsv in Resources */,
