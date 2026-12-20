@@ -205,13 +205,13 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
     }
 
     /// A UUID from the SHA-256 of the request ID, the fire time and what the alarm rings (version 5's layout):
-    /// «صوت الأذان»'s takbeer and whole-adhan flags for a prayer's alarm at the adhan, and the chime for one before it,
+    /// «صوت الأذان»'s takbeer and whole-adhan flags for a prayer's alarm at the adhan, and the alert for one before it,
     /// so a replan replaces an alarm whose sound changes. A follow-up's key is the request ID and fire time alone.
     nonisolated static func alarmID(_ item: PlannedNotification, adhanSound: AdhanSound = .system) -> UUID {
         var key = "\(item.id)@\(Int(item.fireAt.timeIntervalSince1970.rounded()))"
         if adhanSound.notificationSound(for: item) == .takbeer { key += "#takbeer" }
         if adhanSound.playsFullAdhan(for: item) { key += "#adhan" }
-        if isPreAdhan(item) { key += "#chime" }
+        if isPreAdhan(item) { key += "#alert" }
         var b = Array(SHA256.hash(data: Data(key.utf8)).prefix(16))
         b[6] = (b[6] & 0x0F) | 0x50
         b[8] = (b[8] & 0x3F) | 0x80
@@ -243,12 +243,13 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
     /// system's alarm sound instead (1.24; audio/README.md).
     nonisolated static let takbeerAlarmSound = "adhan-takbeer-alarm.caf"
 
-    /// The gentle chime a prayer's alarm before the adhan («قبل الأذان بـ…») rings: `audio/pre-adhan-chime.caf`, a
-    /// 3 s soft bell arpeggio in Linear PCM at 48 kHz, synthesized by `tools/pre-adhan-chime.py`.
-    nonisolated static let preAdhanAlarmSound = "pre-adhan-chime.caf"
+    /// The soft alert a prayer's alarm before the adhan («قبل الأذان بـ…») rings: `audio/pre-adhan-alert.caf`, two
+    /// pairs of 0.15 s beeps of one 740 Hz tone in Linear PCM at 48 kHz (1.5 s), synthesized by
+    /// `tools/pre-adhan-alert.py`. An alert signal, not music: no melody, notes or harmony.
+    nonisolated static let preAdhanAlarmSound = "pre-adhan-alert.caf"
 
     /// The sound file a prayer's alarm rings, or `nil` for the system's alarm sound. A reminder before the adhan
-    /// («قبل الأذان بـ…») rings the gentle chime whatever «صوت الأذان» says; the reminder at the adhan («عند الأذان»)
+    /// («قبل الأذان بـ…») rings the soft alert whatever «صوت الأذان» says; the reminder at the adhan («عند الأذان»)
     /// rings the takbeer with «التكبير» or «الأذان كاملًا» and the system's alarm sound with «الافتراضي»; a catch-up
     /// keeps the system's alarm sound.
     nonisolated static func prayerAlarmSoundName(for item: PlannedNotification, adhanSound: AdhanSound) -> String? {
@@ -263,7 +264,7 @@ final class AlarmKitReminderScheduler: ReminderAlarmScheduler {
     }
 
     /// A prayer's alarm: the takbeer (`adhan-takbeer-alarm.caf`) with «التكبير» or «الأذان كاملًا» at the adhan, the
-    /// chime (`pre-adhan-chime.caf`) before the adhan, the system's alarm sound otherwise. With «الأذان كاملًا» its
+    /// alert (`pre-adhan-alert.caf`) before the adhan, the system's alarm sound otherwise. With «الأذان كاملًا» its
     /// second button opens the app and plays the whole adhan, as tapping the notification does.
     private nonisolated static func prayerConfiguration(id: UUID, at fireAt: Date, prayer: String, title: String,
                                                         soundName: String?, playsAdhan: Bool)

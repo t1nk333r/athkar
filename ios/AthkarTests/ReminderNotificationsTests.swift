@@ -62,7 +62,7 @@ final class ReminderNotificationsTests: XCTestCase {
 
     /// «صوت الأذان»: the reminder at the adhan carries the whole adhan's flag only with «الأذان كاملًا» and not at Fajr;
     /// a reminder before the adhan never does. The sounds are in the app bundle: the takbeer, the alarms' copy of it
-    /// and the pre-adhan chime at its root.
+    /// and the pre-adhan alert at its root.
     @MainActor
     func testTheAdhanFlagAndTheBundledSounds() throws {
         func content(_ key: ReminderRule.PrayerKey, offset: Int, _ sound: AdhanSound) -> UNNotificationContent {
@@ -86,7 +86,7 @@ final class ReminderNotificationsTests: XCTestCase {
         }
         XCTAssertNotNil(Bundle.main.url(forResource: "adhan-takbeer", withExtension: "caf"))
         XCTAssertNotNil(Bundle.main.url(forResource: "adhan-takbeer-alarm", withExtension: "caf"))
-        XCTAssertNotNil(Bundle.main.url(forResource: "pre-adhan-chime", withExtension: "caf"))
+        XCTAssertNotNil(Bundle.main.url(forResource: "pre-adhan-alert", withExtension: "caf"))
         XCTAssertNotNil(Bundle.main.url(forResource: "adhan-full", withExtension: "m4a"))
     }
 
@@ -163,7 +163,7 @@ final class ReminderNotificationsTests: XCTestCase {
     }
 
     /// A prayer's alarm at its adhan changes ID with «صوت الأذان»'s part in it, so a replan replaces it with one that
-    /// rings the new sound; one before the adhan has an ID of its own because it rings the chime (not 1.25's system
+    /// rings the new sound; one before the adhan has an ID of its own because it rings the alert (not 1.25's system
     /// alarm) and ignores «صوت الأذان»; a catch-up and a follow-up keep the plain ID.
     @MainActor
     func testAPrayerAlarmIDFollowsTheAdhanSound() throws {
@@ -177,7 +177,7 @@ final class ReminderNotificationsTests: XCTestCase {
         XCTAssertEqual(ids[0], AlarmKitReminderScheduler.alarmID(item(0)))
         let before = AdhanSound.allCases.map { AlarmKitReminderScheduler.alarmID(item(-10), adhanSound: $0) }
         XCTAssertEqual(Set(before).count, 1)
-        XCTAssertNotEqual(before[0], ids[0], "the chime's alarm has an ID of its own")
+        XCTAssertNotEqual(before[0], ids[0], "the alert's alarm has an ID of its own")
         XCTAssertEqual(AlarmKitReminderScheduler.alarmID(item(-10, catchUp: true)), ids[0])
         let followUp = PlannedNotification(id: "adhkar.morning.2100-01-01.1", target: .adhkar(.morning),
                                            localDate: "2100-01-01", fireAt: fajrReminder, offsetMinutes: 90,
@@ -204,15 +204,15 @@ final class ReminderNotificationsTests: XCTestCase {
         XCTAssertEqual(Double(file.length) / format.sampleRate, 27.0, accuracy: 0.01)
     }
 
-    /// «قبل الأذان بـ…»'s alarm rings the gentle chime (`pre-adhan-chime.caf`), bundled at the app's root as Linear
-    /// PCM, 16-bit, mono, 48 kHz, 3 s: the format AlarmKit's alert sound plays, under its 30 s limit.
+    /// «قبل الأذان بـ…»'s alarm rings the soft alert (`pre-adhan-alert.caf`), bundled at the app's root as Linear
+    /// PCM, 16-bit, mono, 48 kHz, 1.5 s: the format AlarmKit's alert sound plays, under its 30 s limit.
     @MainActor
-    func testThePreAdhanChimeIsBundledAsAlarmPCM() throws {
+    func testThePreAdhanAlertIsBundledAsAlarmPCM() throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("AlarmKit needs iOS 26") }
-        XCTAssertEqual(AlarmKitReminderScheduler.preAdhanAlarmSound, "pre-adhan-chime.caf")
+        XCTAssertEqual(AlarmKitReminderScheduler.preAdhanAlarmSound, "pre-adhan-alert.caf")
         XCTAssertNotEqual(AlarmKitReminderScheduler.preAdhanAlarmSound, AlarmKitReminderScheduler.takbeerAlarmSound)
         XCTAssertNotEqual(AlarmKitReminderScheduler.preAdhanAlarmSound, ReminderModel.takbeerSound.rawValue)
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "pre-adhan-chime", withExtension: "caf"))
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "pre-adhan-alert", withExtension: "caf"))
         let file = try AVAudioFile(forReading: url)
         let format = file.fileFormat
         XCTAssertEqual(format.commonFormat, .pcmFormatInt16)
@@ -220,13 +220,13 @@ final class ReminderNotificationsTests: XCTestCase {
         XCTAssertEqual(format.channelCount, 1)
         XCTAssertEqual(format.streamDescription.pointee.mBitsPerChannel, 16)
         let seconds = Double(file.length) / format.sampleRate
-        XCTAssertEqual(seconds, 3.0, accuracy: 0.01)
+        XCTAssertEqual(seconds, 1.5, accuracy: 0.01)
         XCTAssertLessThan(seconds, 30, "AlarmKit's alert sound limit")
     }
 
     /// «منبّه» and «صوت الأذان»: a prayer's alarm at the adhan («عند الأذان») rings the takbeer with «التكبير» or
     /// «الأذان كاملًا» and the system's alarm sound with «الافتراضي»; a reminder before the adhan («قبل الأذان بـ…»)
-    /// rings the gentle chime whatever «صوت الأذان» says, never the takbeer, and its second button is «أوقات الصلاة»,
+    /// rings the soft alert whatever «صوت الأذان» says, never the takbeer, and its second button is «أوقات الصلاة»,
     /// not «الأذان كاملًا»; a catch-up keeps the system's alarm sound.
     @MainActor
     func testEachPrayerAlarmRingsItsSound() throws {
@@ -236,7 +236,7 @@ final class ReminderNotificationsTests: XCTestCase {
                                 localDate: "2100-01-01", fireAt: fajrReminder, offsetMinutes: offset, isCatchUp: catchUp)
         }
         let soundName = AlarmKitReminderScheduler.prayerAlarmSoundName
-        let chime = AlarmKitReminderScheduler.preAdhanAlarmSound
+        let alert = AlarmKitReminderScheduler.preAdhanAlarmSound
         let takbeer = AlarmKitReminderScheduler.takbeerAlarmSound
         XCTAssertNil(soundName(item(0), .system))
         XCTAssertEqual(soundName(item(0), .takbeer), takbeer)
@@ -245,7 +245,7 @@ final class ReminderNotificationsTests: XCTestCase {
         XCTAssertNil(soundName(item(0, catchUp: true), .full))
         for offset in [-5, -10, -15, -30] {
             for sound in AdhanSound.allCases {
-                XCTAssertEqual(soundName(item(offset), sound), chime, "\(offset) \(sound)")
+                XCTAssertEqual(soundName(item(offset), sound), alert, "\(offset) \(sound)")
                 XCTAssertEqual(sound.notificationSound(for: item(offset)), .standard, "\(offset) \(sound)")
                 XCTAssertFalse(sound.playsFullAdhan(for: item(offset)), "\(offset) \(sound)")
             }

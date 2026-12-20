@@ -81,7 +81,7 @@ UNTESTED = ["sw.js", "manifest.webmanifest", "privacy.html", "support.html", "wi
             ".github/workflows/ios-store.yml", ".github/workflows/ios-store-submit.yml", "tools/asc-submit.py",
             "icons/*", "vendor/*.js", "tools/cities-build.mjs",
             "tools/content-reference-refresh.mjs", "tools/ios-linux-ipa.sh", "tools/ios-linux-ipa.py",
-            "tools/app-icons.py", "tools/pre-adhan-chime.py"]
+            "tools/app-icons.py", "tools/pre-adhan-alert.py"]
 # Every lane in full: package manifests and pins, the Xcode project and the runners that build every suite.
 # PROJECT_FILES among them are read line by line first.
 SHARED = ["ios/Package.swift", "ios/Package.resolved", "ios/AthkarCore/Package.swift",
@@ -100,7 +100,7 @@ MAC_RUNNER = ["tools/ios-mac-run.sh", ".github/workflows/ios-ipa.yml"]
 # ios/project.yml bundles them; `check` compares all three.
 APP_RESOURCES = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
                  "content/salawat.v1.json", "content/sleep.v1.json", "fonts/kfgqpc-uthman-taha-naskh.ttf", "fonts/kfgqpc-hafs-v30.ttf", "data/cities.tsv",
-                 "audio/adhan-takbeer.caf", "audio/adhan-takbeer-alarm.caf", "audio/pre-adhan-chime.caf", "audio/adhan-full.m4a"]
+                 "audio/adhan-takbeer.caf", "audio/adhan-takbeer-alarm.caf", "audio/pre-adhan-alert.caf", "audio/adhan-full.m4a"]
 # The manifest and the packs it lists, which the app bundles and the bundle tests read.
 BUNDLED_PACKS = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
                  "content/salawat.v1.json", "content/sleep.v1.json"]
