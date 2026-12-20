@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Submit an App Store version of the app for review through the App Store Connect API.
+"""Submit an App Store version of the app for review, or release an approved one, through the App Store Connect API.
 
 `.github/workflows/ios-store-submit.yml` runs it with the team API key from the repository secrets. It finds the
 uploaded build for the version and build number, makes the App Store version (or takes the open one that has this
 version number), attaches the build, sets the release to manual, writes What's New from `store/<locale>/whats_new.txt`
 and submits the version for review. Without --submit it only reads: it prints what it would change and changes
-nothing.
+nothing. With --release it releases the approved version named by --version that is waiting for its manual release
+(PENDING_DEVELOPER_RELEASE); App Store Connect allows no new version while one waits there. --build is not needed
+then.
 
 Environment: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file's text) and ATHKAR_BUNDLE_ID.
 Needs the `cryptography` package, for the ES256 token.
@@ -123,14 +125,19 @@ def text_for(locale, texts):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--version", required=True, help="CFBundleShortVersionString, such as 1.24")
-    parser.add_argument("--build", required=True, help="CFBundleVersion, such as 25")
+    parser.add_argument("--build", help="CFBundleVersion, such as 25")
     parser.add_argument("--submit", action="store_true", help="make the changes and submit; without it, only read")
+    parser.add_argument("--release", action="store_true",
+                        help="release the approved version named by --version (PENDING_DEVELOPER_RELEASE); "
+                             "without --submit, only read")
     parser.add_argument("--replace-open-version", action="store_true",
                         help="give an open version that was never submitted this version number")
     args = parser.parse_args()
     if not re.fullmatch(r"\d+(\.\d+){1,2}", args.version):
         fail(f"version {args.version!r} is not like 1.24")
-    if not re.fullmatch(r"\d+", args.build):
+    if not args.release and not args.build:
+        fail("--build is required unless --release is given")
+    if args.build and not re.fullmatch(r"\d+", args.build):
         fail(f"build {args.build!r} is not a number")
 
     missing = [name for name in ("ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_P8", "ATHKAR_BUNDLE_ID")
@@ -147,6 +154,10 @@ def main():
         fail(f"expected one app with the bundle ID, found {len(apps)}")
     app = apps[0]
     print(f"App: {app['attributes']['name']} ({app['id']})")
+
+    if args.release:
+        release(api, app, args.version, dry)
+        return
 
     builds = api.get("/v1/builds", **{"filter[app]": app["id"], "filter[version]": args.build,
                                       "filter[preReleaseVersion.version]": args.version,
@@ -243,6 +254,30 @@ def check_localizations(api, version, texts, dry):
             "type": "appStoreVersionLocalizations", "id": localization["id"],
             "attributes": {"whatsNew": text}}})
         print(f"What's New ({locale}): written")
+
+
+def release(api, app, version_string, dry):
+    versions = api.get(f"/v1/apps/{app['id']}/appStoreVersions",
+                       **{"filter[platform]": "IOS", "limit": "50"})["data"]
+    for version in versions:
+        print(f"  version {version['attributes']['versionString']}: {state_of(version)}")
+    same = [v for v in versions if v["attributes"]["versionString"] == version_string]
+    if not same:
+        fail(f"no App Store version {version_string}")
+    version = same[0]
+    state = state_of(version)
+    if state == "READY_FOR_DISTRIBUTION":
+        print(f"Version {version_string} is already live; nothing to do.")
+        return
+    if state != "PENDING_DEVELOPER_RELEASE":
+        fail(f"version {version_string} is {state}, not PENDING_DEVELOPER_RELEASE")
+    if dry:
+        print(f"Dry run, nothing changed. A run with --submit would release version {version_string}.")
+        return
+    api.call("POST", "/v1/appStoreVersionReleaseRequests", body={"data": {
+        "type": "appStoreVersionReleaseRequests",
+        "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": version["id"]}}}}})
+    print(f"::notice::Released version {version_string}. It goes live once App Store Connect finishes processing it.")
 
 
 def submit(api, app, version):

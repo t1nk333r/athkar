@@ -2,7 +2,8 @@
 # takes the open one, attaches the build, sets a manual release, writes What's New from store/<locale>/whats_new.txt
 # and submits. Run it by hand after ios-store.yml has uploaded the build and App Store Connect has processed it.
 # Leave `submit` off first: that run only reads and prints what it would change. Apple's approval never releases the
-# version; someone presses Release in App Store Connect. Uses the same API key as ios-store.yml.
+# version: run again with `release` on to release the approved version waiting for its manual release, or press
+# Release in App Store Connect. Uses the same API key as ios-store.yml.
 name: iOS App Store submit
 
 on:
@@ -12,10 +13,14 @@ on:
         description: "CFBundleShortVersionString, such as 1.24"
         required: true
       build:
-        description: "CFBundleVersion, such as 25"
-        required: true
+        description: "CFBundleVersion, such as 25 (not needed with release)"
+        required: false
       submit:
-        description: "Submit for review. Off: only check and print what would change"
+        description: "Submit for review, or release with release. Off: only check and print what would change"
+        type: boolean
+        default: false
+      release:
+        description: "Release the approved version named by version (PENDING_DEVELOPER_RELEASE) instead of submitting"
         type: boolean
         default: false
       replace_open_version:
@@ -55,10 +60,13 @@ jobs:
           VERSION: ${{ inputs.version }}
           BUILD: ${{ inputs.build }}
           SUBMIT: ${{ inputs.submit }}
+          RELEASE: ${{ inputs.release }}
           REPLACE_OPEN: ${{ inputs.replace_open_version }}
         run: |
           set -euo pipefail
-          flags=()
-          [[ $SUBMIT == true ]] && flags+=(--submit)
-          [[ $REPLACE_OPEN == true ]] && flags+=(--replace-open-version)
-          "$RUNNER_TEMP/venv/bin/python" tools/asc-submit.py --version "$VERSION" --build "$BUILD" "${flags[@]}"
+          args=(--version "$VERSION")
+          [[ -n $BUILD ]] && args+=(--build "$BUILD")
+          [[ $SUBMIT == true ]] && args+=(--submit)
+          [[ $RELEASE == true ]] && args+=(--release)
+          [[ $REPLACE_OPEN == true ]] && args+=(--replace-open-version)
+          "$RUNNER_TEMP/venv/bin/python" tools/asc-submit.py "${args[@]}"
