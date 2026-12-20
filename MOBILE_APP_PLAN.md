@@ -509,14 +509,7 @@ Support routes for morning, evening, a specific card, a prayer occurrence, searc
 ### Launch posture
 
 - No ads, behavioral analytics, accounts, remote content, or third-party tracking in the native app.
-- The **PWA** (not the native app) counts page loads with a self-hosted GoatCounter on the developer's own server (`https://count.aloqaili.xyz`) to measure usage and platform distribution.
-  A small inline beacon in `index.html` (no remote script) sends one request per page load: `GET /count?p=%2F&s=<screen width>&b=<bot code>&rnd=<random>`.
-  The request has exactly these parameters, no referrer (`referrerPolicy: no-referrer`), and no cookies (`credentials: omit`). The width is a finite integer clamped to 0–99999; otherwise, the beacon sends nothing.
-  The bot code mirrors GoatCounter's `count.js`. The beacon never sends a title, query string, hash, tab, or sura. It reads no `localStorage` key except GoatCounter's opt-out flag `skipgc`.
-  No counter, history, location, setting, or backup data leaves the device. The beacon skips requests when offline, inside frames, and on local hosts. It checks again immediately before sending, and `sw.js` never handles the cross-origin request.
-  The server receives the IP address and user agent transiently for counting. It keeps aggregate data (browser/OS, screen width, and country), not individual pageviews. The relay keeps no access log for the counter.
-  As an exception, GoatCounter keeps the raw user agent for requests it classifies as bots so it can filter them. A server maintenance job purges those bot records hourly. The job normally removes them within about an hour. This is a best-effort job, not a hard bound.
-  If it fails, GoatCounter's own cleanup (about 30 days) is the fallback. The PWA's Settings discloses this.
+- The **PWA** counts nothing either. Its anonymous page-load counter (a self-hosted GoatCounter at `count.aloqaili.xyz`, added 2026-10-03) was removed on 2026-12-20 together with the server; the PWA now sends no request of its own.
 - The native app's 1.0 release gate of "no data collected/shared" (Store declarations below) is unchanged. It ships no counter.
 - No worship or location data leaves the device during ordinary use.
 - PWA transfer codes ([`spec/transfer/transfer-v1.md`](spec/transfer/transfer-v1.md)) are built on the device, are plaintext, and travel only by a channel the user picks (copy, file, or a QR code shown on screen). No server is involved. The transfer code is the athkar PWA's only export. It replaced the `.athkarbackup` backup file and embeds envelope v1, never with the saved location.
