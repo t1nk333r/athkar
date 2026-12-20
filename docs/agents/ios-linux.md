@@ -309,8 +309,9 @@ the same API key, finds the build, makes the App Store version or takes the open
 number, attaches the build, sets a manual release, writes What's New from `store/<locale>/whats_new.txt`
 and submits. With `submit` off, the default, it only reads and prints what it would change. App Store
 Connect allows one open version; `replace_open_version` renumbers an open version that was never
-submitted. Approval never releases the version: someone presses Release in App Store Connect. Both
-files are listed as untested.
+submitted. Approval never releases the version: run it again with `release` on to release the approved
+version waiting for its manual release (App Store Connect allows no new version while one waits there),
+or press Release in App Store Connect. Both files are listed as untested.
 
 The `ipa` job builds Release for `generic/platform=iOS` without signing, then signs ad hoc with
 no profile, as `tools/ios-mac-run.sh ipa` did, the lock-screen widget before the app. It checks
