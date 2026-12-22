@@ -67,6 +67,9 @@ public struct ReminderPlan: Equatable, Sendable {
 /// - the exit reminders (``ExitReminders``) are planned before the yellowing and before midnight in the same way.
 /// - an adhkar reminder's follow-ups (``AdhkarFollowUps``) are planned today and tomorrow while its period is not
 ///   complete, after its time whether or not it already fired, still ahead and before the period's end; no catch-up.
+/// - with «صوت الأذان» other than «الافتراضي» (``AdhanSound``), a prayer's reminder set before its adhan also gets one
+///   at the adhan (``adhanSuffix``), so the adhan sounds at its time. It is planned while still ahead, whether or not
+///   the reminder before it fired, with no catch-up: the adhan is not called late.
 /// Prayer records (`prayer_records`) play no part: a prayer reminder fires as scheduled.
 /// It plans `horizonDays` days ahead and keeps the earliest `budget` (iOS allows 64 pending requests per app).
 public enum ReminderPlanner {
@@ -75,6 +78,8 @@ public enum ReminderPlanner {
     public static let catchUpWindow: TimeInterval = 15 * 60
     /// How far after planning a catch-up fires: soon, but after the request is added.
     public static let catchUpDelay: TimeInterval = 1
+    /// Ends the ID of the reminder at the adhan that follows one set before it: `prayer.fajr.<local_date>.adhan`.
+    public static let adhanSuffix = ".adhan"
 
     /// - Parameters:
     ///   - rules: enabled and disabled rules; personal (fixed-time) rules are not planned in 1.0.
@@ -84,19 +89,22 @@ public enum ReminderPlanner {
     ///   - ramadan: the Ramadan reminders turned on, and `hijriOffset` the days the shown Hijri date is moved by.
     ///   - exits: the exit reminders turned on, and `asrSchool` the school, which decides whether Asr has a yellowing.
     ///   - followUps: «إعادة التذكير» for the adhkar reminders.
+    ///   - adhanSound: «صوت الأذان»; other than «الافتراضي», a prayer's reminder before its adhan gets one at it too.
     public static func plan(now: Date, zone: TimeZone, rules: [ReminderRule],
                             schedule: (String) -> PrayerSchedule?, completeToday: Set<Period>,
                             firedToday: Set<String>,
                             ramadan: RamadanReminders = RamadanReminders(),
                             hijriOffset: Int = 0, exits: ExitReminders = ExitReminders(),
                             asrSchool: AsrSchool = .standard,
-                            followUps: AdhkarFollowUps = AdhkarFollowUps()) -> [PlannedNotification] {
+                            followUps: AdhkarFollowUps = AdhkarFollowUps(),
+                            adhanSound: AdhanSound = .system) -> [PlannedNotification] {
         makePlan(now: now, zone: zone, rules: rules, schedule: schedule, completeToday: completeToday,
                  firedToday: firedToday, ramadan: ramadan,
-                 hijriOffset: hijriOffset, exits: exits, asrSchool: asrSchool, followUps: followUps).notifications
+                 hijriOffset: hijriOffset, exits: exits, asrSchool: asrSchool, followUps: followUps,
+                 adhanSound: adhanSound).notifications
     }
 
-    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:ramadan:hijriOffset:exits:asrSchool:followUps:)``,
+    /// ``plan(now:zone:rules:schedule:completeToday:firedToday:ramadan:hijriOffset:exits:asrSchool:followUps:adhanSound:)``,
     /// with how many notifications the budget left out (the diagnostics screen shows it). `budget` is the iOS limit
     /// unless a test lowers it.
     public static func makePlan(now: Date, zone: TimeZone, rules: [ReminderRule],
@@ -105,6 +113,7 @@ public enum ReminderPlanner {
                                 ramadan: RamadanReminders = RamadanReminders(), hijriOffset: Int = 0,
                                 exits: ExitReminders = ExitReminders(), asrSchool: AsrSchool = .standard,
                                 followUps: AdhkarFollowUps = AdhkarFollowUps(),
+                                adhanSound: AdhanSound = .system,
                                 budget: Int = ReminderPlanner.budget) -> ReminderPlan {
         let active = rules.filter { $0.enabled && $0.kind != .personal }
         guard !active.isEmpty || ramadan.anyEnabled || exits.anyEnabled else {
@@ -127,6 +136,10 @@ public enum ReminderPlanner {
                         planned += followUps.notifications(after: item, period: period, times: times, zone: zone,
                                                            now: now)
                     }
+                }
+                // Whether or not the reminder before it fired: only its own time decides.
+                if let adhan = adhanReminder(after: item, adhanSound: adhanSound, times: times), adhan.fireAt > now {
+                    planned.append(adhan)
                 }
                 // Once a day: shown today, it waits for tomorrow even if today's time is still ahead.
                 if day == 0, firedToday.contains(rule.id) { continue }
@@ -171,14 +184,7 @@ public enum ReminderPlanner {
         -> PlannedNotification? {
         guard let key = rule.prayerKey else { return nil }
         if key == .asr, times.asrClamped { return nil }
-        let prayer: PrayerTime = switch key {
-        case .fajr: .fajr
-        case .dhuhr: .dhuhr
-        case .asr: .asr
-        case .maghrib: .maghrib
-        case .isha: .isha
-        }
-        guard let base = times[prayer] else { return nil }
+        guard let base = times[prayerTime(key)] else { return nil }
         let offset = rule.offsetMinutes ?? 0
         let target: PlannedNotification.Target
         let id: String
@@ -198,6 +204,27 @@ public enum ReminderPlanner {
         return PlannedNotification(id: id, target: target, localDate: localDate,
                                    fireAt: base.addingTimeInterval(TimeInterval(offset * 60)),
                                    offsetMinutes: offset, isCatchUp: false)
+    }
+
+    /// The reminder at the adhan that follows a prayer's reminder set before it, while «صوت الأذان» has the adhan to
+    /// sound; `nil` for any other reminder.
+    static func adhanReminder(after item: PlannedNotification, adhanSound: AdhanSound,
+                              times: PrayerSchedule) -> PlannedNotification? {
+        guard adhanSound != .system, item.offsetMinutes < 0, case .prayer(let key) = item.target,
+              let base = times[prayerTime(key)] else { return nil }
+        return PlannedNotification(id: item.id + adhanSuffix, target: item.target, localDate: item.localDate,
+                                   fireAt: base, offsetMinutes: 0, isCatchUp: false)
+    }
+
+    /// The prayer time a rule's prayer key names.
+    private static func prayerTime(_ key: ReminderRule.PrayerKey) -> PrayerTime {
+        switch key {
+        case .fajr: .fajr
+        case .dhuhr: .dhuhr
+        case .asr: .asr
+        case .maghrib: .maghrib
+        case .isha: .isha
+        }
     }
 }
 

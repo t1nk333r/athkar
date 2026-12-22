@@ -59,7 +59,8 @@ final class ReminderModel {
         /// The exit reminders turned on, and the Asr school, which decides whether Asr has a yellowing.
         var exits = ExitReminders()
         var asrSchool = AsrSchool.standard
-        /// «صوت الأذان», which the reminders at a prayer's adhan sound.
+        /// «صوت الأذان», which the reminders at a prayer's adhan sound. Other than «الافتراضي», a prayer's reminder
+        /// before its adhan gets one at the adhan too (``ReminderPlanner``).
         var adhanSound = AdhanSound.system
         /// «إعادة التذكير» for the adhkar reminders.
         var followUps = AdhkarFollowUps()
@@ -241,7 +242,7 @@ final class ReminderModel {
                                               firedToday: firedToday,
                                               ramadan: inputs.ramadan, hijriOffset: inputs.hijriOffset,
                                               exits: inputs.exits, asrSchool: inputs.asrSchool,
-                                              followUps: inputs.followUps)
+                                              followUps: inputs.followUps, adhanSound: inputs.adhanSound)
         }
         // With «منبّه» allowed, the follow-ups and the prayer reminders it is on for ring as alarms and are not
         // notifications too. One list holds them all: a sync cancels every alarm it is not given.
