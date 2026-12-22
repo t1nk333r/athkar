@@ -79,6 +79,12 @@ vote above is background.
   sleep packs do, and each hadith needs its grading in `reference/`. Texts that aren't in a pack yet need a new or
   extended pack and a named reviewer (#8). This is the religious text that RD4 keeps out of the Ramadan pack; #12 is a
   widget of its own, outside that pack.
+- **#12's ayat include the last two of al-Baqarah** (2:285–286), the owner's choice on 2026-12-22. They come from the
+  sleep pack's card `sleep-02` with its hadith (`bukhari:5009`),
+  «مَنْ قَرَأَ بِالْآيَتَيْنِ مِنْ آخِرِ سُورَةِ الْبَقَرَةِ فِي لَيْلَةٍ كَفَتَاهُ»,
+  so the widget adds no new text. `content-validate` checks the ayat against both Quran references, but the sleep
+  pack's row R15 in `content/REVIEW.md` still waits for a named reviewer. They stay in «أذكار النوم» too; the morning
+  and evening adhkar don't change.
 - **#26 answers RD3's first question:** the إفطار Live Activity ships, if R3's device spike shows it works. Its lead
   time and the iftar-only scope are still open.
 - **#8 and #26 are both Live Activities**, so they can share the groundwork. The vote page said both need iOS 26.
@@ -107,7 +113,7 @@ vote above is background.
    - Whether #27 gets a release of its own before 2027-01-09.
    - Whether the Ramadan pack keeps the designs not picked (#23, #24, #25, #28, #30).
    - #26's lead time (RD3).
-   - The texts and the reviewer for #12's duas, ayat and hadith.
+   - The other texts and the reviewer for #12's duas, ayat and hadith, beyond al-Baqarah 285–286.
 2. **A plan for the new widgets** (#3, #8, #12, #15, #17, #18). They are outside `plans/ramadan-widgets.md`.
 
 The ballot server and its address `votes.edge.aloqaili.xyz` were removed on 2026-12-22. The same day, `f58fa18`
