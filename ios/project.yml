@@ -74,6 +74,10 @@ targets:
       - path: ../audio/adhan-full.m4a
         buildPhase: resources
         group: Resources
+      # «ما الجديد» (WhatsNewView.swift): the store's What's New for this version, at the bundle's root.
+      - path: ../store/ar/whats_new.txt
+        buildPhase: resources
+        group: Resources
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

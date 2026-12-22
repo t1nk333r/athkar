@@ -57,6 +57,26 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertFalse(try makeApp(support, flags: updated).showsWhatsNew, "closed for good")
     }
 
+    /// It lists this version's notes, the store's What's New bundled with the app, and comes once more after each
+    /// update: someone who closed the widgets' notes (1.21 to 1.26 stored `widgets`) sees this version's.
+    @MainActor
+    func testWhatsNewListsThisVersionsNotesOnceAfterEachUpdate() throws {
+        XCTAssertEqual(WhatsNew.notes("• one\n\n  •  two  \nthree\n"), ["one", "two", "three"])
+        XCTAssertFalse(AppModel.whatsNewRelease.isEmpty)
+        let updated = flags()
+        updated.set(true, forKey: AppModel.importOfferClosedKey)
+        updated.set("widgets", forKey: AppModel.whatsNewSeenKey)
+        let support = try NativeTestSupport()
+        let app = try makeApp(support, flags: updated)
+        XCTAssertTrue(app.showsWhatsNew)
+        XCTAssertFalse(app.whatsNewNotes.isEmpty)
+        XCTAssertEqual(app.whatsNewNotes, WhatsNew.bundledNotes())
+        XCTAssertFalse(app.whatsNewNotes.contains { $0.hasPrefix("•") || $0.isEmpty })
+        app.closeWhatsNew()
+        XCTAssertEqual(updated.string(forKey: AppModel.whatsNewSeenKey), AppModel.whatsNewRelease)
+        XCTAssertFalse(try makeApp(support, flags: updated).showsWhatsNew, "until the next update")
+    }
+
     /// An update from a version that never closed the import offer is told apart by the data the database holds.
     @MainActor
     func testWhatsNewShowsWhenTheDatabaseHoldsData() throws {

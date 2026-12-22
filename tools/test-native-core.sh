@@ -169,7 +169,8 @@ if [[ $suite == sdk ]]; then
   for path in content/manifest.json content/adhkar.v1.json content/ruqyah.v1.json content/suwar.v1.json \
               content/salawat.v1.json content/sleep.v1.json \
               fonts/kfgqpc-uthman-taha-naskh.ttf fonts/kfgqpc-hafs-v30.ttf data/cities.tsv \
-              audio/adhan-takbeer.caf audio/adhan-takbeer-alarm.caf audio/pre-adhan-chime.caf audio/adhan-full.m4a; do
+              audio/adhan-takbeer.caf audio/adhan-takbeer-alarm.caf audio/pre-adhan-chime.caf audio/adhan-full.m4a \
+              store/ar/whats_new.txt; do
     cp "$snapshot/$path" "$resources/"
   done
   # SwiftBuild may generate asset symbols; this is not installable-app packaging.
