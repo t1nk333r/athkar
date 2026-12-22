@@ -112,14 +112,14 @@ final class MigrationPrivacyUITests: DeckTestCase {
         XCTAssertFalse(offer.waitForExistence(timeout: 2))
     }
 
-    /// After an update «ما الجديد» shows the widgets over the app; the long-order question waits for it, and «تم»
-    /// closes it for good.
-    func testWhatsNewShowsTheWidgetsOnceAfterAnUpdate() {
+    /// After an update «ما الجديد» shows the version's notes over the app; the long-order question waits for it, and
+    /// «تم» closes it until the next update.
+    func testWhatsNewShowsTheVersionsNotesOnceAfterAnUpdate() {
         launch(answer: nil, environment: ["ATHKAR_UITEST_WHATS_NEW": "1"])
         let title = app.navigationBars["ما الجديد"]
         XCTAssertTrue(title.waitForExistence(timeout: 5), "«ما الجديد»")
         XCTAssertTrue(element("whatsNew.intro").exists)
-        XCTAssertTrue(element("whatsNew.prayer").waitForExistence(timeout: 3))
+        XCTAssertTrue(element("whatsNew.note.0").waitForExistence(timeout: 3))
         app.buttons["whatsNew.done"].tap()
         XCTAssertTrue(wait { !title.exists }, "closed")
         let question = app.alerts["تأجيل الأذكار الطويلة؟"]

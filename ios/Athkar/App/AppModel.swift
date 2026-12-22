@@ -103,9 +103,11 @@ final class AppModel {
     /// «استيراد من تطبيق الويب» offered on the أخرى list: on a fresh install with no user data, until it is used or
     /// closed (spec/routes.md "First launch").
     private(set) var offersWebImport: Bool
-    /// «ما الجديد» (``WhatsNewView``) shows over the app: once, after the update that brought the widgets, until it
-    /// is closed. A fresh install never shows it.
+    /// «ما الجديد» (``WhatsNewView``) shows over the app: once after each update to a version with notes, until it is
+    /// closed. A fresh install never shows it.
     private(set) var showsWhatsNew: Bool
+    /// What «ما الجديد» lists: this version's notes (``WhatsNew``).
+    let whatsNewNotes: [String]
 
     @ObservationIgnored private let database: AppDatabase
     @ObservationIgnored private let transferImporter: TransferImporter
@@ -166,8 +168,10 @@ final class AppModel {
             flags.set(true, forKey: Self.importOfferClosedKey)
         }
         offersWebImport = !flags.bool(forKey: Self.importOfferClosedKey)
-        // «ما الجديد» once to someone updating; a fresh install starts with it seen.
-        if flags.string(forKey: Self.whatsNewSeenKey) == Self.whatsNewRelease {
+        // «ما الجديد» once to someone updating to a version with notes; a fresh install starts with it seen.
+        let notes = WhatsNew.bundledNotes()
+        whatsNewNotes = notes
+        if flags.string(forKey: Self.whatsNewSeenKey) == Self.whatsNewRelease || notes.isEmpty {
             showsWhatsNew = false
         } else if usedBefore {
             showsWhatsNew = true
@@ -447,10 +451,10 @@ final class AppModel {
     static let otherLayoutKey = "display.otherLayout"
     static let timeLeftStyleKey = "display.timeLeftStyle"
     static let rootTabKey = "display.rootTab"
-    /// The «ما الجديد» last closed, by ``whatsNewRelease``.
+    /// The «ما الجديد» last closed, by ``whatsNewRelease``. 1.21 to 1.26 stored `widgets`, for the widgets' notes.
     static let whatsNewSeenKey = "onboarding.whatsNewSeen"
-    /// What «ما الجديد» shows: the widgets. A later changelog takes a new name, so it shows once more.
-    static let whatsNewRelease = "widgets"
+    /// The version «ما الجديد» is for: the app's own, so each update with notes shows it once more.
+    static var whatsNewRelease: String { WhatsNew.release }
 
     /// Reads back everything from the tables, after an import or «حذف كل البيانات»: settings (the long-adhkar order
     /// included), the sessions of the day on screen, the calendar, the location and prayer calculation, and the

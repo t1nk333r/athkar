@@ -151,6 +151,50 @@ final class ReminderActionTests: XCTestCase {
         XCTAssertNil(app.failure)
     }
 
+    /// A prayer's reminder set before its adhan: with «الافتراضي» it is the only one; with «التكبير» a second one
+    /// comes at the adhan and sounds the takbeer, the one before keeping the device's sound. The one at the adhan
+    /// stays when the one before has already fired today, and with «منبّه» allowed both ring as alarms.
+    @MainActor
+    func testAReminderBeforeTheAdhanBringsOneAtTheAdhan() async throws {
+        let center = RecordingReminderCenter()
+        let (app, today, database) = try makeApp(center: center)
+        await app.reminders.setPrayer(.isha, enabled: true, offsetMinutes: -5)
+        await app.reminders.replanAndWait()
+        let first = "prayer.isha.\(today)"
+        let atAdhan = first + ReminderPlanner.adhanSuffix
+        XCTAssertTrue(center.pendingIDs.contains(first))
+        XCTAssertFalse(center.pendingIDs.contains(atAdhan), "«الافتراضي»: one reminder")
+
+        XCTAssertTrue(app.prayer.setAdhanSound(.takbeer))
+        await app.reminders.replanAndWait()
+        let before = try XCTUnwrap(center.requests[first]).item
+        let adhan = try XCTUnwrap(center.requests[atAdhan]).item
+        XCTAssertEqual(adhan.target, .prayer(.isha))
+        XCTAssertEqual(adhan.offsetMinutes, 0)
+        XCTAssertFalse(adhan.isCatchUp)
+        XCTAssertEqual(adhan.fireAt.timeIntervalSince(before.fireAt), 5 * 60)
+        XCTAssertEqual(AdhanSound.takbeer.notificationSound(for: adhan), .takbeer)
+        XCTAssertEqual(AdhanSound.takbeer.notificationSound(for: before), .standard)
+        let adhanIDs = center.pendingIDs.filter { $0.hasSuffix(ReminderPlanner.adhanSuffix) }
+        XCTAssertEqual(adhanIDs.count, ReminderPlanner.horizonDays)
+
+        // The reminder before the adhan fired today: today's waits for tomorrow, the one at the adhan stays.
+        try database.reminders.setLastShown(today, ruleId: ReminderRule.prayerId(.isha))
+        await app.reminders.replanAndWait()
+        XCTAssertFalse(center.pendingIDs.contains(first))
+        XCTAssertTrue(center.pendingIDs.contains(atAdhan))
+
+        let alarms = RecordingAlarmScheduler(state: .allowed)
+        app.reminders.alarms = alarms
+        XCTAssertTrue(app.prayer.setPrayerAlarm(true))
+        await app.reminders.replanAndWait()
+        let rung = Set(try XCTUnwrap(alarms.synced.last).map(\.id))
+        XCTAssertTrue(rung.contains(atAdhan))
+        XCTAssertTrue(adhanIDs.isSubset(of: rung))
+        XCTAssertTrue(rung.isDisjoint(with: center.pendingIDs))
+        XCTAssertNil(app.failure)
+    }
+
     /// Which planned reminders ring: a follow-up with its «منبّه», a prayer's reminder with its own, never a catch-up
     /// or another kind.
     func testWhatRingsAsAnAlarm() {

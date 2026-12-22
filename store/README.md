@@ -19,7 +19,9 @@ The copy names only what the app does on `main`. Update it in the same change th
 mentions. The privacy label is «Data Not Collected», as `privacy.html` explains.
 
 `.github/workflows/ios-store-submit.yml` writes `whats_new.txt` into the version it submits for review, so update
-the file before that run (`docs/agents/ios-linux.md`, "GitHub workflow").
+the file before that run (`docs/agents/ios-linux.md`, "GitHub workflow"). The app bundles `ar/whats_new.txt` too and
+lists it in «ما الجديد» once after the update (`WhatsNewView.swift`): one note per line, each starting with «• ». Update
+it with the version bump, so the build carries its own version's notes.
 
 The screenshots come from `StoreScreenshotUITests`, run by the `store_screenshots` input of
 `.github/workflows/ios-ipa.yml`, which uploads them as the `store-screenshots` artifact: the 6.3-inch set App Store

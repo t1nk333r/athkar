@@ -100,7 +100,8 @@ MAC_RUNNER = ["tools/ios-mac-run.sh", ".github/workflows/ios-ipa.yml"]
 # ios/project.yml bundles them; `check` compares all three.
 APP_RESOURCES = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
                  "content/salawat.v1.json", "content/sleep.v1.json", "fonts/kfgqpc-uthman-taha-naskh.ttf", "fonts/kfgqpc-hafs-v30.ttf", "data/cities.tsv",
-                 "audio/adhan-takbeer.caf", "audio/adhan-takbeer-alarm.caf", "audio/pre-adhan-chime.caf", "audio/adhan-full.m4a"]
+                 "audio/adhan-takbeer.caf", "audio/adhan-takbeer-alarm.caf", "audio/pre-adhan-chime.caf", "audio/adhan-full.m4a",
+                 "store/ar/whats_new.txt"]
 # The manifest and the packs it lists, which the app bundles and the bundle tests read.
 BUNDLED_PACKS = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
                  "content/salawat.v1.json", "content/sleep.v1.json"]
@@ -200,7 +201,7 @@ UI_BLACK_BOX = {
                                 APP + "Transfer/*.swift", APP + "Reminders/ReminderModel.swift",
                                 APP + "Prayer/PrayerTimesModel.swift", APP + "Tasbih/TasbihModel.swift",
                                 APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SuwarDeckModel.swift",
-                                APP + "Deck/ReadingDeckModel.swift"],
+                                APP + "Deck/ReadingDeckModel.swift", "store/ar/whats_new.txt"],
     "TransferImportUITests": [APP + "Transfer/*.swift", *SETTINGS,
                               APP + "Screens/DeckDialogs.swift", APP + "Deck/SuwarDeckModel.swift",
                               APP + "Deck/ReadingDeckModel.swift",

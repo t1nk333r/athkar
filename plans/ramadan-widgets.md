@@ -34,7 +34,8 @@ follow the offset everywhere, and it must say where to change it (slice R4).
 - **`HijriDate.of(_:offset:)` and `RamadanReminders.Kind.applies(on:)`** are in AthkarCore, which the extension links.
   The extension can tell a Ramadan day, Eid and Sha'ban from the snapshot alone.
 - **«أيام القضاء»** (`qada_owed`) lives only in SQLite. The extension cannot read it today.
-- **«ما الجديد»** shows once per release name (`AppModel.whatsNewRelease`). A new name shows it again after an update.
+- **«ما الجديد»** shows once after each update (`AppModel.whatsNewRelease` is the app's version). It lists the lines
+  of `store/ar/whats_new.txt`, the store's What's New for that version.
 - **The routes** are `morning`, `evening`, `ruqyah` and `prayers` (`spec/routes.md`). There is no `ramadan` route yet.
 
 ## The pack

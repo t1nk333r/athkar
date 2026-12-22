@@ -119,10 +119,10 @@ struct RootTabView: View {
         } message: {
             Text(app.failure ?? "")
         }
-        // «ما الجديد», once after the update that brought the widgets. Closing it in any way closes it for good, and
+        // «ما الجديد», once after each update with notes. Closing it in any way closes it until the next update, and
         // a route opened over it closes it, as it closes every sheet.
         .sheet(isPresented: Binding(get: { app.showsWhatsNew }, set: { if !$0 { app.closeWhatsNew() } })) {
-            WhatsNewView()
+            WhatsNewView(notes: app.whatsNewNotes)
                 .adhanBar(app.adhan)
                 .environment(\.palette, palette)
         }
