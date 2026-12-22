@@ -77,7 +77,7 @@ UI_TESTS = "ios/AthkarUITests/"
 # (spec/schema.md, content/REVIEW.md) runs what that rule says.
 NO_TESTS = ["**/*.md", "docs/**", "plans/**", "store/**", "**/.gitignore", ".nojekyll", "vendor/LICENSE-*"]
 # Known files no test covers: PWA assets, generators and packaging. `plan` names them.
-UNTESTED = ["sw.js", "manifest.webmanifest", "privacy.html", "support.html", "widgets-vote.html",
+UNTESTED = ["sw.js", "manifest.webmanifest", "privacy.html", "support.html",
             ".github/workflows/ios-store.yml", ".github/workflows/ios-store-submit.yml", "tools/asc-submit.py",
             "icons/*", "vendor/*.js", "tools/cities-build.mjs",
             "tools/content-reference-refresh.mjs", "tools/ios-linux-ipa.sh", "tools/ios-linux-ipa.py",
