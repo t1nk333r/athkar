@@ -103,6 +103,8 @@ struct HomeView: View {
         .task(id: app.pendingTransferFile?.id) { await presentOpenedFile() }
         // A route opened from outside (a URL, a quick action, a reminder): the place it opens shows, not a sheet.
         .onChange(of: app.routesOpened) { closeSheets() }
+        // The app came back in the other period: that period's deck shows, not the finished one's sheet.
+        .onChange(of: app.selection) { completedDeck = nil }
         .sheet(isPresented: $showsResetScope, onDismiss: confirmChosenScope) {
             ResetScopeSheet { scope in
                 // A scope with a question asks once this sheet is gone; a deck's «تقدم اليوم» resets at once.

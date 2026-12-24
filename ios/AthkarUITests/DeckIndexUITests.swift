@@ -292,6 +292,7 @@ final class DeckIndexUITests: DeckTestCase {
     private func launch(contentSize: String) {
         app = XCUIApplication()
         app.launchArguments = ["--reset-data", "-UIPreferredContentSizeCategoryName", contentSize]
+        app.launchEnvironment = ["ATHKAR_UITEST_PERIOD": "morning"]
         app.launch()
         XCTAssertTrue(app.buttons["header.more"].firstMatch.waitForExistence(timeout: 10))
         let alert = app.alerts["تأجيل الأذكار الطويلة؟"]

@@ -23,12 +23,13 @@ class DeckTestCase: XCTestCase {
 
     /// Launches the app on الأذكار, from an empty database unless `reset` is false, and answers the one-time
     /// long-order question when `answer` is given (it is asked 0.7 s after the first launch). A relaunch reopens on the
-    /// tab last used, so it is brought back to الأذكار. `arguments` are added to the launch arguments.
+    /// tab last used, so it is brought back to الأذكار. `arguments` are added to the launch arguments. الأذكار opens on
+    /// الصباح at any time of day unless `environment` sets `ATHKAR_UITEST_PERIOD`.
     func launch(reset: Bool = true, answer: String? = keepOrder, environment: [String: String] = [:],
                 arguments: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = (reset ? ["--reset-data"] : []) + arguments
-        app.launchEnvironment = environment
+        app.launchEnvironment = ["ATHKAR_UITEST_PERIOD": "morning"].merging(environment) { _, given in given }
         app.launch()
         if !reset {
             let adhkar = app.tabBars.buttons["الأذكار"]

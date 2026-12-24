@@ -6,7 +6,7 @@
   <meta name="description" content="أذكار الصباح والمساء بعدّاد لكل ذكر، وتذكيرات بعد الفجر والعصر، وقراءة دون اتصال.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f5f1e8" id="theme-color">
-  <link rel="manifest" href="./manifest.webmanifest?v=17">
+  <link rel="manifest" href="./manifest.webmanifest?v=18">
   <link rel="icon" href="./icons/icon.svg?v=15" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png?v=15">
   <link rel="preload" href="./fonts/kfgqpc-uthman-taha-naskh.ttf" as="font" type="font/ttf" crossorigin>
@@ -6959,6 +6959,10 @@
     let suppressCardClicksUntil = 0;
     const initialRoute = routeFromHash();
     let activePeriod = initialRoute.period;
+    // The day and adhkar period the page last followed (adhkarTurn), and whether a link named a deck while the page was
+    // hidden.
+    let followedTurn = null;
+    let routedWhileHidden = false;
     let pendingConfirmation = null;
     // What the completion dialog's second button does: open the other period, the next ruqyah sura, or restart the ruqyah.
     let completionSwitchAction = null;
@@ -9950,7 +9954,7 @@
       skipLink.textContent = tasbihActive ? "تخطَّ إلى المسبحة" : period === "salawat" ? "تخطَّ إلى الصلاة على النبي ﷺ"
         : period === "sleep" ? "تخطَّ إلى أذكار النوم" : "تخطَّ إلى الأذكار";
       // Only "open in new tab" follows it (a click moves focus instead), and that should open this same tab.
-      skipLink.setAttribute("href", `#${period}`);
+      skipLink.setAttribute("href", collections[period] ? `#${period}-deck` : `#${period}`);
       if (!tasbihActive) {
         clearTimeout(tasbihAnnounceTimer);
         tasbihAnnounceTimer = null;
@@ -9965,9 +9969,7 @@
         tab.tabIndex = selected ? 0 : -1;
       });
 
-      if (updateHash && location.hash !== `#${period}`) {
-        history.replaceState(null, "", `#${period}`);
-      }
+      if (updateHash) writeRoute();
 
       renderCards();
     }
@@ -9980,13 +9982,68 @@
 
     // `#morning`, `#evening`, `#ruqyah`, `#suwar`, `#salawat`, `#sleep` and `#tasbih` name a tab. `#ruqyah` opens on ق; `#qaf`, `#jinn`,
     // `#takwir`, `#kafirun`, `#nas` open that sura in it. `#suwar` opens on the last sura read; `#kahf`, `#yasin`,
-    // `#saffat`, `#waqiah`, `#mulk` open that sura in it. Anything else shows morning.
+    // `#saffat`, `#waqiah`, `#mulk` open that sura in it. `#morning-deck` and `#evening-deck` (the manifest's shortcuts,
+    // the reminders) name a deck whatever the time. Anything else shows morning; when the page opens, it, `#morning` and
+    // `#evening` follow the time of day (openingPeriod).
     function routeFromHash(hash = location.hash) {
       const name = hash.slice(1);
       if (["morning", "evening", "ruqyah", "suwar", "salawat", "sleep", "tasbih"].includes(name)) return { period: name, sura: null };
+      if (name === "morning-deck" || name === "evening-deck") return { period: name.slice(0, 7), sura: null };
       if (Object.hasOwn(ruqyahSuraById, name)) return { period: "ruqyah", sura: name };
       if (Object.hasOwn(suwarById, name)) return { period: "suwar", sura: name };
       return { period: "morning", sura: null };
+    }
+
+    // The adhkar period of `now`: the morning until the day's Asr adhan, the evening from it until midnight. A day
+    // without Asr turns at Maghrib, and one without either at noon. Without a location the Asr is unknown, and the
+    // evening starts at 15:00 (spec/routes.md "Opening the app").
+    function adhkarPeriodAt(now = new Date()) {
+      const turn = prayerTimesForDate(now)?.asr ?? nightTimesForDate(now)?.maghrib;
+      if (turn) return now >= turn ? "evening" : "morning";
+      return now.getHours() >= (reminderPreferences.location ? 12 : 15) ? "evening" : "morning";
+    }
+
+    function adhkarTurn(now = new Date()) {
+      return `${localDateKey(now)} ${adhkarPeriodAt(now)}`;
+    }
+
+    // Writes the open tab to the address, with the turn it followed, which a reload or a restored page reads back.
+    function writeRoute() {
+      history.replaceState({ adhkarTurn: followedTurn }, "", `#${activePeriod}`);
+    }
+
+    // The tab the page opens on. An adhkar tab follows the time of day, unless a link names its deck (`-deck`), or the page
+    // is reloaded in the same period on a deck still being read. A bare `#morning` is no such link: it is the start
+    // address of apps installed before cache v88.
+    function openingPeriod() {
+      followedTurn = adhkarTurn();
+      if (!collections[activePeriod]) return activePeriod;
+      const earlierTurn = history.state?.adhkarTurn;
+      const keeps = earlierTurn
+        ? earlierTurn === followedTurn && !periodIsComplete(activePeriod)
+        : location.hash.endsWith("-deck");
+      return keeps ? activePeriod : adhkarPeriodAt();
+    }
+
+    // The page is shown again: an adhkar tab turns to the period of the time of day when the day or the period has
+    // changed since it last followed it, or when its deck is complete. A deck still being read otherwise stays. An open
+    // dialog holds it until the next return, except the finished deck's own.
+    function turnToCurrentPeriod() {
+      const routed = routedWhileHidden;
+      routedWhileHidden = false;
+      const dialogs = [...document.querySelectorAll("dialog[open]")];
+      if (dialogs.some(open => open !== completionDialog)) return;
+      const turn = adhkarTurn();
+      const changed = turn !== followedTurn;
+      followedTurn = turn;
+      const period = adhkarPeriodAt();
+      if (!routed && collections[activePeriod] && period !== activePeriod && (changed || periodIsComplete(activePeriod))) {
+        if (completionDialog.open) completionDialog.close();
+        switchPeriod(period);
+        window.scrollTo({ top: 0, behavior: "auto" });
+      } else if (changed) {
+        writeRoute();
+      }
     }
 
     function hasResettableState() {
@@ -10533,7 +10590,7 @@
           badge: "./icons/icon-192.png?v=15",
           tag: `athkar-${period}-${localDateKey()}`,
           renotify: false,
-          data: { url: new URL(`./#${period}`, location.href).href }
+          data: { url: new URL(`./#${period}-deck`, location.href).href }
         });
         reminderPreferences.lastShown[period] = localDateKey();
         saveReminderPreferences();
@@ -13882,15 +13939,17 @@
     addEventListener("hashchange", () => {
       if (!location.hash) return;
       const { period, sura } = routeFromHash();
-      if (location.hash !== `#${period}`) history.replaceState(null, "", `#${period}`);
+      routedWhileHidden = document.visibilityState !== "visible";
       if (sura && period === "ruqyah") selectRuqyahSura(sura, false);
       else if (sura) selectSura(sura, false);
       else if (period !== activePeriod) switchPeriod(period, false);
+      writeRoute();
     });
     document.addEventListener("visibilitychange", () => {
       syncHapticArm();
       if (document.visibilityState !== "visible") return;
       ensureCurrentDay();
+      turnToCurrentPeriod();
       showStoredTasbihState();
       refreshNightTimes();
       scheduleReminders();
@@ -13951,8 +14010,8 @@
     appStoreOpen.href = appStoreUrl;
     appStoreLink.href = appStoreUrl;
     updateAppStoreBanner();
-    switchPeriod(activePeriod, false);
-    if (location.hash && location.hash !== `#${activePeriod}`) history.replaceState(null, "", `#${activePeriod}`);
+    switchPeriod(openingPeriod(), false);
+    writeRoute();
     scheduleReminders();
     scheduleDayRollover();
     setInterval(refreshNightTimes, 60 * 1000);
