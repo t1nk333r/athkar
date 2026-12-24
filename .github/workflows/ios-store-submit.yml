@@ -1,8 +1,8 @@
 # Submits an uploaded build for App Review as a new App Store version (tools/asc-submit.py): it makes the version or
-# takes the open one, attaches the build, sets a manual release, writes What's New from store/<locale>/whats_new.txt
+# takes the open one, attaches the build, sets a manual release (or, with `auto_release`, one right after approval), writes What's New from store/<locale>/whats_new.txt
 # and submits. Run it by hand after ios-store.yml has uploaded the build and App Store Connect has processed it.
-# Leave `submit` off first: that run only reads and prints what it would change. Apple's approval never releases the
-# version: run again with `release` on to release the approved version waiting for its manual release, or press
+# Leave `submit` off first: that run only reads and prints what it would change. Without `auto_release`, Apple's approval
+# doesn't release the version: run again with `release` on to release the approved version waiting for its manual release, or press
 # Release in App Store Connect. Uses the same API key as ios-store.yml.
 name: iOS App Store submit
 
@@ -21,6 +21,10 @@ on:
         default: false
       release:
         description: "Release the approved version named by version (PENDING_DEVELOPER_RELEASE) instead of submitting"
+        type: boolean
+        default: false
+      auto_release:
+        description: "Release the version by itself once App Review approves it. Off: it waits for a manual release"
         type: boolean
         default: false
       replace_open_version:
@@ -61,6 +65,7 @@ jobs:
           BUILD: ${{ inputs.build }}
           SUBMIT: ${{ inputs.submit }}
           RELEASE: ${{ inputs.release }}
+          AUTO_RELEASE: ${{ inputs.auto_release }}
           REPLACE_OPEN: ${{ inputs.replace_open_version }}
         run: |
           set -euo pipefail
@@ -68,5 +73,6 @@ jobs:
           [[ -n $BUILD ]] && args+=(--build "$BUILD")
           [[ $SUBMIT == true ]] && args+=(--submit)
           [[ $RELEASE == true ]] && args+=(--release)
+          [[ $AUTO_RELEASE == true ]] && args+=(--auto-release)
           [[ $REPLACE_OPEN == true ]] && args+=(--replace-open-version)
           "$RUNNER_TEMP/venv/bin/python" tools/asc-submit.py "${args[@]}"

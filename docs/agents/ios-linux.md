@@ -306,10 +306,10 @@ up. It runs no tests; `tools/affected-tests.py` lists it as untested.
 `.github/workflows/ios-store-submit.yml` submits an uploaded build for App Review. Run it by hand with
 the version and build number once App Store Connect has processed the upload. `tools/asc-submit.py`, with
 the same API key, finds the build, makes the App Store version or takes the open one with that
-number, attaches the build, sets a manual release, writes What's New from `store/<locale>/whats_new.txt`
+number, attaches the build, sets a manual release (with `auto_release`, one right after approval), writes What's New from `store/<locale>/whats_new.txt`
 and submits. With `submit` off, the default, it only reads and prints what it would change. App Store
 Connect allows one open version; `replace_open_version` renumbers an open version that was never
-submitted. Approval never releases the version: run it again with `release` on to release the approved
+submitted. Without `auto_release`, approval does not release the version: run it again with `release` on to release the approved
 version waiting for its manual release (App Store Connect allows no new version while one waits there),
 or press Release in App Store Connect. Both files are listed as untested.
 
@@ -432,8 +432,8 @@ XcodeGen generates `ios/Athkar/Info.plist` and `ios/AthkarWidget/Info.plist`. De
 version/build bumps in `ios/project.yml` under `targets.Athkar.info.properties`, using
 `CFBundleShortVersionString` and `CFBundleVersion`, and the same values under
 `targets.AthkarWidget.info.properties`; the IPA workflow fails when they differ. Their current values are
-`1.27` and `28`. `1.0` (`1`), `1.1` (`2`), `1.2` (`3`), `1.3` (`4`), `1.4` (`5`), `1.5` (`6`), `1.6` (`7`),
-`1.7` (`8`), `1.8` (`9`), `1.9` (`10`), `1.10` (`11`), `1.11` (`12`), `1.12` (`13`), `1.13` (`14`), `1.14` (`15`), `1.15` (`16`), `1.16` (`17`), `1.17` (`18`), `1.18` (`19`), `1.19` (`20`), `1.20` (`21`), `1.21` (`22`), `1.22` (`23`), `1.23` (`24`), `1.24` (`25`), `1.25` (`26`) and `1.26` (`27`) were built before. Feather lists one entry per `CFBundleShortVersionString` and answers a publish
+`1.28` and `29`. `1.0` (`1`), `1.1` (`2`), `1.2` (`3`), `1.3` (`4`), `1.4` (`5`), `1.5` (`6`), `1.6` (`7`),
+`1.7` (`8`), `1.8` (`9`), `1.9` (`10`), `1.10` (`11`), `1.11` (`12`), `1.12` (`13`), `1.13` (`14`), `1.14` (`15`), `1.15` (`16`), `1.16` (`17`), `1.17` (`18`), `1.18` (`19`), `1.19` (`20`), `1.20` (`21`), `1.21` (`22`), `1.22` (`23`), `1.23` (`24`), `1.24` (`25`), `1.25` (`26`), `1.26` (`27`) and `1.27` (`28`) were built before. Feather lists one entry per `CFBundleShortVersionString` and answers a publish
 whose short version it already lists with "Already present", storing nothing, so every published IPA needs a
 new short version as well as a new build number.
 

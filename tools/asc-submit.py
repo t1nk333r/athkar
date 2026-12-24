@@ -3,7 +3,8 @@
 
 `.github/workflows/ios-store-submit.yml` runs it with the team API key from the repository secrets. It finds the
 uploaded build for the version and build number, makes the App Store version (or takes the open one that has this
-version number), attaches the build, sets the release to manual, writes What's New from `store/<locale>/whats_new.txt`
+version number), attaches the build, sets the release to manual, or with --auto-release to right after
+approval, writes What's New from `store/<locale>/whats_new.txt`
 and submits the version for review. Without --submit it only reads: it prints what it would change and changes
 nothing. With --release it releases the approved version named by --version that is waiting for its manual release
 (PENDING_DEVELOPER_RELEASE); App Store Connect allows no new version while one waits there. --build is not needed
@@ -130,6 +131,8 @@ def main():
     parser.add_argument("--release", action="store_true",
                         help="release the approved version named by --version (PENDING_DEVELOPER_RELEASE); "
                              "without --submit, only read")
+    parser.add_argument("--auto-release", action="store_true",
+                        help="have the App Store release the version as soon as App Review approves it")
     parser.add_argument("--replace-open-version", action="store_true",
                         help="give an open version that was never submitted this version number")
     args = parser.parse_args()
@@ -137,6 +140,8 @@ def main():
         fail(f"version {args.version!r} is not like 1.24")
     if not args.release and not args.build:
         fail("--build is required unless --release is given")
+    if args.release and args.auto_release:
+        fail("--release releases an approved version; --auto-release goes with a submission")
     if args.build and not re.fullmatch(r"\d+", args.build):
         fail(f"build {args.build!r} is not a number")
 
@@ -147,6 +152,8 @@ def main():
     api = Api(os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"], os.environ["ASC_KEY_P8"])
     texts = whats_new_texts()
     dry = not args.submit
+    release_type = "AFTER_APPROVAL" if args.auto_release else "MANUAL"
+    release_step = "set the release to automatic, after approval" if args.auto_release else "set the release to manual"
     plan = []
 
     apps = api.get("/v1/apps", **{"filter[bundleId]": os.environ["ATHKAR_BUNDLE_ID"]})["data"]
@@ -203,10 +210,10 @@ def main():
         attached = api.get(f"/v1/appStoreVersions/{version['id']}/relationships/build").get("data")
         if not attached or attached["id"] != build["id"]:
             plan.append(f"attach build {args.build}")
-        if version["attributes"].get("releaseType") != "MANUAL":
-            plan.append("set the release to manual")
+        if version["attributes"].get("releaseType") != release_type:
+            plan.append(release_step)
     else:
-        plan += [f"attach build {args.build}", "set the release to manual"]
+        plan += [f"attach build {args.build}", release_step]
     plan += ["write What's New", "submit for review"]
 
     if dry:
@@ -220,19 +227,19 @@ def main():
     if version is None:
         version = api.call("POST", "/v1/appStoreVersions", body={"data": {
             "type": "appStoreVersions",
-            "attributes": {"platform": "IOS", "versionString": args.version, "releaseType": "MANUAL"},
+            "attributes": {"platform": "IOS", "versionString": args.version, "releaseType": release_type},
             "relationships": {"app": {"data": {"type": "apps", "id": app["id"]}}}}})["data"]
         print(f"Created version {args.version} ({version['id']})")
     else:
         version = api.call("PATCH", f"/v1/appStoreVersions/{version['id']}", body={"data": {
             "type": "appStoreVersions", "id": version["id"],
-            "attributes": {"versionString": args.version, "releaseType": "MANUAL"}}})["data"]
-        print(f"Version {args.version} ({version['id']}): manual release")
+            "attributes": {"versionString": args.version, "releaseType": release_type}}})["data"]
+        print(f"Version {args.version} ({version['id']}): {release_step}")
     api.call("PATCH", f"/v1/appStoreVersions/{version['id']}/relationships/build",
              body={"data": {"type": "builds", "id": build["id"]}})
     print(f"Attached build {args.build}")
     check_localizations(api, version, texts, dry=False)
-    submit(api, app, version)
+    submit(api, app, version, args.auto_release)
 
 
 def check_localizations(api, version, texts, dry):
@@ -280,7 +287,7 @@ def release(api, app, version_string, dry):
     print(f"::notice::Released version {version_string}. It goes live once App Store Connect finishes processing it.")
 
 
-def submit(api, app, version):
+def submit(api, app, version, auto_release):
     submissions = api.get("/v1/reviewSubmissions", **{"filter[app]": app["id"], "filter[platform]": "IOS",
                                                       "limit": "20"})["data"]
     busy = [s for s in submissions if s["attributes"].get("state") in {"WAITING_FOR_REVIEW", "IN_REVIEW"}]
@@ -308,8 +315,10 @@ def submit(api, app, version):
 
     result = api.call("PATCH", f"/v1/reviewSubmissions/{submission['id']}", body={"data": {
         "type": "reviewSubmissions", "id": submission["id"], "attributes": {"submitted": True}}})["data"]
+    then = ("It releases by itself once App Review approves it." if auto_release
+            else "It releases only when someone presses Release in App Store Connect.")
     print(f"::notice::Submitted version {version['attributes']['versionString']} for review: "
-          f"{result['attributes'].get('state')}. It releases only when someone presses Release in App Store Connect.")
+          f"{result['attributes'].get('state')}. {then}")
 
 
 if __name__ == "__main__":
