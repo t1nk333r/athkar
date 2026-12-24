@@ -33,7 +33,8 @@ final class AppModel {
     }
     /// The section open in المزيد, or `nil` for its list.
     var moreSection: MoreSection?
-    /// The الأذكار tab's switch: الصباح, المساء or أخرى.
+    /// The الأذكار tab's switch: الصباح, المساء or أخرى. The app opens on the period of the time of day
+    /// (``turnToCurrentPeriod(now:)``).
     var tab: HomeTab = .morning
     /// The section open in the أخرى tab, or `nil` for its list.
     var otherSection: OtherSection?
@@ -113,6 +114,16 @@ final class AppModel {
     @ObservationIgnored private let transferImporter: TransferImporter
     @ObservationIgnored private let backupImporter: BackupImporter
     @ObservationIgnored private let flags: UserDefaults
+    /// The day and period the الأذكار tab last followed.
+    @ObservationIgnored private var followedTurn: AdhkarTurn?
+    /// ``routesOpened`` when the app last went to the background; `nil` once it is back.
+    @ObservationIgnored private var routesWhenLeft: Int? = 0
+
+    /// A day and its adhkar period, by the prayer times.
+    private struct AdhkarTurn: Equatable {
+        var date: String
+        var period: Period
+    }
 
     /// - Parameters:
     ///   - notifications: the reminders' notification centre; iOS's own unless a test supplies one.
@@ -122,13 +133,15 @@ final class AppModel {
     ///   - adhanAudio: what plays the whole adhan; AVFoundation unless a test supplies a recorder.
     ///   - flags: where the app's own flags are kept (the import offer, the أخرى layout); `UserDefaults.standard`
     ///     unless a test supplies one.
+    ///   - openedAt: the time of day whose adhkar period the app opens on.
     init(database: AppDatabase, content: BundledContent, today: String,
          notifications: (any ReminderNotificationCenter)? = nil,
          reminderClock: @escaping () -> Date = { Date() },
          diagnosticsStore: (any ReminderDiagnosticsStore)? = nil,
          widget: (any PrayerWidgetPublisher)? = nil,
          adhanAudio: (any AdhanAudio)? = nil,
-         flags: UserDefaults = .standard) throws {
+         flags: UserDefaults = .standard,
+         openedAt: Date = Date()) throws {
         self.database = database
         self.flags = flags
         var reportFailure: (any Error) -> Void = { _ in }
@@ -211,6 +224,7 @@ final class AppModel {
             if enabled { await reminders.requestPermission() }
             reminders.replan()
         }
+        followPeriod(at: openedAt)
     }
 
     /// A tapped reminder: an adhkar reminder opens its deck (its route), a prayer reminder the المواقيت tab, a Ramadan
@@ -287,7 +301,7 @@ final class AppModel {
         let database = try AppDatabase.onDisk(at: url)
         let content = try BundledContent.load()
         try BundledContent.recordInstalls(manifest: content.manifest, in: database)
-        let app = try AppModel(database: database, content: content, today: Self.today())
+        let app = try AppModel(database: database, content: content, today: Self.today(), openedAt: Self.now())
         if TestHooks.hidesImportOffer(arguments: arguments) { app.closeImportOffer() }
         if TestHooks.showsWhatsNew { app.showWhatsNew() }
         return app
@@ -322,6 +336,40 @@ final class AppModel {
     /// The tab the bar selects: the kept one, or الأذكار when it is رمضان out of season.
     var shownRootTab: RootTab {
         rootTab == .ramadan && !showsRamadanTab() ? .adhkar : rootTab
+    }
+
+    /// The app went to the background: ``turnToCurrentPeriod(now:)`` applies when it is back.
+    func didEnterBackground() {
+        routesWhenLeft = routesOpened
+    }
+
+    /// Back from the background, the الأذكار tab turns to the period of the time of day (spec/routes.md "Opening the
+    /// app"): when the day or the period has changed since the tab last followed it, or when the deck on screen is
+    /// already complete. A deck still being read otherwise stays, and so do أخرى and the place a route opened.
+    func turnToCurrentPeriod(now: Date = AppModel.now()) {
+        guard let routesBefore = routesWhenLeft else { return }
+        routesWhenLeft = nil
+        let turn = adhkarTurn(at: now)
+        let changed = turn != followedTurn
+        followedTurn = turn
+        guard routesBefore == routesOpened, tab != .other, changed || deck(selection).isComplete else { return }
+        show(turn.period)
+    }
+
+    /// Opens the deck of `now`'s period.
+    private func followPeriod(at now: Date) {
+        let turn = adhkarTurn(at: now)
+        followedTurn = turn
+        show(turn.period)
+    }
+
+    private func show(_ period: Period) {
+        selection = period == .morning ? .morning : .evening
+    }
+
+    private func adhkarTurn(at now: Date) -> AdhkarTurn {
+        AdhkarTurn(date: SessionCalendar.localDate(of: now, in: prayer.zone),
+                   period: TestHooks.period ?? prayer.adhkarPeriod(at: now))
     }
 
     /// أوقات الصلاة, in its tab.
@@ -515,8 +563,7 @@ final class AppModel {
         prayer.reload()
         calendar.reload()
         ramadan.reload()
-        lastPeriod = .morning
-        tab = .morning
+        followPeriod(at: Self.now())
         otherSection = nil
         await reminders.eraseAll()
         return true

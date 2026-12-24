@@ -1,3 +1,4 @@
+import AthkarCore
 import Foundation
 
 /// Controls for the UI tests, honoured in Debug builds only; Release builds use the real clock and the PWA timings.
@@ -12,6 +13,16 @@ enum TestHooks {
         return Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         #else
         return 0
+        #endif
+    }
+
+    /// The adhkar period the app opens on (`ATHKAR_UITEST_PERIOD`, `morning` or `evening`) instead of the clock's, so a
+    /// test finds the same deck at any time of day.
+    static var period: Period? {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["ATHKAR_UITEST_PERIOD"].flatMap(Period.init(rawValue:))
+        #else
+        nil
         #endif
     }
 

@@ -46,6 +46,7 @@ final class SettingsAppModelTests: XCTestCase {
             let context = "answering \(moveLongLast ? "yes" : "no")"
             let support = try NativeTestSupport()
             let app = try support.makeAppModel()
+            app.selection = .morning
             try prepareDecks(app)
             let before = DeckState(app)
 

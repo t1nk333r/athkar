@@ -29,10 +29,10 @@ final class RoutingAndDeleteAllTests: XCTestCase {
                          diagnostics: MemoryDiagnosticsStore = MemoryDiagnosticsStore(),
                          widget: RecordingPrayerWidget = RecordingPrayerWidget(),
                          clock: @escaping () -> Date = { Date() }, adhan: RecordingAdhanAudio = RecordingAdhanAudio(),
-                         flags: UserDefaults? = nil) throws -> AppModel {
+                         flags: UserDefaults? = nil, openedAt: Date = Date()) throws -> AppModel {
         try AppModel(database: support.database, content: support.content, today: support.today,
                      notifications: center, reminderClock: clock, diagnosticsStore: diagnostics, widget: widget,
-                     adhanAudio: adhan, flags: flags ?? self.flags())
+                     adhanAudio: adhan, flags: flags ?? self.flags(), openedAt: openedAt)
     }
 
     // MARK: «ما الجديد»
@@ -135,6 +135,100 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertEqual(try makeApp(support, flags: flags).rootTab, .qibla)
         flags.set("tasbih", forKey: AppModel.rootTabKey)
         XCTAssertEqual(try makeApp(support, flags: flags).rootTab, .adhkar)
+    }
+
+    // MARK: The period of the time of day
+
+    /// An instant of 14 October 2026, `NativeTestSupport`'s day, or a day after it, in Riyadh, where Asr is near 15:00.
+    private func riyadh(day: Int = 14, _ hour: Int, _ minute: Int = 0) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Riyadh")!
+        return calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute))!
+    }
+
+    private func riyadhSupport() throws -> NativeTestSupport {
+        let support = try NativeTestSupport()
+        try support.database.location.save(LocationProfile(latitude: 24.71, longitude: 46.68, zoneId: "Asia/Riyadh",
+                                                           source: .manual, updatedAt: nil))
+        return support
+    }
+
+    /// The app opens on the morning until the day's Asr adhan and on the evening from it, whatever is complete.
+    @MainActor
+    func testTheAppOpensOnThePeriodOfTheTimeOfDay() throws {
+        let support = try riyadhSupport()
+        let app = try makeApp(support, openedAt: riyadh(9))
+        XCTAssertEqual(app.selection, .morning)
+        let asr = try XCTUnwrap(app.prayer.schedule(on: support.today)?.asr)
+        XCTAssertEqual(try makeApp(support, openedAt: asr.addingTimeInterval(-1)).selection, .morning)
+        XCTAssertEqual(try makeApp(support, openedAt: asr).selection, .evening)
+        XCTAssertEqual(try makeApp(support, openedAt: riyadh(23, 59)).selection, .evening)
+        XCTAssertEqual(try makeApp(support, openedAt: riyadh(day: 15, 0, 1)).selection, .morning)
+
+        XCTAssertTrue(app.adhkar.setManualCompletion(.morning, completed: true))
+        XCTAssertEqual(try makeApp(support, openedAt: riyadh(9)).selection, .morning, "the evening has not started")
+        XCTAssertEqual(try makeApp(support, openedAt: riyadh(17)).selection, .evening)
+    }
+
+    /// Without a location the evening starts at 15:00 on the device.
+    @MainActor
+    func testWithoutALocationTheEveningStartsAtThree() throws {
+        let app = try makeApp(NativeTestSupport())
+        let day = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_792_000_000))
+        let three = try XCTUnwrap(Calendar.current.date(bySettingHour: 15, minute: 0, second: 0, of: day))
+        XCTAssertEqual(app.prayer.adhkarPeriod(at: three.addingTimeInterval(-1)), .morning)
+        XCTAssertEqual(app.prayer.adhkarPeriod(at: three), .evening)
+    }
+
+    /// Left on the finished morning and opened again after Asr, the app shows the evening. A deck chosen by hand stays
+    /// while it is being read, and a finished one gives way to the period's own.
+    @MainActor
+    func testComingBackTurnsToThePeriodOfTheTimeOfDay() throws {
+        let app = try makeApp(riyadhSupport(), openedAt: riyadh(6))
+        XCTAssertTrue(app.adhkar.setManualCompletion(.morning, completed: true))
+        app.didEnterBackground()
+        app.turnToCurrentPeriod(now: riyadh(9))
+        XCTAssertEqual(app.selection, .morning, "the evening has not started")
+        app.didEnterBackground()
+        app.turnToCurrentPeriod(now: riyadh(17))
+        XCTAssertEqual(app.selection, .evening)
+
+        // The finished morning, looked at again in the evening.
+        app.selection = .morning
+        app.turnToCurrentPeriod(now: riyadh(17, 5))
+        XCTAssertEqual(app.selection, .morning, "the app was not left")
+        app.didEnterBackground()
+        app.turnToCurrentPeriod(now: riyadh(17, 10))
+        XCTAssertEqual(app.selection, .evening)
+
+        // A late morning, still being read.
+        XCTAssertTrue(app.adhkar.setManualCompletion(.morning, completed: false))
+        app.selection = .morning
+        app.didEnterBackground()
+        app.turnToCurrentPeriod(now: riyadh(17, 20))
+        XCTAssertEqual(app.selection, .morning)
+
+        // The next day starts on its morning.
+        app.selection = .evening
+        app.didEnterBackground()
+        app.turnToCurrentPeriod(now: riyadh(day: 15, 6))
+        XCTAssertEqual(app.selection, .morning)
+    }
+
+    /// The place a route opened, and أخرى, stay when the app comes back in another period.
+    @MainActor
+    func testComingBackKeepsARouteAndOther() throws {
+        let app = try makeApp(riyadhSupport(), openedAt: riyadh(6))
+        XCTAssertTrue(app.adhkar.setManualCompletion(.morning, completed: true))
+        app.didEnterBackground()
+        app.open(.morning)
+        app.turnToCurrentPeriod(now: riyadh(17))
+        XCTAssertEqual(app.selection, .morning, "the route's deck")
+
+        app.open(.ruqyah)
+        app.didEnterBackground()
+        app.turnToCurrentPeriod(now: riyadh(day: 15, 6))
+        XCTAssertEqual(app.selection, .ruqyah)
     }
 
     // MARK: Routes
@@ -433,7 +527,7 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertEqual(widget.published.last, .some(nil), "the widget's times are deleted")
         XCTAssertTrue(try support.database.prayerRecords.records(on: today).isEmpty)
         XCTAssertEqual(app.settings.theme, .system)
-        XCTAssertEqual(app.tab, .morning)
+        XCTAssertNotEqual(app.tab, .other, "back on the time of day's deck")
         XCTAssertNil(app.otherSection)
         XCTAssertEqual(app.rootTab, .adhkar)
         XCTAssertNil(app.moreSection)

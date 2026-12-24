@@ -49,6 +49,20 @@ and counted; أوقات الصلاة, القبلة, «التقويم» and «ر�
 tapped prayer or Ramadan reminder, opens over whatever was on screen. Every tab closes its sheets (الإعدادات and everything opened from it, the reset and completion
 sheets, and the sheets of the other tabs) so the opened place shows. Opening a route writes nothing.
 
+## Opening the app
+
+Opened without a route, الأذكار shows the period of the time of day, as the adhkar ring does: `morning` until the
+day's Asr adhan and `evening` from it until midnight. A day without Asr turns at Maghrib, and one without either at
+noon. Without a location the evening starts at 15:00. The morning finished before Asr does not open the evening, whose
+time has not come.
+
+Coming back from the background follows the same rule when the day or the period has changed since the app last
+followed it, or when the deck on screen is complete. Otherwise the deck on screen stays, so a deck chosen by hand is
+not taken away while it is being read. أخرى stays too, and so does the place a route opened. The PWA follows the same
+rule when its page is opened, reloaded or shown again. The address it opens at with
+`#morning` or `#evening` follows it too, since `#morning` was the installed app's start address; `#morning-deck` and
+`#evening-deck` name a deck whatever the time, for the manifest's shortcuts and the reminders.
+
 ## First launch
 
 On a fresh install with no user data, the أخرى list offers «استيراد من تطبيق الويب» once, below its sections. The

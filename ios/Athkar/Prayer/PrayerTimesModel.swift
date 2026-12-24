@@ -85,6 +85,19 @@ final class PrayerTimesModel {
         schedule(on: localDate).map(NightTimes.init)
     }
 
+    /// The adhkar period of `now`, as the widgets show it (``PrayerWidgetSnapshot/day(at:)``): the morning until the
+    /// day's Asr adhan, the evening from it until midnight. A day without Asr turns at Maghrib, and one without either
+    /// at noon. Without a location the Asr is unknown, and the evening starts at 15:00.
+    func adhkarPeriod(at now: Date) -> Period {
+        let schedule = schedule(on: SessionCalendar.localDate(of: now, in: zone))
+        if let turn = (schedule?.asrClamped == true ? nil : schedule?.asr) ?? schedule?.maghrib {
+            return now >= turn ? .evening : .morning
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar.component(.hour, from: now) >= (location == nil ? 15 : 12) ? .evening : .morning
+    }
+
     /// The countdown's target: today's next prayer, or tomorrow's Fajr.
     func nextPrayer(now: Date = Date()) -> NextPrayer? {
         upcoming(now: now)?.next

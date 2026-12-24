@@ -77,9 +77,16 @@ private struct RootView: View {
             // `athkar://` URL opens its route.
             .onOpenURL { url in app.open(url: url) }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { refresh() }
+                if phase == .active {
+                    refresh()
+                    // After the rollover, so a new day's decks decide.
+                    app.turnToCurrentPeriod()
+                }
                 // iOS may then run a refresh while the app is not opened; it decides when.
-                if phase == .background { app.reminders.scheduleBackgroundRefresh() }
+                if phase == .background {
+                    app.didEnterBackground()
+                    app.reminders.scheduleBackgroundRefresh()
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) {
                 _ in refresh()
