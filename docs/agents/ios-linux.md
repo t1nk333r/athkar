@@ -265,8 +265,8 @@ pages, and the binaries keep SwiftBuild's `@loader_path` rpath instead of
 The same actool accepts `--alternate-app-icon` but compiles no alternate `.appiconset`. The tool
 passes `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` to it anyway and logs that the IPA has
 only `AppIcon`. Without `CFBundleAlternateIcons`, iOS reports that the app cannot change its
-icon, so a Linux-built IPA has no horizon icon and الإعدادات hides «أيقونة التطبيق».
-`tools/app-icons.py` draws both icons, the copy of the letter that «الباء» switches to, their
+icon, so a Linux-built IPA has no «العثماني» icon and الإعدادات hides «أيقونة التطبيق».
+`tools/app-icons.py` draws both icons, the copy of the primary icon that «الأميري» switches to, their
 dark and tinted versions and the previews.
 
 A Linux-built IPA has not been run on a device until someone installs it. Packaging,

@@ -1,7 +1,8 @@
 import XCTest
 
-/// «أيقونة التطبيق» in الإعدادات: الأفق, then back to الباء. الباء is an alternate copy of the primary icon, so the way
-/// back is an ordinary icon change and never `setAlternateIconName(nil)`. iOS confirms each change in its own alert.
+/// «أيقونة التطبيق» in الإعدادات: العثماني, then back to الأميري. الأميري is an alternate copy of the primary icon, so
+/// the way back is an ordinary icon change and never `setAlternateIconName(nil)`. iOS confirms each change in its own
+/// alert.
 final class AppIconUITests: DeckTestCase {
     private func icon(_ id: String) -> XCUIElement { app.buttons["settings.appIcon.\(id)"] }
 
@@ -24,18 +25,18 @@ final class AppIconUITests: DeckTestCase {
         XCTAssertTrue(settled, "«\(id)» is ringed")
     }
 
-    func testHorizonAndBackToTheLetter() {
+    func testUthmaniAndBackToAmiri() {
         launch()
         openSettings()
-        choose("horizon")
-        XCTAssertFalse(icon("letter").isSelected)
-        choose("letter")
-        XCTAssertFalse(icon("horizon").isSelected)
+        choose("uthmani")
+        XCTAssertFalse(icon("amiri").isSelected)
+        choose("amiri")
+        XCTAssertFalse(icon("uthmani").isSelected)
 
         // الإعدادات reads the icon from iOS each time it opens.
         closeSettings()
         openSettings()
-        XCTAssertTrue(icon("letter").waitForExistence(timeout: 3))
-        XCTAssertTrue(icon("letter").isSelected)
+        XCTAssertTrue(icon("amiri").waitForExistence(timeout: 3))
+        XCTAssertTrue(icon("amiri").isSelected)
     }
 }

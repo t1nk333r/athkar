@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// «أيقونة التطبيق» in الإعدادات: the two home-screen icons side by side, the current one ringed in the accent. Tapping
-/// the other one changes the icon at once; iOS then shows its own alert. A tap on the ringed letter switches to its
-/// copy unless iOS already shows the copy, which puts the letter back if iOS did not restore the primary icon.
+/// the other one changes the icon at once; iOS then shows its own alert. A tap on the ringed Amiri switches to its
+/// copy unless iOS already shows the copy, which puts Amiri back if iOS did not restore the primary icon.
 struct AppIconSection: View {
     @Environment(\.palette) private var palette
-    @State private var current = AppIconChoice.letter
+    @State private var current = AppIconChoice.amiri
     @State private var isChanging = false
     @State private var failed = false
 
