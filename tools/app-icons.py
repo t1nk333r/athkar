@@ -2,27 +2,30 @@
 
     python3 tools/app-icons.py
 
-Two drawings, each in light, dark and tinted versions (iOS 18 picks one from the home screen's
-appearance; iOS 17 shows the light one):
+The word بكرة in two typefaces, each in light, dark and tinted versions (iOS 18 picks one from the home
+screen's appearance; iOS 17 shows the light one). The letters are ink and the dots are the accent.
 
-- AppIcon, the default: the letter ب from KFGQPC Uthman Taha Naskh, the face the adhkar are set
-  in. Its body is ink and its dot is the accent. The font draws ب as two components, the dotless
-  beh (U+066E) and the dot, so each takes its own colour.
-- AppIconHorizon, the alternate: a half sun in the accent on an ink horizon, for بكرة وأصيلا,
-  morning and evening.
-- AppIconLetter, an alternate copy of AppIcon. «الباء» in الإعدادات switches to it instead of back
-  to the primary icon: from iOS 26.1, and still on 26.6, `setAlternateIconName(nil)` can leave the
-  alternate icon on the home screen (https://developer.apple.com/forums/thread/809474).
+- AppIcon, the default: Amiri Bold, which stays readable at home-screen size.
+- AppIconLetter, an alternate copy of AppIcon. «الأميري» in الإعدادات switches to it instead of back to the
+  primary icon: from iOS 26.1, and still on 26.6, `setAlternateIconName(nil)` can leave the alternate icon on
+  the home screen (https://developer.apple.com/forums/thread/809474).
+- AppIconHorizon, the alternate «العثماني»: KFGQPC Uthman Taha Naskh.
 
-The PWA's icons (icons/icon.svg, icon-192.png, icon-512.png) are the light AppIcon. Its letter sits
-inside the middle 80% circle, so the same files serve as maskable icons.
+The two alternates keep the names they had up to 1.28, when they were the letter ب and a horizon: iOS stores
+the chosen name, so whoever picked one gets its new drawing with the update instead of a missing icon.
+
+The outlines are in tools/app-icon-words.json: each word shaped with HarfBuzz, fitted to 720 x 600 px and
+centered on the 1024 px tile, with its dots apart from its letters so each takes its own color.
+
+The PWA's icons (icons/icon.svg, icon-192.png, icon-512.png) are the light AppIcon. Its word sits inside
+the middle 80% circle, so the same files serve as maskable icons.
 
 The colours are the palette's (ios/Athkar/Design/Palette.swift). The light icon is ink on paper.
 The dark and tinted icons have no background, so iOS draws its own behind them: the dark one in
 the dark palette's ink and accent, the tinted one in greys that iOS tints. Each preview is 60 pt
 at 3x, light and dark.
 
-Needs fontTools and resvg (RESVG, or resvg on PATH). It rewrites the PNGs and Contents.json files
+Needs Pillow and resvg (RESVG, or resvg on PATH). It rewrites the PNGs and Contents.json files
 under ios/Athkar/Assets.xcassets and the PWA's icons. A new PWA icon also needs the ?v= of its URLs
 raised in index.html, manifest.webmanifest and sw.js, and sw.js's CACHE_NAME bumped.
 """
@@ -34,19 +37,16 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
 from PIL import Image
 
 REPO = Path(__file__).resolve().parent.parent
-FONT = REPO / "fonts" / "kfgqpc-uthman-taha-naskh.ttf"
+WORDS = REPO / "tools" / "app-icon-words.json"
 CATALOG = REPO / "ios" / "Athkar" / "Assets.xcassets"
 PWA_ICONS = REPO / "icons"
 SIDE = 1024
 PREVIEW = 180
 
-# Each appearance: background (None for none), the main shape, the accent.
+# Each appearance: background (None for none), the letters, the dots.
 LIGHT = ("#f5f1e8", "#1e1c17", "#8f3424")
 DARK = (None, "#ece6d9", "#db8f71")
 TINTED = (None, "#ffffff", "#9a9a9a")
@@ -54,43 +54,9 @@ TINTED = (None, "#ffffff", "#9a9a9a")
 DARK_PREVIEW_BACKGROUND = "#26241f"
 
 
-def beh_paths() -> tuple[str, str]:
-    """The isolated beh's body and dot as SVG path data in icon pixels, the glyph 600 px wide and
-    centred across, and the body centred down with the dot hanging below it."""
-    font = TTFont(FONT)
-    glyphs = font.getGlyphSet()
-    glyf = font["glyf"]
-    beh = glyf[font.getBestCmap()[0x628]]
-    body, dot = beh.components
-    assert body.glyphName == font.getBestCmap()[0x66E], "ب is no longer the dotless beh and a dot"
-    beh.recalcBounds(glyf)
-    scale = 600 / (beh.xMax - beh.xMin)
-    dx = SIDE / 2 - scale * (beh.xMin + beh.xMax) / 2
-    # Centring the whole glyph left the body high, so the body alone sits on the centre line.
-    body_glyph = glyf[body.glyphName]
-    body_glyph.recalcBounds(glyf)
-    dy = SIDE / 2 + scale * (body.y + (body_glyph.yMin + body_glyph.yMax) / 2)
-
-    def path(component) -> str:
-        pen = SVGPathPen(glyphs)
-        x, y = component.x, component.y
-        glyphs[component.glyphName].draw(TransformPen(pen, (scale, 0, 0, -scale, dx + scale * x, dy - scale * y)))
-        return pen.getCommands()
-
-    return path(body), path(dot)
-
-
-def letter(colours: tuple, body: str, dot: str) -> str:
+def word(colours: tuple, outlines: dict) -> str:
     background, ink, accent = colours
-    return svg(background, f'<path d="{body}" fill="{ink}"/><path d="{dot}" fill="{accent}"/>')
-
-
-def horizon(colours: tuple) -> str:
-    background, ink, accent = colours
-    return svg(background,
-               '<clipPath id="above"><rect width="1024" height="600"/></clipPath>'
-               f'<circle cx="512" cy="600" r="196" fill="{accent}" clip-path="url(#above)"/>'
-               f'<rect x="166" y="593" width="692" height="14" rx="7" fill="{ink}"/>')
+    return svg(background, f'<path d="{outlines["letters"]}" fill="{ink}"/><path d="{outlines["dots"]}" fill="{accent}"/>')
 
 
 def svg(background, shapes: str) -> str:
@@ -150,18 +116,18 @@ def pwa_icons(source: str, work: Path) -> None:
 
 
 def main() -> None:
-    body, dot = beh_paths()
+    words = json.loads(WORDS.read_text(encoding="utf-8"))
     dark_preview = (DARK_PREVIEW_BACKGROUND, *DARK[1:])
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        letters = {"any": letter(LIGHT, body, dot), "dark": letter(DARK, body, dot),
-                   "tinted": letter(TINTED, body, dot)}
-        icon_set("AppIcon", letters, work)
-        icon_set("AppIconLetter", letters, work)
-        icon_set("AppIconHorizon", {"any": horizon(LIGHT), "dark": horizon(DARK), "tinted": horizon(TINTED)}, work)
-        preview_set("IconChoiceLetter", letter(LIGHT, body, dot), letter(dark_preview, body, dot), work)
-        preview_set("IconChoiceHorizon", horizon(LIGHT), horizon(dark_preview), work)
-        pwa_icons(letter(LIGHT, body, dot), work)
+        for key, sets, preview in (("amiri", ("AppIcon", "AppIconLetter"), "IconChoiceAmiri"),
+                                   ("uthmani", ("AppIconHorizon",), "IconChoiceUthmani")):
+            drawings = {"any": word(LIGHT, words[key]), "dark": word(DARK, words[key]),
+                        "tinted": word(TINTED, words[key])}
+            for name in sets:
+                icon_set(name, drawings, work)
+            preview_set(preview, word(LIGHT, words[key]), word(dark_preview, words[key]), work)
+        pwa_icons(word(LIGHT, words["amiri"]), work)
 
 
 if __name__ == "__main__":

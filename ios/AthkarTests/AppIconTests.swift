@@ -26,8 +26,14 @@ final class AppIconTests: XCTestCase {
             XCTAssertEqual(AppIconChoice(alternateIconName: choice.alternateIconName), choice)
             XCTAssertNotNil(UIImage(named: choice.preview), choice.preview)
         }
-        XCTAssertEqual(AppIconChoice(alternateIconName: nil), .letter, "the primary icon is the letter")
-        XCTAssertEqual(AppIconChoice(alternateIconName: "AppIconRemoved"), .letter)
+        XCTAssertEqual(AppIconChoice(alternateIconName: nil), .amiri, "the primary icon is Amiri")
+        XCTAssertEqual(AppIconChoice(alternateIconName: "AppIconRemoved"), .amiri)
+    }
+
+    /// iOS stores the chosen set's name, so the names from 1.28 and earlier must stay in the build.
+    func testChoicesKeepTheNamesEarlierVersionsStored() {
+        XCTAssertEqual(AppIconChoice(alternateIconName: "AppIconLetter"), .amiri)
+        XCTAssertEqual(AppIconChoice(alternateIconName: "AppIconHorizon"), .uthmani)
     }
 
     /// The dark preview is the dark bitmap: its tile is ink where the light one's is paper.

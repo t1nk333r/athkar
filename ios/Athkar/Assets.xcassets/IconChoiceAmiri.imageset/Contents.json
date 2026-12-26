@@ -3,12 +3,12 @@
     {
       "idiom": "universal",
       "scale": "3x",
-      "filename": "IconChoiceLetter.png"
+      "filename": "IconChoiceAmiri.png"
     },
     {
       "idiom": "universal",
       "scale": "3x",
-      "filename": "IconChoiceLetter-dark.png",
+      "filename": "IconChoiceAmiri-dark.png",
       "appearances": [
         {
           "appearance": "luminosity",

@@ -81,7 +81,7 @@ UNTESTED = ["sw.js", "manifest.webmanifest", "privacy.html", "support.html",
             ".github/workflows/ios-store.yml", ".github/workflows/ios-store-submit.yml", "tools/asc-submit.py",
             "icons/*", "vendor/*.js", "tools/cities-build.mjs",
             "tools/content-reference-refresh.mjs", "tools/ios-linux-ipa.sh", "tools/ios-linux-ipa.py",
-            "tools/app-icons.py", "tools/pre-adhan-chime.py"]
+            "tools/app-icons.py", "tools/app-icon-words.json", "tools/pre-adhan-chime.py"]
 # Every lane in full: package manifests and pins, the Xcode project and the runners that build every suite.
 # PROJECT_FILES among them are read line by line first.
 SHARED = ["ios/Package.swift", "ios/Package.resolved", "ios/AthkarCore/Package.swift",
@@ -148,7 +148,7 @@ UI_BLACK_BOX = {
           APP + "Screens/RootTabView.swift", APP + "Screens/HomeView.swift", APP + "Deck/DeckView.swift",
           APP + "Deck/DeckCardView.swift",
           APP + "Deck/DeckModel.swift", APP + "Deck/AdhkarDeckModel.swift", *BUNDLED_PACKS],
-    # الأفق and back to الباء in «أيقونة التطبيق». The icon sets are in Assets.xcassets, which every UI test reaches.
+    # العثماني and back to الأميري in «أيقونة التطبيق». The icon sets are in Assets.xcassets, which every UI test reaches.
     "AppIconUITests": [*SETTINGS],
     "AutoFitUITests": [APP + "Deck/RuqyahDeckModel.swift", APP + "Deck/SectionChips.swift", *SETTINGS, "fonts/*.ttf"],
     "DeckIndexUITests": [APP + "Deck/DeckIndexView.swift", APP + "Deck/RuqyahDeckModel.swift",
