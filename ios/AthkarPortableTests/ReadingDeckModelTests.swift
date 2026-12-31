@@ -97,7 +97,7 @@ final class ReadingDeckModelTests: XCTestCase {
             XCTAssertFalse(deck.isDayComplete)
         }
 
-        let quran = OccasionDeckModel(.quran, group: try XCTUnwrap(content.occasions.groups.last), basmala: "")
+        let quran = OccasionDeckModel(.quran, group: try XCTUnwrap(content.occasions.groups.first { $0.id == "quran" }), basmala: "")
         XCTAssertTrue(quran.everyCard.allSatisfy { $0.card.status == .text("في أي وقت") }, "the group's own footer")
         let prayer = OccasionDeckModel(.prayer, group: content.occasions.groups[0], basmala: "")
         prayer.show(1)

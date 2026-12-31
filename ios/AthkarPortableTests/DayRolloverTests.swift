@@ -332,7 +332,7 @@ private final class Decks {
         case .salawat: salawat
         case .waking: waking
         case .afterPrayer: afterPrayer
-        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran: fatalError("a reference deck has no day")
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing: fatalError("a reference deck has no day")
         }
     }
 

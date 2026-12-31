@@ -409,7 +409,7 @@ struct HomeView: View {
                      onDeckCompleted: { completedDeck = .afterPrayer })
             // One deck view per prayer, so a chip switch also cancels a pending auto-advance.
             .id("\(DeckID.afterPrayer.rawValue).\(app.afterPrayer.selected.rawValue)")
-        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran:
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing:
             if let model = app.occasions[app.selection] {
                 DeckView(model: model, haptics: haptics, ensureCurrentDay: { false }, onDeckCompleted: {})
                     .id("\(app.selection.rawValue).\(model.selectedSection)")

@@ -1,3 +1,15 @@
 {
-  "exceptions": []
+  "exceptions": [
+    {
+      "items": [
+        "cure-04"
+      ],
+      "source": "alquran-cloud.quran-uthmani",
+      "diff": [
+        "+نُۨجِى",
+        "-نُـۨجِى"
+      ],
+      "reviewRecord": "R17"
+    }
+  ]
 }

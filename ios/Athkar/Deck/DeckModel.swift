@@ -6,14 +6,14 @@ import Foundation
 enum DeckID: String, CaseIterable, Identifiable, Sendable {
     case morning, evening, ruqyah, suwar, sleep, salawat, afterPrayer, waking
     /// The reference groups (``OccasionDeckModel``); the raw value is the group's ID in `content/occasions.v1.json`.
-    case prayer, travel, daily, hardship, people, remembrance, quran
+    case prayer, travel, daily, hardship, people, remembrance, quran, duas, healing
 
     var id: String { rawValue }
 
     /// Read when their occasion comes: never counted, stored or reset, and without a day.
     var isReference: Bool { Self.references.contains(self) }
 
-    static let references: [DeckID] = [.prayer, .travel, .daily, .hardship, .people, .remembrance, .quran]
+    static let references: [DeckID] = [.prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing]
     /// The decks with a day of their own.
     static let counted = allCases.filter { !$0.isReference }
 }

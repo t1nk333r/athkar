@@ -13,7 +13,7 @@ enum HomeTab: String, CaseIterable, Identifiable, Sendable {
 enum OtherSection: String, CaseIterable, Identifiable, Sendable {
     case ruqyah, suwar, salawat, sleep, tasbih, afterPrayer, waking
     /// The reference groups, named as their decks (``DeckID/references``).
-    case prayer, travel, daily, hardship, people, remembrance, quran
+    case prayer, travel, daily, hardship, people, remembrance, quran, duas, healing
 
     var id: String { rawValue }
 
@@ -33,6 +33,8 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .people: "الأهل والناس"
         case .remembrance: "الاستغفار والتسبيح"
         case .quran: "أدعية القرآن"
+        case .duas: "جوامع الدعاء"
+        case .healing: "الرقية الشرعية"
         }
     }
 
@@ -52,6 +54,8 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .people: "person.2"
         case .remembrance: "sparkles"
         case .quran: "text.book.closed"
+        case .duas: "text.quote"
+        case .healing: "leaf"
         }
     }
 
@@ -64,7 +68,7 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .salawat: .salawat
         case .afterPrayer: .afterPrayer
         case .waking: .waking
-        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran: DeckID(rawValue: rawValue)
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing: DeckID(rawValue: rawValue)
         case .tasbih: nil
         }
     }

@@ -164,7 +164,7 @@ class DeckTestCase: XCTestCase {
             XCTAssertTrue(app.buttons["tab.other"].waitForExistence(timeout: 3), "the list shows the switch")
         }
         guard ["ruqyah", "suwar", "tasbih", "sleep", "salawat", "afterPrayer", "waking",
-               "prayer", "travel", "daily", "hardship", "people", "remembrance", "quran"].contains(id) else {
+               "prayer", "travel", "daily", "hardship", "people", "remembrance", "quran", "duas", "healing"].contains(id) else {
             app.buttons["tab.\(id)"].tap()
             return
         }

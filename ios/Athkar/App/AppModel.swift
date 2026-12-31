@@ -81,7 +81,7 @@ final class AppModel {
             case .waking:
                 tab = .other
                 otherSection = .waking
-            case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran:
+            case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing:
                 tab = .other
                 otherSection = OtherSection(rawValue: newValue.rawValue)
             }
@@ -350,7 +350,7 @@ final class AppModel {
         case .afterPrayer: afterPrayer
         case .waking: waking
         // `BundledContent.validate()` has checked that every group is there.
-        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran: occasions[id]!
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing: occasions[id]!
         }
     }
 
