@@ -12,6 +12,8 @@ enum HomeTab: String, CaseIterable, Identifiable, Sendable {
 /// أوقات الصلاة, القبلة, «التقويم» and «رمضان» are not here: they have their tabs or are in المزيد.
 enum OtherSection: String, CaseIterable, Identifiable, Sendable {
     case ruqyah, suwar, salawat, sleep, tasbih, afterPrayer, waking
+    /// The reference groups, named as their decks (``DeckID/references``).
+    case prayer, travel, daily, hardship, people, remembrance, quran
 
     var id: String { rawValue }
 
@@ -24,6 +26,13 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .sleep: "أذكار النوم"
         case .afterPrayer: "أذكار بعد الصلاة"
         case .waking: "أذكار الاستيقاظ"
+        case .prayer: "أذكار الصلاة"
+        case .travel: "السفر والحج"
+        case .daily: "أذكار اليوم"
+        case .hardship: "الكرب والمرض والمصيبة"
+        case .people: "الأهل والناس"
+        case .remembrance: "الاستغفار والتسبيح"
+        case .quran: "أدعية القرآن"
         }
     }
 
@@ -36,6 +45,13 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .sleep: "moon"
         case .afterPrayer: "hands.sparkles"
         case .waking: "sunrise"
+        case .prayer: "figure.mind.and.body"
+        case .travel: "airplane"
+        case .daily: "house"
+        case .hardship: "heart"
+        case .people: "person.2"
+        case .remembrance: "sparkles"
+        case .quran: "text.book.closed"
         }
     }
 
@@ -48,6 +64,7 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .salawat: .salawat
         case .afterPrayer: .afterPrayer
         case .waking: .waking
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran: DeckID(rawValue: rawValue)
         case .tasbih: nil
         }
     }
@@ -139,11 +156,8 @@ struct OtherSectionsView: View {
             ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
                 HStack(spacing: 8) {
                     tile(pair[0])
-                    if pair.count > 1 {
-                        tile(pair[1])
-                    } else {
-                        Color.clear.frame(maxWidth: .infinity)
-                    }
+                    // A section left alone on the last row fills it.
+                    if pair.count > 1 { tile(pair[1]) }
                 }
                 // Both tiles take the taller tile's height.
                 .fixedSize(horizontal: false, vertical: true)

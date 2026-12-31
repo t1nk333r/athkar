@@ -10,7 +10,8 @@ struct SearchEntry: Identifiable, Equatable {
     }
 
     let deck: DeckID
-    /// The ruqyah sura the segment belongs to, or the only prayer the card is said after, selected before it opens.
+    /// The ruqyah sura the segment belongs to, the only prayer the card is said after, or a reference
+    /// group's section, selected before it opens.
     let section: String?
     /// «أذكار الصباح», «رقية القرين · ق».
     let title: String
@@ -25,7 +26,7 @@ struct SearchEntry: Identifiable, Equatable {
     var id: String { "\(deck.rawValue)/\(cardID)" }
 
     /// The morning and evening adhkar, «أذكار النوم», «الصلاة على النبي ﷺ», «أذكار الاستيقاظ», «أذكار بعد الصلاة» (each
-    /// card once) and every ruqyah segment, in that order.
+    /// card once), every ruqyah segment and the reference groups, in that order.
     /// «سور» is left out: it is a mushaf to read, not a list of adhkar.
     @MainActor
     static func index(_ app: AppModel) -> [SearchEntry] {
@@ -43,7 +44,13 @@ struct SearchEntry: Identifiable, Equatable {
                  number: number, heading: "\(segment.surah)، \(segment.range)",
                  blocks: [Block(text: segment.ayahs.map(\.text).joined(separator: " "), mushaf: true)], details: [])
         }
-        return decks + afterPrayer + ruqyah
+        let occasions = DeckID.references.flatMap { id in
+            (app.occasions[id]?.everyCard ?? []).compactMap {
+                entry($0.card, deck: id, section: $0.section.id,
+                      title: "\(app.deck(id).definition.title) · \($0.section.title)")
+            }
+        }
+        return decks + afterPrayer + ruqyah + occasions
     }
 
     private static func entry(_ card: DeckCard, deck: DeckID, section: String? = nil, title: String) -> SearchEntry? {
@@ -156,7 +163,7 @@ struct SearchView: View {
         .task { entries = SearchEntry.index(app) }
     }
 
-    /// Whether «افتح البطاقة» is offered: a card with a section always (it opens its sura or prayer, at the card when the
+    /// Whether «افتح البطاقة» is offered: a card with a section always (it opens its sura, prayer or section, at the card when the
     /// deck can move there); another card when its deck can move there from the current card.
     private func canOpen(_ entry: SearchEntry) -> Bool {
         guard entry.section == nil else { return true }

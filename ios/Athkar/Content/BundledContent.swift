@@ -248,6 +248,20 @@ struct LibraryContent: Decodable, Equatable, Sendable {
     }
 }
 
+/// The reference groups of أخرى (`content/occasions.v1.json`): adhkar said when their occasion comes, in sections. Its
+/// items have the sleep pack's shape.
+struct OccasionsContent: Decodable, Equatable, Sendable {
+    struct Group: Decodable, Equatable, Sendable, Identifiable {
+        var id: String
+        var title: String
+        /// What a card without a `countLabel` says in place of a counter; «عند مناسبته» if absent.
+        var footer: String?
+        var sections: [LibraryContent.Section]
+    }
+
+    var groups: [Group]
+}
+
 /// The packs bundled with the app (NATIVE_APP_PLAN.md §5.4), read from the repository's `content/` at build time.
 struct BundledContent: Sendable {
     /// What the session rules read.
@@ -258,6 +272,7 @@ struct BundledContent: Sendable {
     var salawat: SalawatContent
     var sleep: SleepContent
     var library: LibraryContent
+    var occasions: OccasionsContent
     var manifest: ContentManifest
 
     /// The ruqyah's suras in pack order.
@@ -297,6 +312,7 @@ struct BundledContent: Sendable {
         guard let salawatData = files["salawat"] else { throw BundledContentError.missingPack(id: "salawat") }
         guard let sleepData = files["sleep"] else { throw BundledContentError.missingPack(id: "sleep") }
         guard let libraryData = files["library"] else { throw BundledContentError.missingPack(id: "library") }
+        guard let occasionsData = files["occasions"] else { throw BundledContentError.missingPack(id: "occasions") }
         let adhkar = try JSONDecoder().decode(AdhkarPack.self, from: adhkarData)
         let ruqyah = try JSONDecoder().decode(RuqyahPack.self, from: ruqyahData)
         let suwar = try JSONDecoder().decode(SuwarContent.self, from: suwarData)
@@ -309,6 +325,7 @@ struct BundledContent: Sendable {
             salawat: try JSONDecoder().decode(SalawatContent.self, from: salawatData),
             sleep: try JSONDecoder().decode(SleepContent.self, from: sleepData).resolvingSuwar(suwar),
             library: try JSONDecoder().decode(LibraryContent.self, from: libraryData),
+            occasions: try JSONDecoder().decode(OccasionsContent.self, from: occasionsData),
             manifest: manifest)
         try content.validate()
         return content
@@ -365,9 +382,16 @@ struct BundledContent: Sendable {
             guard let section = deck.librarySection else { continue }
             guard !library.items(of: deck).isEmpty else { throw BundledContentError.missingContent(id: section) }
         }
+        // Each reference deck has its group, and every section a card to show.
+        for deck in DeckID.references {
+            guard let group = occasions.groups.first(where: { $0.id == deck.rawValue }), !group.sections.isEmpty,
+                  group.sections.allSatisfy({ !$0.items.isEmpty })
+            else { throw BundledContentError.missingContent(id: deck.rawValue) }
+        }
         // The reading decks key counts by item ID, and the salawat opening card's ID is the deck's own.
         var readingIDs: Set<String> = [ReadingDeckModel.salawatOpeningID]
-        for id in salawat.items.map(\.id) + sleep.items.map(\.id) + library.sections.flatMap(\.items).map(\.id) {
+        for id in salawat.items.map(\.id) + sleep.items.map(\.id) + library.sections.flatMap(\.items).map(\.id)
+            + occasions.groups.flatMap(\.sections).flatMap(\.items).map(\.id) {
             guard readingIDs.insert(id).inserted else { throw BundledContentError.duplicateID(id: id) }
         }
     }

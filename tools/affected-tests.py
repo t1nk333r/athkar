@@ -99,13 +99,13 @@ MAC_RUNNER = ["tools/ios-mac-run.sh", ".github/workflows/ios-ipa.yml"]
 # Copied into the app bundle. tools/test-native-core.sh stages these for the SDK build, and
 # ios/project.yml bundles them; `check` compares all three.
 APP_RESOURCES = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
-                 "content/salawat.v1.json", "content/sleep.v1.json", "content/library.v1.json",
+                 "content/salawat.v1.json", "content/sleep.v1.json", "content/library.v1.json", "content/occasions.v1.json",
                  "fonts/kfgqpc-uthman-taha-naskh.ttf", "fonts/kfgqpc-hafs-v30.ttf", "data/cities.tsv",
                  "audio/adhan-takbeer.caf", "audio/adhan-takbeer-alarm.caf", "audio/pre-adhan-chime.caf", "audio/adhan-full.m4a",
                  "store/ar/whats_new.txt"]
 # The manifest and the packs it lists, which the app bundles and the bundle tests read.
 BUNDLED_PACKS = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
-                 "content/salawat.v1.json", "content/sleep.v1.json", "content/library.v1.json"]
+                 "content/salawat.v1.json", "content/sleep.v1.json", "content/library.v1.json", "content/occasions.v1.json"]
 # What the iOS build compiles or bundles. No test links the widget extension.
 APP_INPUTS = [APP + "**", WIDGET + "**", CORE_SOURCES + "**", *APP_RESOURCES]
 
@@ -129,7 +129,7 @@ NODE_CHECKS = {
     "content-review-test": ("tools/content-review-test.mjs", ["content/**", "tools/content-validate.mjs"]),
     "content-export-pwa": ("tools/content-export-pwa.mjs",
                            ["index.html", "content/adhkar.v1.json", "content/suwar.v1.json", "content/ruqyah.v1.json",
-                            "content/salawat.v1.json", "content/sleep.v1.json", "content/library.v1.json"]),
+                            "content/salawat.v1.json", "content/sleep.v1.json", "content/library.v1.json", "content/occasions.v1.json"]),
     "fixtures": ("tools/fixtures-generate.mjs",
                  ["index.html", "content/suwar.v1.json", "spec/backup/examples/*", *GENERATED_FIXTURES]),
     "backup-validate": ("tools/backup-validate.mjs", ["spec/backup/examples/*", "spec/backup/envelope-v1.schema.json",
@@ -171,7 +171,7 @@ UI_BLACK_BOX = {
     "RootTabsUITests": [APP + "Qibla/*.swift", APP + "Tracker/*.swift", APP + "Ramadan/*.swift", *SETTINGS, *PRAYER],
     # «بحث في الأذكار»: its sheet, a result's card and opening it in its deck.
     "SearchUITests": [APP + "Screens/SearchView.swift", APP + "Deck/ReadingDeckModel.swift",
-                      APP + "Deck/AfterPrayerDeckModel.swift",
+                      APP + "Deck/AfterPrayerDeckModel.swift", APP + "Deck/OccasionDeckModel.swift",
                       APP + "Deck/RuqyahDeckModel.swift"],
     # «الصلاة على النبي ﷺ»: its row (the Friday line follows the prayer times), its reading deck and dialog.
     "SalawatUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Screens/OtherSectionsView.swift",
@@ -181,7 +181,7 @@ UI_BLACK_BOX = {
                      APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", "fonts/*.ttf"],
     # «أذكار بعد الصلاة» and «أذكار الاستيقاظ»: their rows, the prayer chips, their reading decks and dialogs.
     "LibraryUITests": [APP + "Deck/ReadingDeckModel.swift", APP + "Deck/AfterPrayerDeckModel.swift",
-                       APP + "Deck/SectionChips.swift", APP + "Screens/OtherSectionsView.swift",
+                       APP + "Deck/OccasionDeckModel.swift", APP + "Deck/SectionChips.swift", APP + "Screens/OtherSectionsView.swift",
                        APP + "Screens/DeckDialogs.swift", APP + "Platform/Haptics.swift", *PRAYER],
     # The القبلة tab, which sends the user to المواقيت for a location.
     "QiblaUITests": [APP + "Qibla/*.swift", *PRAYER],

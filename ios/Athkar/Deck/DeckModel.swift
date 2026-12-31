@@ -5,8 +5,17 @@ import Foundation
 /// «الصلاة على النبي ﷺ», «أذكار بعد الصلاة» and «أذكار الاستيقاظ».
 enum DeckID: String, CaseIterable, Identifiable, Sendable {
     case morning, evening, ruqyah, suwar, sleep, salawat, afterPrayer, waking
+    /// The reference groups (``OccasionDeckModel``); the raw value is the group's ID in `content/occasions.v1.json`.
+    case prayer, travel, daily, hardship, people, remembrance, quran
 
     var id: String { rawValue }
+
+    /// Read when their occasion comes: never counted, stored or reset, and without a day.
+    var isReference: Bool { Self.references.contains(self) }
+
+    static let references: [DeckID] = [.prayer, .travel, .daily, .hardship, .people, .remembrance, .quran]
+    /// The decks with a day of their own.
+    static let counted = allCases.filter { !$0.isReference }
 }
 
 /// What distinguishes one deck from another beyond its cards: its names and wording. Counting, navigation and
@@ -31,6 +40,8 @@ struct DeckDefinition: Sendable {
     var listIdle: String?
     /// The spoken name of the row of section chips.
     var chipsLabel = "اختيار السورة"
+    /// A reference group (``DeckID/isReference``): no progress row, and its chips scroll sideways.
+    var isReference = false
 
     static let morning = adhkar(.morning, "أذكار الصباح")
     static let evening = adhkar(.evening, "أذكار المساء")
@@ -67,6 +78,15 @@ struct DeckDefinition: Sendable {
         }
     }
 
+    static func occasion(_ id: DeckID, title: String) -> DeckDefinition {
+        var definition = DeckDefinition.reading(id, title, listIdle: "")
+        definition.listIdle = nil
+        definition.hint = "اسحب للتنقل بين البطاقات."
+        definition.chipsLabel = "اختيار القسم"
+        definition.isReference = true
+        return definition
+    }
+
     private static func reading(_ id: DeckID, _ title: String, listIdle: String) -> DeckDefinition {
         DeckDefinition(id: id, title: title, cardNoun: "البطاقة", cardsLabel: "بطاقات \(title)",
                        navigationLabel: "التنقل بين بطاقات الأذكار",
@@ -83,8 +103,8 @@ struct DeckDefinition: Sendable {
     }
 }
 
-/// One part of a deck the reader picks with a chip (`.sura-chip` in both PWAs): a sura of the ruqyah or of «سور», or a prayer
-/// of «أذكار بعد الصلاة».
+/// One part of a deck the reader picks with a chip (`.sura-chip` in both PWAs): a sura of the ruqyah or of «سور», a prayer
+/// of «أذكار بعد الصلاة», or a section of a reference group.
 struct DeckSection: Identifiable, Equatable {
     var id: String
     /// The chip's text: the sura's name without «سورة ».

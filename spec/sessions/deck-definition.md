@@ -49,7 +49,8 @@ is treated as the first (`normalizeSuwarState`). Each sura keeps the page it sho
 
 The screen has three tabs in this order: الصباح, المساء, أخرى. The first two open their adhkar deck. أخرى opens a list
 of sections (رقية القرين, سور, الصلاة على النبي ﷺ, مسبحة, أذكار النوم, أذكار بعد الصلاة, أذكار الاستيقاظ, أوقات الصلاة,
-القبلة). «أذكار بعد الصلاة» and «أذكار الاستيقاظ» are decks of `content/library.v1.json` (§13). «أذكار النوم» is a reading
+القبلة). «أذكار بعد الصلاة» and «أذكار الاستيقاظ» are decks of `content/library.v1.json` (§13). Seven reference groups
+follow them (§14). «أذكار النوم» is a reading
 deck of `content/sleep.v1.json`, and «الصلاة على النبي ﷺ» a deck of `content/salawat.v1.json` (§12); the PWA has
 the same three tabs and shows its sections as the tiles of the native grid. A deck row shows the deck's
 summary copy and «✓» once today is complete. «مسبحة» is a counter, not a deck ([`tasbih.md`](tasbih.md)); its row
@@ -685,3 +686,19 @@ Both read a section of `content/library.v1.json` and follow every rule of §12, 
   «N من ٥ صلوات», with a progress line.
 - **Reset.** The native scoped reset covers the five prayers in one transaction; its confirmation counts a day once.
 - **History** (PWA). A day with all five shows «أذكار بعد الصلاة ✓»; otherwise its complete prayers are listed.
+
+## 14. Reference groups (أذكار الصلاة … أدعية القرآن)
+
+`content/occasions.v1.json` holds adhkar said when their occasion comes, in six groups: `prayer`, `travel`, `daily`,
+`hardship`, `people` and `remembrance`; and a seventh, `quran`, of the duas in the Quran. Each group is one section of أخرى, a tile or row of its own, whose line is its
+number of adhkar («٥٢ ذكرًا»).
+
+- **Chips.** The group's sections, spoken «اختيار القسم». They keep their width, and the row scrolls sideways. Each
+  section opens on its first card and keeps the card it showed while the app or page is open.
+- **Cards.** As a sleep card (§12), always uncounted. The footer is `countLabel`, else the group's `footer`
+  («في أي وقت» for `quran`), else «عند مناسبته».
+- **For reading only.** Nothing is counted, locked, completed, reset, saved, backed up or transferred, and no day applies.
+  The progress row is hidden (the native row keeps the section's count and the «⋯» menu). The hint is «اسحب للتنقل بين
+  البطاقات.».
+- **Routes** (PWA). `#prayer` … `#quran` open a group. The native search lists every card under its group and
+  section.

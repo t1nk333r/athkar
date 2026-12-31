@@ -95,7 +95,7 @@ final class DiagnosticsUITests: DeckTestCase {
         XCTAssertEqual(value("authorization"), "مسموح")
         XCTAssertNotEqual(value("lastReplan"), "لم تحدث بعد")
         // The packs are listed by name; the later ones are below the fold until revealed.
-        for pack in ["adhkar", "library", "ruqyah", "salawat", "sleep", "suwar"] {
+        for pack in ["adhkar", "library", "occasions", "ruqyah", "salawat", "sleep", "suwar"] {
             XCTAssertFalse((reveal(row("content.\(pack)")).value as? String ?? "").isEmpty, pack)
         }
         expectNoWorshipData()

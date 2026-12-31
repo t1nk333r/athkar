@@ -20,6 +20,8 @@ final class AppModel {
     let waking: ReadingDeckModel
     /// «أذكار بعد الصلاة».
     let afterPrayer: AfterPrayerDeckModel
+    /// The reference groups, by deck.
+    let occasions: [DeckID: OccasionDeckModel]
     let tasbih: TasbihModel
     let prayer: PrayerTimesModel
     let reminders: ReminderModel
@@ -79,6 +81,9 @@ final class AppModel {
             case .waking:
                 tab = .other
                 otherSection = .waking
+            case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran:
+                tab = .other
+                otherSection = OtherSection(rawValue: newValue.rawValue)
             }
         }
     }
@@ -169,6 +174,11 @@ final class AppModel {
         sleep = try ReadingDeckModel(.sleep, database: database, content: content, today: today, report: report)
         salawat = try ReadingDeckModel(.salawat, database: database, content: content, today: today, report: report)
         waking = try ReadingDeckModel(.waking, database: database, content: content, today: today, report: report)
+        occasions = Dictionary(uniqueKeysWithValues: DeckID.references.compactMap { id in
+            content.occasions.groups.first { $0.id == id.rawValue }.map {
+                (id, OccasionDeckModel(id, group: $0, basmala: content.suwar.basmala))
+            }
+        })
         tasbih = try TasbihModel(database: database, today: today, report: report)
         let prayer = try PrayerTimesModel(database: database, widget: widget ?? KeychainPrayerWidget(),
                                           widgetAdhkar: { adhkar.widgetProgress }, report: report)
@@ -339,6 +349,8 @@ final class AppModel {
         case .salawat: salawat
         case .afterPrayer: afterPrayer
         case .waking: waking
+        // `BundledContent.validate()` has checked that every group is there.
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran: occasions[id]!
         }
     }
 

@@ -32,6 +32,18 @@ struct ReadingCardContent: Equatable, Sendable {
     }
 }
 
+extension ReadingCardContent {
+    /// The card of an item of the sleep, library or occasions pack; a passage that opens a sura sits under `basmala`.
+    init(_ item: SleepContent.Item, basmala: String) {
+        self.init(
+            title: item.title, prefix: item.prefix,
+            passages: (item.quran ?? []).map {
+                Passage(basmala: $0.basmala && !basmala.isEmpty ? basmala : nil, text: $0.text, citation: $0.citation)
+            },
+            text: item.text, steps: item.steps ?? [], note: item.note?.text)
+    }
+}
+
 /// A reading deck: «أذكار النوم» (`content/sleep.v1.json`, the PWA's `athkar-sleep-v1`), «الصلاة على النبي ﷺ»
 /// (`content/salawat.v1.json`, `athkar-salawat-v1`), «أذكار الاستيقاظ» (`content/library.v1.json`) or one prayer of «أذكار
 /// بعد الصلاة» (the same pack; ``AfterPrayerDeckModel`` holds the five), one card per item in pack order without sections (§12). Today's
@@ -322,13 +334,7 @@ final class ReadingDeckModel: DeckModel {
     /// (``SleepContent/resolvingSuwar(_:)``); a passage that opens a sura sits under the pack's basmala.
     private static func items(_ items: [SleepContent.Item], of deck: ReadingDeck, basmala: String) -> [Item] {
         items.map { item in
-            let content = ReadingCardContent(
-                title: item.title, prefix: item.prefix,
-                passages: (item.quran ?? []).map {
-                    .init(basmala: $0.basmala && !basmala.isEmpty ? basmala : nil, text: $0.text,
-                          citation: $0.citation)
-                },
-                text: item.text, steps: item.steps ?? [], note: item.note?.text)
+            let content = ReadingCardContent(item, basmala: basmala)
             guard !deck.uncountedItemIDs.contains(item.id) else {
                 return Item(id: item.id, content: content, target: nil, requirement: "",
                             uncounted: (footer: "عند الحاجة", label: "عند الحاجة"))

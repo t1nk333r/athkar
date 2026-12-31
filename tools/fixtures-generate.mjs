@@ -65,7 +65,7 @@ const constants = [
   "tasbihStorageKey", "tasbihPresets", "tasbihDefaultTarget", "suwarHistoryDays", "tasbihPresetById",
   "tasbihMaxTarget", "tasbihMaxCount", "tasbihMaxCustom", "tasbihMaxPhraseLength",
   "ruqyahSuwar", "ruqyahSuraById", "ruqyahHistoryDays", "ruqyahIndices",
-  "afterPrayers", "afterPrayerDeckIds", "librarySection", "readingSituationalIds", "readingDecks", "readingIndices",
+  "afterPrayers", "afterPrayerDeckIds", "librarySection", "occasionGroups", "occasionItemIds", "readingSituationalIds", "readingDecks", "readingIndices",
   // reset epochs and the transfer (spec/transfer/transfer-v1.md)
   "suwarById", "hapticsStorageKey", "textSizeStorageKey", "lineSpacingStorageKey", "longOrderStorageKey",
   "longOrderPromptStorageKey", "advanceUnfinishedStorageKey", "resetEpochDays", "backupDatePattern", "backupInstantPattern", "transferVersion",

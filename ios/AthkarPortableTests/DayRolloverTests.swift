@@ -13,7 +13,7 @@ final class DayRolloverTests: XCTestCase {
         let decks = try Decks()
         try decks.hide("ruqyah_segment_progress")
         decks.today = Day.tomorrow
-        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.allCases))
+        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.counted))
         XCTAssertEqual(decks.adhkar.state.date, Day.tomorrow)
         XCTAssertEqual(decks.ruqyah.progress.date, Day.today)
         XCTAssertEqual(decks.reports.messages.count, 1)
@@ -57,7 +57,7 @@ final class DayRolloverTests: XCTestCase {
         let decks = try Decks()
         try decks.hide("adhkar_item_progress")
         decks.today = Day.tomorrow
-        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.allCases))
+        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.counted))
         XCTAssertEqual(decks.adhkar.state.date, Day.today)
         XCTAssertEqual(decks.ruqyah.progress.date, Day.tomorrow)
         XCTAssertEqual(decks.reports.messages.count, 1)
@@ -99,7 +99,7 @@ final class DayRolloverTests: XCTestCase {
         let decks = try Decks()
         try decks.hide("suwar_page_reads")
         decks.today = Day.tomorrow
-        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.allCases))
+        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.counted))
         XCTAssertEqual(decks.adhkar.state.date, Day.tomorrow)
         XCTAssertEqual(decks.ruqyah.progress.date, Day.tomorrow)
         XCTAssertEqual(decks.suwar.date, Day.today)
@@ -135,7 +135,7 @@ final class DayRolloverTests: XCTestCase {
         XCTAssertEqual(decks.tap(.sleep, at: 0), DeckChange(completedCard: true, advance: true, haptic: true))
         try decks.hide("reading_item_progress")
         decks.today = Day.tomorrow
-        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.allCases))
+        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.counted))
         XCTAssertEqual(decks.suwar.date, Day.tomorrow)
         XCTAssertEqual(decks.sleep.date, Day.today)
         XCTAssertEqual(decks.salawat.date, Day.today)
@@ -162,7 +162,7 @@ final class DayRolloverTests: XCTestCase {
     func testAfterPrayerRollsAtItsOwnDay() throws {
         let decks = try Decks()
         XCTAssertNotNil(decks.afterPrayer.tap(cardAt: 0))
-        var others = Set(DeckID.allCases)
+        var others = Set(DeckID.counted)
         others.remove(.afterPrayer)
         XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow, afterPrayerDay: Day.today), others)
         XCTAssertEqual(decks.afterPrayer.date, Day.today)
@@ -181,7 +181,7 @@ final class DayRolloverTests: XCTestCase {
         XCTAssertNotNil(decks.countTasbih())
         try decks.hide("tasbih_counts")
         decks.today = Day.tomorrow
-        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.allCases))
+        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.counted))
         XCTAssertEqual(decks.adhkar.state.date, Day.tomorrow)
         XCTAssertEqual(decks.ruqyah.progress.date, Day.tomorrow)
         XCTAssertEqual(decks.suwar.date, Day.tomorrow)
@@ -229,7 +229,7 @@ final class DayRolloverTests: XCTestCase {
         let failures = tables.count + 3
         for table in tables { try decks.hide(table) }
         decks.today = Day.tomorrow
-        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.allCases))
+        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.counted))
         XCTAssertEqual(decks.adhkar.state.date, Day.today)
         XCTAssertEqual(decks.ruqyah.progress.date, Day.today)
         XCTAssertEqual(decks.suwar.date, Day.today)
@@ -332,6 +332,7 @@ private final class Decks {
         case .salawat: salawat
         case .waking: waking
         case .afterPrayer: afterPrayer
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran: fatalError("a reference deck has no day")
         }
     }
 

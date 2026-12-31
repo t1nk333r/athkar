@@ -33,8 +33,14 @@
     "library": {
       "file": "library.v1.json",
       "version": "1.0.0",
-      "sha256": "ab82a58ad75aa8054e26f57ab7872e41c41a1563c311857a18bf932aacaa4a09",
+      "sha256": "24a6acdf15eb5a4c7c5041a6b02c02983735a7e6cdc81e2fe453fc68f52c763b",
       "reviewRecord": "R16"
+    },
+    "occasions": {
+      "file": "occasions.v1.json",
+      "version": "1.0.0",
+      "sha256": "25b4204ec9125991087b6ae5faf1988dad55651317a433a4dc761c4b95640907",
+      "reviewRecord": "R17"
     }
   }
 }

@@ -42,7 +42,7 @@ final class ReadingDeckModelTests: XCTestCase {
         XCTAssertFalse(deck.isDayComplete)
 
         deck.selectSection("fajr")
-        XCTAssertEqual(deck.cards.map(\.id).last, "after-prayer-09", "said after Fajr alone")
+        XCTAssertEqual(deck.cards.map(\.id).suffix(2), ["after-prayer-09", "after-prayer-10"], "Fajr's own")
         XCTAssertTrue(deck.cards.allSatisfy { $0.count == 0 }, "Dhuhr's counts are its own")
         // A chip the reader picked stays until the prayer or the day changes.
         deck.follow(.dhuhr)
@@ -67,12 +67,46 @@ final class ReadingDeckModelTests: XCTestCase {
         }
     }
 
-    /// The search lists each card once: those of every prayer without a section, and Fajr's own under Fajr.
+    /// The search lists each card once: those of every prayer without a section, and the others under their first.
     @MainActor
     func testEveryCardIsListedOnce() throws {
         let cards = try PortableTestSupport().makeAfterPrayer().everyCard
-        XCTAssertEqual(cards.map(\.card.id), (1...9).map { "after-prayer-0\($0)" })
-        XCTAssertEqual(cards.map(\.section), Array(repeating: nil, count: 8) + ["fajr"])
+        XCTAssertEqual(cards.map(\.card.id), (1...9).map { "after-prayer-0\($0)" } + ["after-prayer-10"])
+        XCTAssertEqual(cards.map(\.section), Array(repeating: nil, count: 8) + ["fajr", "fajr"])
+    }
+
+    /// A reference group: its sections by chip, never counted, locked or reset, each keeping its card.
+    @MainActor
+    func testOccasionGroupsAreForReading() throws {
+        let content = try PortableTestSupport().content
+        XCTAssertEqual(content.occasions.groups.map(\.id), DeckID.references.map(\.rawValue))
+        for group in content.occasions.groups {
+            let id = try XCTUnwrap(DeckID(rawValue: group.id))
+            let deck = OccasionDeckModel(id, group: group, basmala: content.suwar.basmala)
+            XCTAssertEqual(deck.definition.title, group.title)
+            XCTAssertEqual(deck.sections.map(\.id), group.sections.map(\.id))
+            XCTAssertEqual(deck.everyCard.count, group.sections.reduce(0) { $0 + $1.items.count })
+            for section in group.sections {
+                deck.selectSection(section.id)
+                XCTAssertEqual(deck.cards.map(\.id), section.items.map(\.id))
+                XCTAssertTrue(deck.cards.allSatisfy { $0.isUncounted && $0.isComplete })
+                XCTAssertNil(deck.tap(cardAt: 0))
+                XCTAssertTrue(deck.cards.indices.allSatisfy { deck.canReach($0) })
+            }
+            XCTAssertFalse(deck.canReset)
+            XCTAssertFalse(deck.isDayComplete)
+        }
+
+        let quran = OccasionDeckModel(.quran, group: try XCTUnwrap(content.occasions.groups.last), basmala: "")
+        XCTAssertTrue(quran.everyCard.allSatisfy { $0.card.status == .text("في أي وقت") }, "the group's own footer")
+        let prayer = OccasionDeckModel(.prayer, group: content.occasions.groups[0], basmala: "")
+        prayer.show(1)
+        prayer.selectSection("mosque")
+        XCTAssertEqual(prayer.currentIndex, 0)
+        prayer.selectSection("wudu")
+        XCTAssertEqual(prayer.currentIndex, 1, "each section keeps its card")
+        prayer.selectSection("missing")
+        XCTAssertEqual(prayer.selectedSectionID, "wudu")
     }
 
     @MainActor

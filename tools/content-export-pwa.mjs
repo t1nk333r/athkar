@@ -1,6 +1,6 @@
 // Keeps the PWA in sync with the content packs (packs are the source of truth).
 //   node tools/content-export-pwa.mjs --check   # fail if index.html drifted from a pack
-// The PWA keeps its adhkar, ruqyah, suwar, salawat, sleep and library data inline in index.html; it is only checked (semantic equality), never
+// The PWA keeps its adhkar, ruqyah, suwar, salawat, sleep, library and occasions data inline in index.html; it is only checked (semantic equality), never
 // rewritten. --check is the only mode and may be left out.
 import { join } from "node:path";
 import { contentDir, jsonEqual, loadPwaContent, packItemToPwa, readJSON } from "./content-lib.mjs";
@@ -76,6 +76,14 @@ if (jsonEqual(libraryFromPack, pwa.library)) console.log("✓ index.html library
 else {
   failed = true;
   console.error("✗ index.html libraryContent differs from library pack");
+}
+
+// occasionsContent is the occasions pack without its pack and version fields.
+const { pack: _occasionsPack, version: _occasionsVersion, ...occasionsFromPack } = readJSON(join(contentDir, "occasions.v1.json"));
+if (jsonEqual(occasionsFromPack, pwa.occasions)) console.log("✓ index.html occasionsContent matches occasions pack");
+else {
+  failed = true;
+  console.error("✗ index.html occasionsContent differs from occasions pack");
 }
 
 process.exit(failed ? 1 : 0);

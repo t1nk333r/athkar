@@ -25,7 +25,8 @@ final class OtherSectionsUITests: DeckTestCase {
         app.buttons["tab.other"].tap()
         XCTAssertTrue(section("ruqyah").waitForExistence(timeout: 3))
         XCTAssertFalse(sideBySide, "the list is the default")
-        for id in ["ruqyah", "suwar", "salawat", "sleep", "tasbih", "afterPrayer", "waking"] {
+        for id in ["ruqyah", "suwar", "salawat", "sleep", "tasbih", "afterPrayer", "waking",
+                   "prayer", "travel", "daily", "hardship", "people", "remembrance", "quran"] {
             XCTAssertTrue(section(id).exists, id)
         }
         XCTAssertEqual(section("tasbih").value as? String, "اليوم: ٠", "the «مسبحة» row shows today's total")
@@ -41,7 +42,7 @@ final class OtherSectionsUITests: DeckTestCase {
                        "both sections of a row take its height")
         XCTAssertGreaterThan(section("tasbih").frame.width, section("ruqyah").frame.width * 1.5,
                              "«مسبحة» takes a row of its own")
-        XCTAssertGreaterThan(section("tasbih").frame.minY, section("waking").frame.maxY - 1, "«مسبحة» is last")
+        XCTAssertGreaterThan(section("tasbih").frame.minY, section("quran").frame.maxY - 1, "«مسبحة» is last")
 
         // A section opens from the grid, and its title leads back to the grid.
         section("tasbih").tap()

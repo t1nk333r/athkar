@@ -346,10 +346,14 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("summary.copy")
-                ProgressBar(value: Double(summary.value), total: Double(summary.total),
-                            tint: summary.isComplete ? palette.completed : palette.accentStrong)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(summary.accessibilityLabel)
+                if deck.definition.isReference {
+                    Spacer(minLength: 0)
+                } else {
+                    ProgressBar(value: Double(summary.value), total: Double(summary.total),
+                                tint: summary.isComplete ? palette.completed : palette.accentStrong)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(summary.accessibilityLabel)
+                }
                 moreMenu(palette: palette)
                     .padding(.vertical, -8)
                     .padding(.trailing, -10)
@@ -405,6 +409,11 @@ struct HomeView: View {
                      onDeckCompleted: { completedDeck = .afterPrayer })
             // One deck view per prayer, so a chip switch also cancels a pending auto-advance.
             .id("\(DeckID.afterPrayer.rawValue).\(app.afterPrayer.selected.rawValue)")
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran:
+            if let model = app.occasions[app.selection] {
+                DeckView(model: model, haptics: haptics, ensureCurrentDay: { false }, onDeckCompleted: {})
+                    .id("\(app.selection.rawValue).\(model.selectedSection)")
+            }
         }
     }
 

@@ -50,15 +50,17 @@ struct AfterPrayerTests {
         #expect(AfterPrayer.day(at: at("05:00"), in: zone, shown: "2026-12-30", schedule: times) == "2026-12-30")
     }
 
-    /// The shipped pack: the dhikr of Fajr alone is in Fajr's deck only.
+    /// The shipped pack: a dhikr said after some prayers is only in their decks.
     @Test func eachPrayerHasItsTargets() throws {
         let targets = try RepoFile.content.readingTargets
         let fajr = try #require(targets[.afterFajr])
         let dhuhr = try #require(targets[.afterDhuhr])
-        #expect(fajr.count == dhuhr.count + 1)
+        let maghrib = try #require(targets[.afterMaghrib])
+        #expect(fajr.count == dhuhr.count + 2 && maghrib.count == dhuhr.count + 1)
+        #expect(fajr["after-prayer-10"] == 10 && maghrib["after-prayer-10"] == 10)
         #expect(fajr["after-prayer-09"] == 1 && dhuhr["after-prayer-09"] == nil)
         #expect(dhuhr["after-prayer-01"] == 3)
-        #expect(targets[.afterIsha] == dhuhr && targets[.afterAsr] == dhuhr && targets[.afterMaghrib] == dhuhr)
+        #expect(targets[.afterIsha] == dhuhr && targets[.afterAsr] == dhuhr)
         #expect(targets[.waking]?.count == 3)
     }
 }

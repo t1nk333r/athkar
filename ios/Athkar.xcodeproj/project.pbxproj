@@ -98,6 +98,7 @@
 		B26E3BE20AD797B4E3BF059A /* QiblaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F4A7DAF059476E447785AE3 /* QiblaView.swift */; };
 		B382CA4EAE84D9B6F6C92C8D /* Corner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A33D04CDB3BEE71D726B1BF /* Corner.swift */; };
 		B5A5FEBE51671905FCB40C45 /* SearchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1035A9F09F481D69C3FA1C /* SearchUITests.swift */; };
+		5A014ABE46352D7C52B835FE /* occasions.v1.json in Resources */ = {isa = PBXBuildFile; fileRef = 0A12771FCDE3C5BF4CC11164 /* occasions.v1.json */; };
 		6E90F5AD1C55FD2728C812EC /* library.v1.json in Resources */ = {isa = PBXBuildFile; fileRef = BCD942BDE12694394037EE17 /* library.v1.json */; };
 		B7817DFC7EEFC62B0AF66C1A /* salawat.v1.json in Resources */ = {isa = PBXBuildFile; fileRef = 1DD72ADD1F451B78814AA637 /* salawat.v1.json */; };
 		B8685A7D7E4A58C43B82ED4A /* kfgqpc-uthman-taha-naskh.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3F2D7A0CB0E1E8C5226E94EA /* kfgqpc-uthman-taha-naskh.ttf */; };
@@ -112,6 +113,7 @@
 		C69174949CB287E6D8F54DCE /* SavedCitiesWiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A70A832CF633298163C9FB7 /* SavedCitiesWiringTests.swift */; };
 		CF195DACA18A57ACB32F6639 /* MigrationPrivacyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B138053084A92E9AE9C6BE9 /* MigrationPrivacyUITests.swift */; };
 		D02A8778E2AA064DFEE962CB /* ScreenshotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36120CD1E9397C75C966E81 /* ScreenshotUITests.swift */; };
+		6AC1FB4BD8CDC4F36913FC52 /* OccasionDeckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68D530FD5B16C68BC0EBEB1 /* OccasionDeckModel.swift */; };
 		EE82C6AD5EF14008CAC3E8D1 /* AfterPrayerDeckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDBF5D97FCF285B449F16D71 /* AfterPrayerDeckModel.swift */; };
 		D2787CBE847ACECB5F4757D1 /* ReadingDeckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E3BA74E80D7194844BA8587 /* ReadingDeckModel.swift */; };
 		D2E55DF6C21E6A93AA3D6E0E /* SuwarDeckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90328F15D54AA3025C6C0943 /* SuwarDeckModel.swift */; };
@@ -184,6 +186,7 @@
 		0904A0D43180A3E3A708F0DA /* TransferImportUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferImportUITests.swift; sourceTree = "<group>"; };
 		0C584E16EE14E0193E35CF84 /* SavedCitiesUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedCitiesUITests.swift; sourceTree = "<group>"; };
 		0DB69EC63F1C8D655A307108 /* QRScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScanner.swift; sourceTree = "<group>"; };
+		A68D530FD5B16C68BC0EBEB1 /* OccasionDeckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OccasionDeckModel.swift; sourceTree = "<group>"; };
 		FDBF5D97FCF285B449F16D71 /* AfterPrayerDeckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AfterPrayerDeckModel.swift; sourceTree = "<group>"; };
 		0E3BA74E80D7194844BA8587 /* ReadingDeckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingDeckModel.swift; sourceTree = "<group>"; };
 		0E4AD34E1322C50C5A27E4EE /* ArabicFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArabicFormat.swift; sourceTree = "<group>"; };
@@ -196,6 +199,7 @@
 		17D57862FC1A5212C719415B /* HeadingReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadingReading.swift; sourceTree = "<group>"; };
 		17E2113811648BD4F3F09BDC /* ReadingMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingMetrics.swift; sourceTree = "<group>"; };
 		1DB58617C7D41BC61C03BB3C /* DeviceHeading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceHeading.swift; sourceTree = "<group>"; };
+		0A12771FCDE3C5BF4CC11164 /* occasions.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = occasions.v1.json; path = ../content/occasions.v1.json; sourceTree = "<group>"; };
 		BCD942BDE12694394037EE17 /* library.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = library.v1.json; path = ../content/library.v1.json; sourceTree = "<group>"; };
 		1DD72ADD1F451B78814AA637 /* salawat.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = salawat.v1.json; path = ../content/salawat.v1.json; sourceTree = "<group>"; };
 		204F141E2D9C1C962271896B /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -471,6 +475,7 @@
 				3CADA9419CAC70B90CD19CFD /* manifest.json */,
 				261CFF213E2C27446F2065DA /* pre-adhan-chime.caf */,
 				CE857DADF37638C3F15FE817 /* ruqyah.v1.json */,
+				0A12771FCDE3C5BF4CC11164 /* occasions.v1.json */,
 				BCD942BDE12694394037EE17 /* library.v1.json */,
 				1DD72ADD1F451B78814AA637 /* salawat.v1.json */,
 				1156A62963581177782F7585 /* sleep.v1.json */,
@@ -488,6 +493,7 @@
 				862931C4AB08AB8FEB15BD4C /* DeckIndexView.swift */,
 				CC4723AB110276E031039F64 /* DeckModel.swift */,
 				B714704C81ED5A22715203DD /* DeckView.swift */,
+				A68D530FD5B16C68BC0EBEB1 /* OccasionDeckModel.swift */,
 				FDBF5D97FCF285B449F16D71 /* AfterPrayerDeckModel.swift */,
 				0E3BA74E80D7194844BA8587 /* ReadingDeckModel.swift */,
 				E05A1241DE107B7859BD4291 /* RuqyahDeckModel.swift */,
@@ -813,6 +819,7 @@
 				F96134CFA1F9A4AF648287CC /* manifest.json in Resources */,
 				8D406B1D9F37FBB6DD51B17F /* pre-adhan-chime.caf in Resources */,
 				83DD627C7721197F32CE0AA2 /* ruqyah.v1.json in Resources */,
+				5A014ABE46352D7C52B835FE /* occasions.v1.json in Resources */,
 				6E90F5AD1C55FD2728C812EC /* library.v1.json in Resources */,
 				B7817DFC7EEFC62B0AF66C1A /* salawat.v1.json in Resources */,
 				98DF2C311C63A5FA1AA08B07 /* sleep.v1.json in Resources */,
@@ -881,6 +888,7 @@
 				7C6DAF0B20A5F24D673E0571 /* QuickActions.swift in Sources */,
 				099B747025E65087CA1EB57C /* RamadanModel.swift in Sources */,
 				2AD67C9C1279820E645E61C3 /* RamadanView.swift in Sources */,
+				6AC1FB4BD8CDC4F36913FC52 /* OccasionDeckModel.swift in Sources */,
 				EE82C6AD5EF14008CAC3E8D1 /* AfterPrayerDeckModel.swift in Sources */,
 				D2787CBE847ACECB5F4757D1 /* ReadingDeckModel.swift in Sources */,
 				BCF19B9430753C5AAA71527B /* ReadingMetrics.swift in Sources */,
