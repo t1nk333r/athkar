@@ -12,6 +12,8 @@ struct DayRollover {
     let suwar: SuwarDeckModel
     let sleep: ReadingDeckModel
     let salawat: ReadingDeckModel
+    let waking: ReadingDeckModel
+    let afterPrayer: AfterPrayerDeckModel
     let tasbih: TasbihModel
 
     /// Rolls every session to `today` and returns the decks whose day changed or still cannot be read: a tap, reset,
@@ -19,18 +21,26 @@ struct DayRollover {
     ///
     /// Every roll always runs. A session already on `today` returns at once, and the adhkar roll is also what ends a
     /// load still pending for a later date once the clock is back on the day shown.
-    func roll(to today: String) -> Set<DeckID> {
+    ///
+    /// «أذكار بعد الصلاة» rolls to its own day, `afterPrayerDay`, which starts at Fajr (``AfterPrayer``); without one, to
+    /// `today`.
+    func roll(to today: String, afterPrayerDay: String? = nil) -> Set<DeckID> {
+        let afterPrayerDay = afterPrayerDay ?? today
         var stale: Set<DeckID> = []
         if adhkar.state.date != today { stale.formUnion([.morning, .evening]) }
         if ruqyah.progress.date != today { stale.insert(.ruqyah) }
         if suwar.date != today { stale.insert(.suwar) }
         if sleep.date != today { stale.insert(.sleep) }
         if salawat.date != today { stale.insert(.salawat) }
+        if waking.date != today { stale.insert(.waking) }
+        if afterPrayer.date != afterPrayerDay { stale.insert(.afterPrayer) }
         adhkar.roll(to: today)
         ruqyah.roll(to: today)
         suwar.roll(to: today)
         sleep.roll(to: today)
         salawat.roll(to: today)
+        waking.roll(to: today)
+        afterPrayer.roll(to: afterPrayerDay)
         tasbih.roll(to: today)
         return stale
     }

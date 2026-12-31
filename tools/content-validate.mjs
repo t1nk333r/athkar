@@ -19,8 +19,8 @@
 // content/reference/<source>.json; the text between the detail's first « and last » must occur in the snapshot's
 // transcript after NFC, with the spaces just inside parentheses dropped on both sides.
 //
-// Quoted hadith (content/reference/hadith.salawat.json, and hadith.sleep.json for the sleep pack). A salawat or sleep
-// item whose `hadith` names a snapshot entry must be
+// Quoted hadith (content/reference/hadith.salawat.json, hadith.sleep.json and hadith.library.json for those
+// packs). A salawat, sleep or library item whose `hadith` names a snapshot entry must be
 // that hadith's wording, and a note's «…» quotation must come from the hadith it names: each part between « and »,
 // split at «…», must occur in the entry's text. Both sides are compared as bare letters (no harakat, tatweel or
 // punctuation; alef maqsura read as ya; a hamza on waw or ya read as a bare hamza), since the snapshot's harakat order
@@ -56,6 +56,11 @@ const hadithSnapshot = readJSON(join(contentDir, "reference/hadith.salawat.json"
 const sleep = readJSON(join(contentDir, manifest.packs?.sleep?.file ?? "sleep.v1.json"));
 check(readJSON(join(contentDir, "schema/sleep.schema.json")), sleep, "sleep");
 const sleepHadithSnapshot = readJSON(join(contentDir, "reference/hadith.sleep.json")).hadiths;
+// The library pack: the «بعد الصلاة» and «الاستيقاظ» pages in the PWA and the iOS app's «أخرى».
+const library = readJSON(join(contentDir, manifest.packs?.library?.file ?? "library.v1.json"));
+check(readJSON(join(contentDir, "schema/library.schema.json")), library, "library");
+const libraryItems = library.sections.flatMap(section => section.items);
+const libraryHadithSnapshot = readJSON(join(contentDir, "reference/hadith.library.json")).hadiths;
 const reference = Object.fromEntries(
   ["alquran-cloud.quran-uthmani", "alquran-cloud.quran-simple", "quran-com.v4.uthmani", "quran-com.v4.imlaei"]
     .map(name => [name, readJSON(join(contentDir, "reference", `${name}.json`)).verses])
@@ -108,7 +113,7 @@ for (const [i, line] of reviewLines.entries()) {
   else if (latestReviewed.has(pack) && !newer(version, latestReviewed.get(pack))) fail(`REVIEW.md ${id}: ${pack} ${version} does not bump ${latestReviewed.get(pack)}`);
   else latestReviewed.set(pack, version);
 }
-for (const [name, pack] of [["adhkar", adhkar], ["ruqyah", ruqyah], ["suwar", suwar], ["salawat", salawat], ["sleep", sleep]]) {
+for (const [name, pack] of [["adhkar", adhkar], ["ruqyah", ruqyah], ["suwar", suwar], ["salawat", salawat], ["sleep", sleep], ["library", library]]) {
   const ref = manifest.packs[name];
   if (!ref) continue;
   if (ref.version !== pack.version) fail(`manifest.${name}.version ${ref.version} != pack ${pack.version}`);
@@ -342,13 +347,16 @@ if (salawat.quran.ayahTo >= salawat.quran.ayahFrom) {
     compareQuran(`salawat quran ${quran.surah}:${ayah}`, "salawat-quran", quran.edition, quran.surah, ayah, ayah, text, null);
   });
 }
-// Sleep items: exactly one of quran, sura, text or steps; each Quran passage is compared ayah by ayah, and a sura names
+// Sleep and library items: exactly one of quran, sura, text or steps; each Quran passage is compared ayah by ayah, and a sura names
 // one of the suwar pack's.
-const sleepIds = new Set();
-for (const item of sleep.items) {
-  const where = `sleep ${item.id}`;
-  if (sleepIds.has(item.id)) fail(`${where}: duplicate id`);
-  sleepIds.add(item.id);
+for (const section of library.sections) {
+  unique(section.id, `library section ${section.id}`);
+  for (const item of section.items) if (item.prayers && section.id !== "after-prayer") fail(`library ${item.id}: prayers belongs to the after-prayer section`);
+  for (const item of section.items) if (item.id.replace(/-[0-9]{2}$/, "") !== section.id) fail(`library ${item.id}: id prefix does not match section ${section.id}`);
+}
+for (const [pack, item] of [...sleep.items.map(item => ["sleep", item]), ...libraryItems.map(item => ["library", item])]) {
+  const where = `${pack} ${item.id}`;
+  unique(item.id, where);
   const bodies = ["quran", "sura", "text", "steps"].filter(key => item[key] !== undefined);
   if (bodies.length !== 1) fail(`${where}: needs exactly one of quran, sura, text or steps (has ${bodies.join(", ") || "none"})`);
   if (item.hadith && item.text === undefined) fail(`${where}: hadith names the wording of a text the item does not have`);
@@ -393,12 +401,14 @@ for (const item of salawat.items) {
   }
   if (item.note) checkNote(`salawat ${item.id} note`, item.note);
 }
-for (const item of sleep.items) {
-  if (item.hadith && item.text !== undefined) {
-    const source = hadithText(`sleep ${item.id}`, item.hadith, sleepHadithSnapshot, "hadith.sleep.json");
-    if (source !== null && !source.includes(bareLetters(item.text))) fail(`sleep ${item.id}: text is not the wording of hadith ${item.hadith}`);
+for (const [pack, items, snapshot] of [["sleep", sleep.items, sleepHadithSnapshot], ["library", libraryItems, libraryHadithSnapshot]]) {
+  for (const item of items) {
+    if (item.hadith && item.text !== undefined) {
+      const source = hadithText(`${pack} ${item.id}`, item.hadith, snapshot, `hadith.${pack}.json`);
+      if (source !== null && !source.includes(bareLetters(item.text))) fail(`${pack} ${item.id}: text is not the wording of hadith ${item.hadith}`);
+    }
+    if (item.note) checkNote(`${pack} ${item.id} note`, item.note, snapshot, `hadith.${pack}.json`);
   }
-  if (item.note) checkNote(`sleep ${item.id} note`, item.note, sleepHadithSnapshot, "hadith.sleep.json");
 }
 
 // ---- Quoted scholars ----
@@ -426,4 +436,4 @@ const quranItems = [...adhkar.periods.morning, ...adhkar.periods.evening].filter
 const ayahs = ruqyah.segments.reduce((n, s) => n + s.ayahs.length, 0);
 const suwarAyahs = suwar.suwar.reduce((n, s) => n + s.pages.reduce((m, p) => m + p.ayahs.length, 0), 0);
 const suwarPages = suwar.suwar.map(s => `${s.id} ${s.pages.length}`).join(", ");
-console.log(`✓ content valid: adhkar ${adhkar.version} (${quranItems} quran items), ruqyah ${ruqyah.version} (${ayahs} ayahs), suwar ${suwar.version} (${suwarAyahs} ayahs; pages ${suwarPages}), salawat ${salawat.version} (${salawat.items.length} items), sleep ${sleep.version} (${sleep.items.length} items), ${usedExceptions.size} reviewed exception(s)`);
+console.log(`✓ content valid: adhkar ${adhkar.version} (${quranItems} quran items), ruqyah ${ruqyah.version} (${ayahs} ayahs), suwar ${suwar.version} (${suwarAyahs} ayahs; pages ${suwarPages}), salawat ${salawat.version} (${salawat.items.length} items), sleep ${sleep.version} (${sleep.items.length} items), library ${library.version} (${library.sections.map(s => `${s.id} ${s.items.length}`).join(", ")}), ${usedExceptions.size} reviewed exception(s)`);

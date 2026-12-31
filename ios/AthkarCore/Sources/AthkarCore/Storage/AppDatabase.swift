@@ -50,6 +50,7 @@ public struct AppDatabase: Sendable {
         migrator.registerMigration("v5") { db in try db.execute(sql: Schema.v5) }
         migrator.registerMigration("v6") { db in try db.execute(sql: Schema.v6) }
         migrator.registerMigration("v7") { db in try db.execute(sql: Schema.v7) }
+        migrator.registerMigration("v8") { db in try db.execute(sql: Schema.v8) }
         return migrator
     }
 }
@@ -59,6 +60,9 @@ private enum Schema {
     static let instant = "GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
     static let period = "IN ('morning', 'evening')"
     static let readingDeck = "IN ('sleep', 'salawat')"
+    static let readingDeckV8 = """
+        IN ('sleep', 'salawat', 'waking', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha')
+        """
 
     static let v1 = """
         CREATE TABLE settings (
@@ -247,5 +251,39 @@ private enum Schema {
         CREATE UNIQUE INDEX location_profiles_active ON location_profiles (active) WHERE active = 1;
 
         CREATE UNIQUE INDEX location_profiles_device ON location_profiles (source) WHERE source = 'device';
+        """
+
+    /// The decks «أذكار الاستيقاظ» and «أذكار بعد الصلاة» (one for each prayer): both reading tables are rebuilt with
+    /// the new deck IDs in their check, every row kept.
+    static let v8 = """
+        CREATE TABLE reading_item_progress_v8 (
+            deck TEXT NOT NULL CHECK (deck \(readingDeckV8)),
+            local_date TEXT NOT NULL CHECK (local_date \(localDate)),
+            item_id TEXT NOT NULL,
+            count INTEGER NOT NULL CHECK (count >= 0),
+            updated_at TEXT NOT NULL CHECK (updated_at \(instant)),
+            PRIMARY KEY (deck, local_date, item_id)
+        );
+
+        INSERT INTO reading_item_progress_v8 (deck, local_date, item_id, count, updated_at)
+            SELECT deck, local_date, item_id, count, updated_at FROM reading_item_progress ORDER BY rowid;
+
+        DROP TABLE reading_item_progress;
+
+        ALTER TABLE reading_item_progress_v8 RENAME TO reading_item_progress;
+
+        CREATE TABLE reading_days_v8 (
+            deck TEXT NOT NULL CHECK (deck \(readingDeckV8)),
+            local_date TEXT NOT NULL CHECK (local_date \(localDate)),
+            completed_at TEXT NOT NULL CHECK (completed_at \(instant)),
+            PRIMARY KEY (deck, local_date)
+        );
+
+        INSERT INTO reading_days_v8 (deck, local_date, completed_at)
+            SELECT deck, local_date, completed_at FROM reading_days ORDER BY rowid;
+
+        DROP TABLE reading_days;
+
+        ALTER TABLE reading_days_v8 RENAME TO reading_days;
         """
 }

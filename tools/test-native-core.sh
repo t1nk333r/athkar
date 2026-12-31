@@ -167,7 +167,7 @@ if [[ $suite == sdk ]]; then
   resources="$snapshot/ios/Athkar/Resources"
   mkdir "$resources"
   for path in content/manifest.json content/adhkar.v1.json content/ruqyah.v1.json content/suwar.v1.json \
-              content/salawat.v1.json content/sleep.v1.json \
+              content/salawat.v1.json content/sleep.v1.json content/library.v1.json \
               fonts/kfgqpc-uthman-taha-naskh.ttf fonts/kfgqpc-hafs-v30.ttf data/cities.tsv \
               audio/adhan-takbeer.caf audio/adhan-takbeer-alarm.caf audio/pre-adhan-chime.caf audio/adhan-full.m4a \
               store/ar/whats_new.txt; do

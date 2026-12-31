@@ -139,7 +139,7 @@ final class DayRolloverTests: XCTestCase {
         XCTAssertEqual(decks.suwar.date, Day.tomorrow)
         XCTAssertEqual(decks.sleep.date, Day.today)
         XCTAssertEqual(decks.salawat.date, Day.today)
-        XCTAssertEqual(decks.reports.messages.count, 2, "each reading deck")
+        XCTAssertEqual(decks.reports.messages.count, 4, "each reading deck, «أذكار بعد الصلاة» once for its five")
 
         XCTAssertEqual(decks.tap(.suwar, at: 0), DeckChange(completedCard: true, advance: true, haptic: true))
         let sleepCards = decks.sleep.cards
@@ -155,6 +155,22 @@ final class DayRolloverTests: XCTestCase {
         XCTAssertNotNil(decks.tap(.sleep, at: 0))
         XCTAssertEqual(try decks.database.reading.counts(.sleep, on: Day.tomorrow), ["sleep-01": 1])
         XCTAssertEqual(try decks.database.reading.counts(.sleep, on: Day.today), ["sleep-01": 1])
+    }
+
+    /// «أذكار بعد الصلاة» keeps its own day: at midnight the other decks roll and it stays, and at Fajr it rolls alone.
+    @MainActor
+    func testAfterPrayerRollsAtItsOwnDay() throws {
+        let decks = try Decks()
+        XCTAssertNotNil(decks.afterPrayer.tap(cardAt: 0))
+        var others = Set(DeckID.allCases)
+        others.remove(.afterPrayer)
+        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow, afterPrayerDay: Day.today), others)
+        XCTAssertEqual(decks.afterPrayer.date, Day.today)
+        XCTAssertEqual(decks.afterPrayer.cards[0].count, 1, "the count stays over midnight")
+        XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow, afterPrayerDay: Day.tomorrow), [.afterPrayer])
+        XCTAssertEqual(decks.afterPrayer.cards[0].count, 0)
+        XCTAssertEqual(try decks.database.reading.counts(.afterFajr, on: Day.today), ["after-prayer-01": 1])
+        XCTAssertEqual(decks.reports.messages, [])
     }
 
     /// «مسبحة» is no deck: a day it cannot read leaves every deck working, and drops a count until the day can be
@@ -209,8 +225,8 @@ final class DayRolloverTests: XCTestCase {
         let decks = try Decks()
         let tables = ["adhkar_item_progress", "ruqyah_segment_progress", "suwar_page_reads", "tasbih_counts",
                       "reading_item_progress"]
-        // Both reading decks read reading_item_progress, so it fails two sessions.
-        let failures = tables.count + 1
+        // The four reading decks («أذكار بعد الصلاة» counts once) read reading_item_progress, so it fails four sessions.
+        let failures = tables.count + 3
         for table in tables { try decks.hide(table) }
         decks.today = Day.tomorrow
         XCTAssertEqual(decks.rollover.roll(to: Day.tomorrow), Set(DeckID.allCases))
@@ -267,6 +283,8 @@ private final class Decks {
     let suwar: SuwarDeckModel
     let sleep: ReadingDeckModel
     let salawat: ReadingDeckModel
+    let waking: ReadingDeckModel
+    let afterPrayer: AfterPrayerDeckModel
     let tasbih: TasbihModel
     /// The local date the clock shows.
     var today: String
@@ -290,13 +308,18 @@ private final class Decks {
                                      today: support.today, report: reports.record)
         salawat = try ReadingDeckModel(.salawat, database: support.database, content: support.content,
                                        today: support.today, report: reports.record)
+        waking = try ReadingDeckModel(.waking, database: support.database, content: support.content,
+                                      today: support.today, report: reports.record)
+        afterPrayer = try AfterPrayerDeckModel(database: support.database, content: support.content,
+                                               today: support.today, report: reports.record)
         tasbih = try TasbihModel(database: support.database, today: support.today, report: reports.record)
         today = support.today
     }
 
     var database: AppDatabase { support.database }
     var rollover: DayRollover {
-        DayRollover(adhkar: adhkar, ruqyah: ruqyah, suwar: suwar, sleep: sleep, salawat: salawat, tasbih: tasbih)
+        DayRollover(adhkar: adhkar, ruqyah: ruqyah, suwar: suwar, sleep: sleep, salawat: salawat, waking: waking,
+                    afterPrayer: afterPrayer, tasbih: tasbih)
     }
 
     func deck(_ id: DeckID) -> any DeckModel {
@@ -307,6 +330,8 @@ private final class Decks {
         case .suwar: suwar
         case .sleep: sleep
         case .salawat: salawat
+        case .waking: waking
+        case .afterPrayer: afterPrayer
         }
     }
 

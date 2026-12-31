@@ -43,6 +43,7 @@ listed below. Update this file in the same commit as any migration.
 | `v5` | `prayer_records`: the native prayer tracker ([`tracker/tracker.md`](tracker/tracker.md)). |
 | `v6` | `reading_item_progress` and `reading_days`: the reading decks «أذكار النوم» and «الصلاة على النبي ﷺ» (`athkar-sleep-v1`, `athkar-salawat-v1`). |
 | `v7` | `location_profiles` rebuilt for several saved cities with an `active` flag; the v1 row becomes the active city. |
+| `v8` | `reading_item_progress` and `reading_days` rebuilt with the decks «أذكار الاستيقاظ» (`waking`) and «أذكار بعد الصلاة» (one for each prayer) in their `deck` check; every row is kept. |
 
 ## Tables (migration v1)
 
@@ -271,32 +272,6 @@ transition and writes the result in one transaction, so "record as prayed" sent 
 Prayer records are not in backup envelope v1 or the transfer code. A format 1 export leaves them out, and a format 1
 import never touches them. Envelope format 2 carries them with their metadata ("Backup envelope format 2" below).
 
-## Tables (migration v6)
-
-### `reading_item_progress`
-
-This table stores one row per reading deck, local date and item counted on it (`athkar-sleep-v1.counts`,
-`athkar-salawat-v1.counts` for today). The rules are in [`sessions/deck-definition.md`](sessions/deck-definition.md) §12.
-
-| Column | Type | Null | Key | Notes |
-| --- | --- | --- | --- | --- |
-| `deck` | TEXT | no | PK 1 | `sleep`, `salawat`. |
-| `local_date` | TEXT | no | PK 2 | Local date. |
-| `item_id` | TEXT | no | PK 3 | The pack's item ID (`sleep-01`, `salawat-02`). |
-| `count` | INTEGER | no | | ≥ 0. Readers clamp it to the item's target in the installed pack. |
-| `updated_at` | TEXT | no | | Instant. |
-
-### `reading_days`
-
-This table stores one row per reading deck and local date recorded complete (`completedAt` for today, `history` for
-earlier days).
-
-| Column | Type | Null | Key | Notes |
-| --- | --- | --- | --- | --- |
-| `deck` | TEXT | no | PK 1 | `sleep`, `salawat`. |
-| `local_date` | TEXT | no | PK 2 | Local date. |
-| `completed_at` | TEXT | no | | Instant. When every counted card of the deck first reached its target that day. |
-
 ## Tables (migration v7)
 
 ### `location_profiles`
@@ -325,6 +300,34 @@ doubles. Exact halves go toward +∞, so `-33.865` becomes `-33.86` and `33.865`
 - Any other city whose coordinates a saved city other than the `device` row already has activates that city instead
   of adding a copy.
 - Deleting the active city activates the first remaining one (lowest `id`), if any.
+
+## Tables (migration v8)
+
+Both tables came with v6; v8 rebuilt them.
+
+### `reading_item_progress`
+
+This table stores one row per reading deck, local date and item counted on it (`athkar-sleep-v1.counts`,
+`athkar-salawat-v1.counts` for today). The rules are in [`sessions/deck-definition.md`](sessions/deck-definition.md) §12 and §13. The after-prayer decks' date turns at Fajr.
+
+| Column | Type | Null | Key | Notes |
+| --- | --- | --- | --- | --- |
+| `deck` | TEXT | no | PK 1 | `sleep`, `salawat`, `waking`, `after-fajr`, `after-dhuhr`, `after-asr`, `after-maghrib`, `after-isha`. |
+| `local_date` | TEXT | no | PK 2 | Local date. |
+| `item_id` | TEXT | no | PK 3 | The pack's item ID (`sleep-01`, `salawat-02`). |
+| `count` | INTEGER | no | | ≥ 0. Readers clamp it to the item's target in the installed pack. |
+| `updated_at` | TEXT | no | | Instant. |
+
+### `reading_days`
+
+This table stores one row per reading deck and local date recorded complete (`completedAt` for today, `history` for
+earlier days).
+
+| Column | Type | Null | Key | Notes |
+| --- | --- | --- | --- | --- |
+| `deck` | TEXT | no | PK 1 | `sleep`, `salawat`, `waking`, `after-fajr`, `after-dhuhr`, `after-asr`, `after-maghrib`, `after-isha`. |
+| `local_date` | TEXT | no | PK 2 | Local date. |
+| `completed_at` | TEXT | no | | Instant. When every counted card of the deck first reached its target that day. |
 
 ## Future tables (not in v7)
 

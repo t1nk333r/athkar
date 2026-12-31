@@ -39,7 +39,7 @@ struct SectionChips: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("اختيار السورة")
+        .accessibilityLabel(model.definition.chipsLabel)
         .accessibilityIdentifier("deck.sections")
     }
 }

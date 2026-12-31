@@ -1,8 +1,8 @@
 import XCTest
 
 /// The أخرى list's two layouts: «قائمة», one section to a row, and «شبكة», two to a row with «مسبحة» across the last.
-/// The «⋯» menu switches them, and the choice outlives a relaunch. Only what is read and counted is listed: no
-/// «قريبًا» sections, and none of the screens that have a tab or a row in المزيد.
+/// The «⋯» menu switches them, and the choice outlives a relaunch. Only what is read and counted is listed:
+/// none of the screens that have a tab or a row in المزيد.
 final class OtherSectionsUITests: DeckTestCase {
     private func section(_ id: String) -> XCUIElement { app.buttons["other.\(id)"] }
 
@@ -25,11 +25,11 @@ final class OtherSectionsUITests: DeckTestCase {
         app.buttons["tab.other"].tap()
         XCTAssertTrue(section("ruqyah").waitForExistence(timeout: 3))
         XCTAssertFalse(sideBySide, "the list is the default")
-        for id in ["ruqyah", "suwar", "salawat", "sleep", "tasbih"] {
+        for id in ["ruqyah", "suwar", "salawat", "sleep", "tasbih", "afterPrayer", "waking"] {
             XCTAssertTrue(section(id).exists, id)
         }
         XCTAssertEqual(section("tasbih").value as? String, "اليوم: ٠", "the «مسبحة» row shows today's total")
-        for id in ["afterPrayer", "waking", "prayerTimes", "qibla", "today", "calendar", "ramadan"] {
+        for id in ["prayerTimes", "qibla", "today", "calendar", "ramadan"] {
             XCTAssertFalse(section(id).exists, "\(id) is not in أخرى")
         }
 
@@ -41,8 +41,7 @@ final class OtherSectionsUITests: DeckTestCase {
                        "both sections of a row take its height")
         XCTAssertGreaterThan(section("tasbih").frame.width, section("ruqyah").frame.width * 1.5,
                              "«مسبحة» takes a row of its own")
-        XCTAssertGreaterThan(section("tasbih").frame.minY, section("sleep").frame.maxY - 1, "«مسبحة» is last")
-        XCTAssertFalse(section("afterPrayer").exists, "a section not built yet is hidden")
+        XCTAssertGreaterThan(section("tasbih").frame.minY, section("waking").frame.maxY - 1, "«مسبحة» is last")
 
         // A section opens from the grid, and its title leads back to the grid.
         section("tasbih").tap()

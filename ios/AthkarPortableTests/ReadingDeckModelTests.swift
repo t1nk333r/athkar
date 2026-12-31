@@ -9,6 +9,80 @@ private let earlierCompletion = Date(timeIntervalSince1970: 1_790_884_800)
 /// The reading decks «أذكار النوم» and «الصلاة على النبي ﷺ» (spec/sessions/deck-definition.md §12): one card per item
 /// in pack order, counted and saved per local date, with their own history.
 final class ReadingDeckModelTests: XCTestCase {
+    @MainActor
+    func testWakingCardsFollowThePack() throws {
+        let support = try PortableTestSupport()
+        let deck = try support.makeReading(.waking)
+        XCTAssertEqual(deck.definition.id, .waking)
+        XCTAssertEqual(deck.definition.title, "أذكار الاستيقاظ")
+        XCTAssertEqual(deck.cards.map(\.id), ["waking-01", "waking-02", "waking-03"])
+        XCTAssertTrue(deck.cards.allSatisfy { !$0.isUncounted && $0.target == 1 })
+        XCTAssertEqual(deck.listSummary.copy, "عند الاستيقاظ")
+        for index in 0..<2 { XCTAssertEqual(deck.tap(cardAt: index)?.advance, true) }
+        XCTAssertEqual(deck.tap(cardAt: 2)?.completedDeck, true)
+        XCTAssertEqual(deck.completion.title, "تمت أذكار الاستيقاظ بحمد الله")
+    }
+
+    /// Each prayer has its own counts and completion; «✓» on the row needs all five, and a reset covers them.
+    @MainActor
+    func testEachPrayerCountsApart() throws {
+        let support = try PortableTestSupport()
+        let deck = try support.makeAfterPrayer()
+        XCTAssertEqual(deck.sections.map(\.title), ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"])
+        XCTAssertEqual(deck.listSummary.copy, "بعد كل فريضة")
+        XCTAssertFalse(deck.canReset)
+
+        deck.follow(.dhuhr)
+        XCTAssertEqual(deck.selectedSectionID, "dhuhr")
+        XCTAssertEqual(deck.cards.count, 8)
+        try readAll(deck)
+        XCTAssertEqual(deck.completion.title, "تمت الأذكار بعد صلاة الظهر بحمد الله")
+        XCTAssertEqual(deck.summary.copy, "اكتملت الأذكار بعد صلاة الظهر اليوم")
+        XCTAssertEqual(deck.listSummary.copy, "١ من ٥ صلوات")
+        XCTAssertFalse(deck.isDayComplete)
+
+        deck.selectSection("fajr")
+        XCTAssertEqual(deck.cards.map(\.id).last, "after-prayer-09", "said after Fajr alone")
+        XCTAssertTrue(deck.cards.allSatisfy { $0.count == 0 }, "Dhuhr's counts are its own")
+        // A chip the reader picked stays until the prayer or the day changes.
+        deck.follow(.dhuhr)
+        XCTAssertEqual(deck.selected, .fajr)
+        deck.follow(.asr)
+        XCTAssertEqual(deck.selected, .asr)
+
+        for prayer in ["fajr", "asr", "maghrib", "isha"] {
+            deck.selectSection(prayer)
+            try readAll(deck)
+        }
+        XCTAssertTrue(deck.isDayComplete)
+        XCTAssertEqual(deck.listSummary.copy, "٥ من ٥ صلوات")
+        XCTAssertEqual(try support.makeAfterPrayer().listSummary, deck.listSummary, "read back from the database")
+
+        XCTAssertTrue(deck.reset(.day))
+        XCTAssertFalse(deck.canReset)
+        XCTAssertEqual(deck.listSummary.copy, "بعد كل فريضة")
+        for reading in ReadingDeck.afterPrayer {
+            XCTAssertTrue(try support.database.reading.counts(reading, on: support.today).isEmpty)
+            XCTAssertNil(try support.database.reading.day(reading, on: support.today))
+        }
+    }
+
+    /// The search lists each card once: those of every prayer without a section, and Fajr's own under Fajr.
+    @MainActor
+    func testEveryCardIsListedOnce() throws {
+        let cards = try PortableTestSupport().makeAfterPrayer().everyCard
+        XCTAssertEqual(cards.map(\.card.id), (1...9).map { "after-prayer-0\($0)" })
+        XCTAssertEqual(cards.map(\.section), Array(repeating: nil, count: 8) + ["fajr"])
+    }
+
+    @MainActor
+    private func readAll(_ deck: AfterPrayerDeckModel) throws {
+        for index in deck.cards.indices {
+            for _ in 0..<deck.cards[index].target { XCTAssertNotNil(deck.tap(cardAt: index)) }
+        }
+        XCTAssertTrue(deck.isComplete)
+    }
+
     /// One card per sleep item: thirteen counted, sleep-04 and sleep-06 three times, the four situational items
     /// uncounted with «عند الحاجة» in place of a counter; al-Mulk comes whole from the suwar pack.
     @MainActor

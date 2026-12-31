@@ -65,7 +65,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
     }
 
     @Test func v3KeepsEveryV2RowAndAddsEmptySuwarTables() throws {
@@ -99,7 +99,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
     }
 
     @Test func v4KeepsEveryV3RowAndAddsAnEmptyTasbihTable() throws {
@@ -139,7 +139,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
     }
 
     @Test func v5KeepsEveryV4RowAndAddsAnEmptyPrayerRecordsTable() throws {
@@ -176,7 +176,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
     }
 
     @Test func v6KeepsEveryV5RowAndAddsEmptyReadingTables() throws {
@@ -223,7 +223,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
     }
 
     /// The 1.0 location row becomes the active city of v7's several; the other tables are untouched, and the device
@@ -264,7 +264,7 @@ struct StorageMigrationTests {
         let migrations = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         }
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
     }
 
     @Test func v7MigratesAnEmptyLocationTableToNoCity() throws {
@@ -273,6 +273,40 @@ struct StorageMigrationTests {
         let database = try AppDatabase(queue)
         #expect(try database.location.profile() == nil)
         #expect(try database.location.cities().isEmpty)
+    }
+
+    /// v8 rebuilds both reading tables for the new decks: every row stays, in order, and the new deck IDs are accepted.
+    @Test func v8KeepsEveryReadingRowAndAcceptsTheNewDecks() throws {
+        let queue = try DatabaseQueue()
+        try AppDatabase.migrator.migrate(queue, upTo: "v7")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO reading_item_progress VALUES
+                    ('sleep', '2026-12-30', 'sleep-04', 2, '2026-12-30T20:00:00.000Z'),
+                    ('salawat', '2026-12-29', 'salawat-01', 1, '2026-12-29T20:00:00.000Z')
+                """)
+            try db.execute(sql: "INSERT INTO reading_days VALUES ('sleep', '2026-12-29', '2026-12-29T20:00:00.000Z')")
+        }
+        let tables = ["reading_item_progress", "reading_days"]
+        let before = try Self.rows(of: tables, in: queue)
+
+        let database = try AppDatabase(queue)
+        #expect(try Self.rows(of: tables, in: queue) == before)
+        #expect(try database.reading.counts(.sleep, on: "2026-12-30") == ["sleep-04": 2])
+        for deck in ReadingDeck.allCases where deck.librarySection != nil {
+            try database.reading.setCount(1, for: "x-01", in: deck, on: "2026-12-31",
+                                          completingDayAt: Instant.at("2026-12-31T10:00:00.000Z"))
+            #expect(try database.reading.day(deck, on: "2026-12-31") != nil)
+        }
+        // The five prayers reset together, and leave the other decks alone.
+        #expect(try database.reading.recordedDayCount(ReadingDeck.afterPrayer, .all, before: "2027-01-01") == 1)
+        try database.reading.reset(ReadingDeck.afterPrayer, on: "2026-12-31")
+        for deck in ReadingDeck.afterPrayer {
+            #expect(try database.reading.counts(deck, on: "2026-12-31").isEmpty)
+            #expect(try database.reading.day(deck, on: "2026-12-31") == nil)
+        }
+        #expect(try database.reading.day(.waking, on: "2026-12-31") != nil)
+        #expect(try database.reading.day(.sleep, on: "2026-12-29") != nil)
     }
 
     /// Every row of each table, in rowid order. `location_profiles` keeps its 1.0 columns (v7 adds `active`).

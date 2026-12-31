@@ -57,7 +57,7 @@ read format 2, because format 2 carries tables the PWAs never had.
 | `suwar.suras[]` | `{date, suraId, completedAt}` | `suwar_sura_days` |
 | `tasbih.selected`, `.target`, `.phrases` | optional | `tasbih_selected`, `tasbih_target` (0 … 9999), `tasbih_custom_phrases` (≤ 8, each 1 … 60 UTF-16 code units) |
 | `tasbih.counts[]` | `{date, phrase, count, firstUse}` | `tasbih_counts`: `phrase` is `phrase_key` (a preset ID or `c:` and a saved phrase, 1 … 62 code points), `count` 1 … 99999, `firstUse` ≥ 1 and unique within a date |
-| `readings.days[]` | `{deck, date, completedAt}` | `reading_days`; `deck` is `sleep` or `salawat`. The whole section is optional (above) |
+| `readings.days[]` | `{deck, date, completedAt}` | `reading_days`; `deck` is `sleep`, `salawat`, `waking`, or `after-` and a prayer (`after-fajr` …). An app older than schema v8 refuses a file with the last two kinds. The whole section is optional (above) |
 | `readings.items[]` | `{deck, date, itemId, count}` | `reading_item_progress`; `count` is an integer 0 … 2^53 − 1 |
 | `ramadan` | `{reminders?, qadaOwed?}` | `ramadan_reminders` → `reminders` (`{iftar, suhoor, eid}`, booleans) and `qada_owed` → `qadaOwed` (integer 0 … 999), each only when set. The whole section is optional (above) |
 | `prayers.records[]` | `{date, prayer, zone, scheduledAt, profile, state, timing, noonPrayer, loggedAt}` | `prayer_records` with its metadata (spec/tracker/tracker.md): `date` is `calculation_date`, `zone` `zone_id`, `profile` `profile_version` |

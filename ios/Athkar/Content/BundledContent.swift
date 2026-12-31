@@ -203,6 +203,8 @@ struct SleepContent: Decodable, Equatable, Sendable {
         var count: Int?
         var countLabel: String?
         var note: Note?
+        /// The prayers an after-prayer item of the library pack is said after; absent means every one.
+        var prayers: [ObligatoryPrayer]?
     }
 
     var items: [Item]
@@ -228,6 +230,24 @@ struct SleepContent: Decodable, Equatable, Sendable {
     }
 }
 
+/// Adhkar said on an occasion (`content/library.v1.json`), in sections: «أذكار بعد الصلاة» and «أذكار الاستيقاظ». Its
+/// items have the sleep pack's shape.
+struct LibraryContent: Decodable, Equatable, Sendable {
+    struct Section: Decodable, Equatable, Sendable, Identifiable {
+        var id: String
+        var title: String
+        var items: [SleepContent.Item]
+    }
+
+    var sections: [Section]
+
+    /// The cards of one of the library's decks, in pack order; an after-prayer deck leaves out the items said after
+    /// other prayers only.
+    func items(of deck: ReadingDeck) -> [SleepContent.Item] {
+        (sections.first { $0.id == deck.librarySection }?.items ?? []).filter { deck.includes(prayers: $0.prayers) }
+    }
+}
+
 /// The packs bundled with the app (NATIVE_APP_PLAN.md §5.4), read from the repository's `content/` at build time.
 struct BundledContent: Sendable {
     /// What the session rules read.
@@ -237,6 +257,7 @@ struct BundledContent: Sendable {
     var suwar: SuwarContent
     var salawat: SalawatContent
     var sleep: SleepContent
+    var library: LibraryContent
     var manifest: ContentManifest
 
     /// The ruqyah's suras in pack order.
@@ -275,17 +296,19 @@ struct BundledContent: Sendable {
         guard let suwarData = files["suwar"] else { throw BundledContentError.missingPack(id: "suwar") }
         guard let salawatData = files["salawat"] else { throw BundledContentError.missingPack(id: "salawat") }
         guard let sleepData = files["sleep"] else { throw BundledContentError.missingPack(id: "sleep") }
+        guard let libraryData = files["library"] else { throw BundledContentError.missingPack(id: "library") }
         let adhkar = try JSONDecoder().decode(AdhkarPack.self, from: adhkarData)
         let ruqyah = try JSONDecoder().decode(RuqyahPack.self, from: ruqyahData)
         let suwar = try JSONDecoder().decode(SuwarContent.self, from: suwarData)
         let content = BundledContent(
             packs: try ContentPacks(adhkarPack: adhkarData, ruqyahPack: ruqyahData, sleepPack: sleepData,
-                                    salawatPack: salawatData),
+                                    salawatPack: salawatData, libraryPack: libraryData),
             adhkar: SessionPeriods(morning: adhkar.periods.morning, evening: adhkar.periods.evening),
             ruqyah: ruqyah.segments,
             suwar: suwar,
             salawat: try JSONDecoder().decode(SalawatContent.self, from: salawatData),
             sleep: try JSONDecoder().decode(SleepContent.self, from: sleepData).resolvingSuwar(suwar),
+            library: try JSONDecoder().decode(LibraryContent.self, from: libraryData),
             manifest: manifest)
         try content.validate()
         return content
@@ -338,9 +361,13 @@ struct BundledContent: Sendable {
         guard !suwar.suwar.isEmpty else { throw BundledContentError.invalidSuwarSura(id: "") }
         guard !salawat.items.isEmpty else { throw BundledContentError.missingContent(id: "salawat") }
         guard !sleep.items.isEmpty else { throw BundledContentError.missingContent(id: "sleep") }
+        for deck in ReadingDeck.allCases {
+            guard let section = deck.librarySection else { continue }
+            guard !library.items(of: deck).isEmpty else { throw BundledContentError.missingContent(id: section) }
+        }
         // The reading decks key counts by item ID, and the salawat opening card's ID is the deck's own.
         var readingIDs: Set<String> = [ReadingDeckModel.salawatOpeningID]
-        for id in salawat.items.map(\.id) + sleep.items.map(\.id) {
+        for id in salawat.items.map(\.id) + sleep.items.map(\.id) + library.sections.flatMap(\.items).map(\.id) {
             guard readingIDs.insert(id).inserted else { throw BundledContentError.duplicateID(id: id) }
         }
     }

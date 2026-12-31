@@ -63,6 +63,7 @@ struct DiagnosticsReport: Equatable {
         case "suwar": "محتوى السور"
         case "salawat": "محتوى الصلاة على النبي ﷺ"
         case "sleep": "محتوى أذكار النوم"
+        case "library": "محتوى أذكار بعد الصلاة والاستيقاظ"
         default: "محتوى \(pack)"
         }
     }

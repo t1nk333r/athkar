@@ -8,7 +8,7 @@ enum HomeTab: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 }
 
-/// The sections of the أخرى tab, in list order: what is read and counted. Those not ``isAvailable`` yet are hidden.
+/// The sections of the أخرى tab, in list order: what is read and counted.
 /// أوقات الصلاة, القبلة, «التقويم» and «رمضان» are not here: they have their tabs or are in المزيد.
 enum OtherSection: String, CaseIterable, Identifiable, Sendable {
     case ruqyah, suwar, salawat, sleep, tasbih, afterPrayer, waking
@@ -46,18 +46,15 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .suwar: .suwar
         case .sleep: .sleep
         case .salawat: .salawat
-        case .tasbih, .afterPrayer, .waking: nil
+        case .afterPrayer: .afterPrayer
+        case .waking: .waking
+        case .tasbih: nil
         }
     }
 
-    /// Whether the section opens yet; «أذكار بعد الصلاة» and «أذكار الاستيقاظ» are hidden until they do.
-    var isAvailable: Bool { deck != nil || self == .tasbih }
-
-    /// Whether its row shows today's progress as a line: the ruqyah's repetitions and the suwar read.
-    var showsProgress: Bool { self == .ruqyah || self == .suwar }
-
-    /// The sections the list shows, in list order.
-    static let shown = allCases.filter(\.isAvailable)
+    /// Whether its row shows today's progress as a line: the ruqyah's repetitions, the suwar read and the prayers whose
+    /// adhkar are complete.
+    var showsProgress: Bool { self == .ruqyah || self == .suwar || self == .afterPrayer }
 }
 
 /// How the أخرى list lays out its sections: one to a row, or two to a row.
@@ -110,8 +107,8 @@ struct OtherSectionsView: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             switch app.otherLayout {
-            case .list: rows(OtherSection.shown)
-            case .grid: grid(OtherSection.shown)
+            case .list: rows(OtherSection.allCases)
+            case .grid: grid(OtherSection.allCases)
             }
             if app.offersWebImport {
                 importOffer.padding(.top, 20)

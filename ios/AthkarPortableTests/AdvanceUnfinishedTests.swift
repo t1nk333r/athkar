@@ -37,6 +37,8 @@ final class AdvanceUnfinishedTests: XCTestCase {
         let support = try PortableTestSupport()
         try assertLockLifts(try support.makeReading(.sleep))
         try assertLockLifts(try support.makeReading(.salawat))
+        try assertLockLifts(try support.makeReading(.waking))
+        try assertLockLifts(try support.makeAfterPrayer())
     }
 
     /// From the deck's first unfinished card: locked while off; on, the next card opens, the quick index reaches every

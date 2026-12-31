@@ -294,6 +294,8 @@ final class TransferImportModel: Identifiable {
         add("المسبحة", summary.tasbih, days)
         add("أذكار النوم", summary.sleep, days)
         add("الصلاة على النبي ﷺ", summary.salawat, days)
+        add("أذكار الاستيقاظ", summary.waking, days)
+        add("أذكار بعد الصلاة", summary.afterPrayer, prayers)
         add("سجل الصلوات", summary.prayers, prayers)
         add("التذكيرات", summary.reminders, reminders)
         add("الإعدادات", summary.settings, settings)

@@ -32,8 +32,9 @@ struct ReadingCardContent: Equatable, Sendable {
     }
 }
 
-/// A reading deck: «أذكار النوم» (`content/sleep.v1.json`, the PWA's `athkar-sleep-v1`) or «الصلاة على النبي ﷺ»
-/// (`content/salawat.v1.json`, `athkar-salawat-v1`), one card per item in pack order without sections (§12). Today's
+/// A reading deck: «أذكار النوم» (`content/sleep.v1.json`, the PWA's `athkar-sleep-v1`), «الصلاة على النبي ﷺ»
+/// (`content/salawat.v1.json`, `athkar-salawat-v1`), «أذكار الاستيقاظ» (`content/library.v1.json`) or one prayer of «أذكار
+/// بعد الصلاة» (the same pack; ``AfterPrayerDeckModel`` holds the five), one card per item in pack order without sections (§12). Today's
 /// counts and whether today is recorded complete are stored in `reading_item_progress` and `reading_days`. Situational
 /// sleep items and salawat's opening card are shown but never counted, never lock and stay outside progress. A change
 /// is shown only once its transaction is stored, and a day only once it has been read.
@@ -76,8 +77,13 @@ final class ReadingDeckModel: DeckModel {
     init(_ deck: ReadingDeck, database: AppDatabase, content: BundledContent, today: String,
          report: @escaping (any Error) -> Void) throws {
         self.deck = deck
-        definition = deck == .sleep ? .sleep : .salawat
-        items = deck == .sleep ? Self.items(content.sleep) : Self.items(content.salawat)
+        definition = .of(deck)
+        items = switch deck {
+        case .sleep: Self.items(content.sleep.items, of: deck, basmala: content.sleep.basmala)
+        case .salawat: Self.items(content.salawat)
+        case .waking, .afterFajr, .afterDhuhr, .afterAsr, .afterMaghrib, .afterIsha:
+            Self.items(content.library.items(of: deck), of: deck, basmala: content.suwar.basmala)
+        }
         repository = database.reading
         self.report = report
         date = today
@@ -146,7 +152,7 @@ final class ReadingDeckModel: DeckModel {
 
     /// The completion dialog: «تم» alone.
     var completion: DeckCompletion {
-        DeckCompletion(title: deck == .sleep ? "تمت أذكار النوم بحمد الله" : "تمت الصلاة على النبي ﷺ بحمد الله",
+        DeckCompletion(title: "تمت \(definition.title) بحمد الله",
                        message: "حُفظ إكمال اليوم على هذا الجهاز.",
                        time: completedDay.map { "وقت الإكمال: \(ArabicFormat.time($0.completedAt))" },
                        dismissTitle: "تم", primary: nil)
@@ -312,18 +318,18 @@ final class ReadingDeckModel: DeckModel {
 
     // MARK: Cards from the packs
 
-    /// One card per sleep item. A `sura` item's passage was resolved from the suwar pack at load
+    /// One card per item of the sleep pack or of a library section. A `sura` item's passage was resolved from the suwar pack at load
     /// (``SleepContent/resolvingSuwar(_:)``); a passage that opens a sura sits under the pack's basmala.
-    private static func items(_ sleep: SleepContent) -> [Item] {
-        sleep.items.map { item in
+    private static func items(_ items: [SleepContent.Item], of deck: ReadingDeck, basmala: String) -> [Item] {
+        items.map { item in
             let content = ReadingCardContent(
                 title: item.title, prefix: item.prefix,
                 passages: (item.quran ?? []).map {
-                    .init(basmala: $0.basmala && !sleep.basmala.isEmpty ? sleep.basmala : nil, text: $0.text,
+                    .init(basmala: $0.basmala && !basmala.isEmpty ? basmala : nil, text: $0.text,
                           citation: $0.citation)
                 },
                 text: item.text, steps: item.steps ?? [], note: item.note?.text)
-            guard !ReadingDeck.sleep.uncountedItemIDs.contains(item.id) else {
+            guard !deck.uncountedItemIDs.contains(item.id) else {
                 return Item(id: item.id, content: content, target: nil, requirement: "",
                             uncounted: (footer: "عند الحاجة", label: "عند الحاجة"))
             }

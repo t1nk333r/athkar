@@ -334,6 +334,96 @@
     }
 
 
+    /* An open section of «أخرى»: its title, which leads back to the tiles, stands in for the page's title and the tabs. */
+    .header-back {
+      display: inline-flex;
+      min-width: 0;
+      min-height: 2.75rem;
+      align-items: center;
+      gap: 0.4rem;
+      margin-inline-start: -0.35rem;
+      padding: 0.2rem 0.35rem;
+      border: 0;
+      border-radius: var(--radius-lg);
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.3;
+      text-align: start;
+      cursor: pointer;
+    }
+    .header-back svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--accent-strong); }
+    .header-back[hidden], .brand-row h1[hidden], .period-tabs[hidden], .session-summary[hidden] { display: none; }
+
+    /* «أخرى»: a tile for each section, two to a row (three on a wide screen), and «مسبحة» across the last. */
+    .other-panel { padding-block: 0.6rem 1rem; }
+    .other-panel[hidden] { display: none; }
+    .section-tiles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .section-tiles > li { display: grid; }
+    .section-tiles > .is-wide { grid-column: 1 / -1; }
+    .section-tile {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.65rem;
+      padding: 0.85rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-card);
+      background: var(--surface);
+      color: var(--text-primary);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+      transition: transform 110ms ease;
+    }
+    .section-tile:active { transform: scale(0.98); }
+    .section-tile:focus-visible, .header-back:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .tile-icon {
+      display: grid;
+      width: 2.4rem;
+      height: 2.4rem;
+      flex: none;
+      place-items: center;
+      border-radius: var(--radius-lg);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+    .tile-icon svg { width: 1.3rem; height: 1.3rem; }
+    .tile-text { display: grid; min-width: 0; gap: 0.15rem; }
+    .tile-title { font-size: 1rem; font-weight: 700; line-height: 1.5; }
+    .tile-status { color: var(--completed); }
+    .tile-line {
+      color: var(--text-secondary);
+      font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+    .section-tile.is-complete .tile-line { color: var(--completed); }
+    .section-tile .progress-track { flex: none; width: 100%; margin-block-start: auto; }
+    .section-tile.is-complete .progress-track::-webkit-progress-value { background: var(--completed); }
+    .section-tile.is-complete .progress-track::-moz-progress-bar { background: var(--completed); }
+    .is-wide .section-tile { flex-direction: row; align-items: center; }
+    .is-wide .tile-text { flex: 1; }
+    .tile-total { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    @media (min-width: 40rem) {
+      .section-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 45rem) and (orientation: portrait) {
+      .other-panel { block-size: 100%; overflow-y: auto; }
+    }
+    @media (prefers-contrast: more) { .section-tile { border-color: var(--border); } }
+    @media (forced-colors: active) { .section-tile { border-color: CanvasText; } }
+
     /* A segmented control: a --surface-raised track with the selected tab on --surface, in equal 44px segments. In
        the light theme --surface and --surface-raised are nearly the same, so the track takes a --border edge and the
        selected tab a --divider edge and a shadow. */
@@ -399,7 +489,6 @@
       color: var(--completed);
     }
 
-    .tab-label-short { display: none; }
 
     .session-summary {
       margin-block-start: 0.7rem;
@@ -1879,14 +1968,10 @@
       gap: 0.25rem 0.75rem;
     }
 
-    /* «أذكار النوم» and «الصلاة على النبي ﷺ» tabs (renderReadingDeck): one card per item, its text stepped down as a
+    /* The reading tabs («أذكار النوم», «الصلاة على النبي ﷺ», «بعد الصلاة», «الاستيقاظ»; renderReadingDeck): one card per item, its text stepped down as a
        «سور» page is (fitSuraPage, data-fit 0…6) and scrolled inside the card past the last step (al-Mulk). The body's
        auto margins centre a card that fits and start one that scrolls at its top. From Thursday's Maghrib to Friday's
-       the salawat tab shows a dot until the day is complete, and its opening card names the time. */
-    .period-tab.is-due .period-status {
-      display: inline;
-      color: var(--accent-strong);
-    }
+       the salawat opening card names the time. */
     .reading-card { --fit-scale: 1; --fit-lead: 1; }
     .reading-card .card-content {
       display: flex;
@@ -2388,27 +2473,6 @@
       #transfer-dialog .sheet-header h2 { font-size: 1.1rem; }
     }
 
-    /* Seven tabs on one row: up to 48rem they show the short labels («الصباح», «النوم»), so a label and its ✓ never
-       wrap, and spread over the row with a small least gap; up to 26rem «الصلاة ﷺ» keeps only a larger «ﷺ» (the
-       tab's aria-label names it in full); at 23rem and below the gap tightens and the labels step down, and a row
-       that still does not fit scrolls sideways rather than widening the page. */
-    @media (max-width: 48rem) {
-      .tab-label-full { display: none; }
-      .tab-label-short { display: inline; }
-      .period-tab { padding-inline: 0.3rem; }
-    }
-
-    @media (max-width: 26rem) {
-      .tab-label-word { display: none; }
-      .tab-label-mark { font-size: 1.25em; }
-    }
-
-    @media (max-width: 23rem) {
-      .period-tabs { overflow-x: auto; scrollbar-width: none; }
-      .period-tabs::-webkit-scrollbar { display: none; }
-      .period-tab { flex: 1 0 auto; font-size: 0.86rem; }
-    }
-
     @media (max-width: 20rem) {
       .session-reset .reset-label { display: none; }
     }
@@ -2466,7 +2530,11 @@
   <div class="app-shell">
     <header class="app-header">
       <div class="brand-row">
-        <h1>أذكار المسلم</h1>
+        <h1 id="app-title">أذكار المسلم</h1>
+        <button class="header-back" id="header-back" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+          <span id="header-back-title"></span>
+        </button>
         <div class="header-actions">
           <button class="session-reset" id="session-reset" type="button" disabled aria-haspopup="dialog" aria-label="خيارات الإعادة">
             <span aria-hidden="true">↻</span><span class="reset-label">إعادة</span>
@@ -2479,34 +2547,17 @@
         </div>
       </div>
 
-      <nav class="period-tabs" role="tablist" aria-label="اختيار القسم">
+      <nav class="period-tabs" id="period-tabs" role="tablist" aria-label="اختيار القسم">
         <button class="period-tab" id="morning-tab" type="button" role="tab" aria-controls="athkar-panel" aria-selected="true" data-period="morning">
-          <span class="tab-label-full">أذكار الصباح</span><span class="tab-label-short">الصباح</span>
+          الصباح
           <span class="period-status" aria-hidden="true"></span>
         </button>
         <button class="period-tab" id="evening-tab" type="button" role="tab" aria-controls="athkar-panel" aria-selected="false" data-period="evening" tabindex="-1">
-          <span class="tab-label-full">أذكار المساء</span><span class="tab-label-short">المساء</span>
+          المساء
           <span class="period-status" aria-hidden="true"></span>
         </button>
-        <button class="period-tab" id="ruqyah-tab" type="button" role="tab" aria-controls="athkar-panel" aria-selected="false" data-period="ruqyah" tabindex="-1">
-          <span class="tab-label-full">رقية القرين</span><span class="tab-label-short">رقية</span>
-          <span class="period-status" aria-hidden="true"></span>
-        </button>
-        <button class="period-tab" id="suwar-tab" type="button" role="tab" aria-controls="athkar-panel" aria-selected="false" data-period="suwar" tabindex="-1">
-          <span class="tab-label-full">سور</span><span class="tab-label-short">سور</span>
-          <span class="period-status" aria-hidden="true"></span>
-        </button>
-        <button class="period-tab" id="salawat-tab" type="button" role="tab" aria-controls="athkar-panel" aria-selected="false" data-period="salawat" tabindex="-1">
-          <span class="tab-label-full">الصلاة على النبي ﷺ</span><span class="tab-label-short"><span class="tab-label-word">الصلاة </span><span class="tab-label-mark">ﷺ</span></span>
-          <span class="period-status" aria-hidden="true"></span>
-        </button>
-        <button class="period-tab" id="sleep-tab" type="button" role="tab" aria-controls="athkar-panel" aria-selected="false" data-period="sleep" tabindex="-1">
-          <span class="tab-label-full">أذكار النوم</span><span class="tab-label-short">النوم</span>
-          <span class="period-status" aria-hidden="true"></span>
-        </button>
-        <button class="period-tab" id="tasbih-tab" type="button" role="tab" aria-controls="tasbih-panel" aria-selected="false" data-period="tasbih" tabindex="-1">
-          <span class="tab-label-full">مسبحة</span><span class="tab-label-short">مسبحة</span>
-          <span class="period-status" aria-hidden="true"></span>
+        <button class="period-tab" id="other-tab" type="button" role="tab" aria-controls="other-panel" aria-selected="false" data-period="other" tabindex="-1">
+          أخرى
         </button>
       </nav>
 
@@ -2525,6 +2576,13 @@
           <button class="sura-chip" type="button" data-ruqyah-sura="takwir" aria-pressed="false">التكوير<span class="sura-chip-status" aria-hidden="true"></span></button>
           <button class="sura-chip" type="button" data-ruqyah-sura="kafirun" aria-pressed="false">الكافرون<span class="sura-chip-status" aria-hidden="true"></span></button>
           <button class="sura-chip" type="button" data-ruqyah-sura="nas" aria-pressed="false">الناس<span class="sura-chip-status" aria-hidden="true"></span></button>
+        </div>
+        <div class="sura-picker" id="after-prayer-picker" role="group" aria-label="اختيار الصلاة" hidden>
+          <button class="sura-chip" type="button" data-after-prayer="fajr" aria-pressed="false">الفجر<span class="sura-chip-status" aria-hidden="true"></span></button>
+          <button class="sura-chip" type="button" data-after-prayer="dhuhr" aria-pressed="false">الظهر<span class="sura-chip-status" aria-hidden="true"></span></button>
+          <button class="sura-chip" type="button" data-after-prayer="asr" aria-pressed="false">العصر<span class="sura-chip-status" aria-hidden="true"></span></button>
+          <button class="sura-chip" type="button" data-after-prayer="maghrib" aria-pressed="false">المغرب<span class="sura-chip-status" aria-hidden="true"></span></button>
+          <button class="sura-chip" type="button" data-after-prayer="isha" aria-pressed="false">العشاء<span class="sura-chip-status" aria-hidden="true"></span></button>
         </div>
         <div class="tasbih-picker" id="tasbih-picker" hidden>
           <button class="sura-chip" id="tasbih-label-button" type="button" aria-haspopup="dialog">اختيار الذكر <span aria-hidden="true">▾</span></button>
@@ -2554,7 +2612,10 @@
           <p class="deck-hint" id="deck-hint">اسحب للتنقل؛ ويظهر التالي تلقائيًا بعد الإكمال.</p>
         </footer>
       </section>
-      <section id="tasbih-panel" role="tabpanel" aria-labelledby="tasbih-tab" hidden>
+      <section class="other-panel" id="other-panel" role="tabpanel" aria-labelledby="other-tab" hidden>
+        <ul class="section-tiles" id="section-tiles"></ul>
+      </section>
+      <section id="tasbih-panel" role="region" aria-labelledby="session-title" hidden>
         <button class="dhikr-card tasbih-card" id="tasbih-surface" type="button" aria-label="أضف واحدًا" aria-describedby="tasbih-sr-summary tasbih-status">
           <span class="tasbih-label" id="tasbih-label-text"></span>
           <span class="tasbih-ring" aria-hidden="true">
@@ -6742,8 +6803,212 @@
       ]
     };
 
+    // «أذكار بعد الصلاة» and «أذكار الاستيقاظ» (content/library.v1.json; tools/content-export-pwa.mjs checks they match).
+    const libraryContent = {
+      "sections": [
+        {
+          "id": "after-prayer",
+          "title": "أذكار بعد الصلاة",
+          "items": [
+            {
+              "id": "after-prayer-01",
+              "text": "أَسْتَغْفِرُ اللَّهَ",
+              "hadith": "muslim:591",
+              "count": 3,
+              "countLabel": "ثلاث مرات",
+              "note": {
+                "text": "كان رسول الله ﷺ «إِذَا انْصَرَفَ مِنْ صَلَاتِهِ اسْتَغْفَرَ ثَلَاثًا» (رواه مسلم).",
+                "hadith": "muslim:591"
+              }
+            },
+            {
+              "id": "after-prayer-02",
+              "text": "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+              "hadith": "nasai:1337",
+              "note": {
+                "text": "(رواه مسلم والنسائي، وهذا لفظ النسائي)"
+              }
+            },
+            {
+              "id": "after-prayer-03",
+              "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، لَا إِلَهَ إِلَّا اللَّهُ، وَلَا نَعْبُدُ إِلَّا إِيَّاهُ، لَهُ النِّعْمَةُ وَلَهُ الْفَضْلُ وَلَهُ الثَّنَاءُ الْحَسَنُ، لَا إِلَهَ إِلَّا اللَّهُ مُخْلِصِينَ لَهُ الدِّينَ وَلَوْ كَرِهَ الْكَافِرُونَ",
+              "hadith": "muslim:594",
+              "note": {
+                "text": "كان رسول الله ﷺ «يُهَلِّلُ بِهِنَّ دُبُرَ كُلِّ صَلَاةٍ» (رواه مسلم).",
+                "hadith": "muslim:594"
+              }
+            },
+            {
+              "id": "after-prayer-04",
+              "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ",
+              "hadith": "bukhari:844",
+              "note": {
+                "text": "كان النبي ﷺ يقوله «فِي دُبُرِ كُلِّ صَلَاةٍ مَكْتُوبَةٍ» (متفق عليه).",
+                "hadith": "bukhari:844"
+              }
+            },
+            {
+              "id": "after-prayer-05",
+              "text": "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+              "hadith": "abudawud:1522",
+              "note": {
+                "text": "قال ﷺ لمعاذ: «لَا تَدَعَنَّ فِي دُبُرِ كُلِّ صَلَاةٍ تَقُولُ اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ» (رواه أبو داود والنسائي).",
+                "hadith": "abudawud:1522"
+              }
+            },
+            {
+              "id": "after-prayer-06",
+              "title": "التسبيح والتحميد والتكبير",
+              "steps": [
+                "سُبْحَانَ اللَّهِ (ثلاثًا وثلاثين)",
+                "الْحَمْدُ لِلَّهِ (ثلاثًا وثلاثين)",
+                "اللَّهُ أَكْبَرُ (ثلاثًا وثلاثين)",
+                "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ (تمام المائة)"
+              ],
+              "note": {
+                "text": "قال ﷺ فيمن قالها دبر كل صلاة: «غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ» (رواه مسلم).",
+                "hadith": "muslim:597"
+              }
+            },
+            {
+              "id": "after-prayer-07",
+              "title": "آية الكرسي",
+              "quran": [
+                {
+                  "edition": "alquran-cloud:quran-uthmani",
+                  "surah": 2,
+                  "ayahFrom": 255,
+                  "ayahTo": 255,
+                  "basmala": false,
+                  "text": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍۢ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ ﴿٢٥٥﴾",
+                  "citation": "البقرة ٢٥٥"
+                }
+              ],
+              "note": {
+                "text": "تُقرأ دبر كل صلاة مكتوبة (رواه النسائي في الكبرى)."
+              }
+            },
+            {
+              "id": "after-prayer-08",
+              "title": "المعوّذات",
+              "quran": [
+                {
+                  "edition": "alquran-cloud:quran-uthmani",
+                  "surah": 112,
+                  "ayahFrom": 1,
+                  "ayahTo": 4,
+                  "basmala": true,
+                  "text": "قُلْ هُوَ ٱللَّهُ أَحَدٌ ﴿١﴾ ٱللَّهُ ٱلصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ ﴿٤﴾",
+                  "citation": "الإخلاص"
+                },
+                {
+                  "edition": "alquran-cloud:quran-uthmani",
+                  "surah": 113,
+                  "ayahFrom": 1,
+                  "ayahTo": 5,
+                  "basmala": true,
+                  "text": "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ ﴿١﴾ مِن شَرِّ مَا خَلَقَ ﴿٢﴾ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ﴿٣﴾ وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ ﴿٤﴾ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ﴿٥﴾",
+                  "citation": "الفلق"
+                },
+                {
+                  "edition": "alquran-cloud:quran-uthmani",
+                  "surah": 114,
+                  "ayahFrom": 1,
+                  "ayahTo": 6,
+                  "basmala": true,
+                  "text": "قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ﴿١﴾ مَلِكِ ٱلنَّاسِ ﴿٢﴾ إِلَٰهِ ٱلنَّاسِ ﴿٣﴾ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ﴿٤﴾ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ ﴿٥﴾ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ ﴿٦﴾",
+                  "citation": "الناس"
+                }
+              ],
+              "note": {
+                "text": "قال عقبة بن عامر رضي الله عنه: «أَمَرَنِي رَسُولُ اللَّهِ … أَنْ أَقْرَأَ بِالْمُعَوِّذَاتِ دُبُرَ كُلِّ صَلَاةٍ» (رواه أبو داود والنسائي).",
+                "hadith": "abudawud:1523"
+              }
+            },
+            {
+              "id": "after-prayer-09",
+              "title": "بعد صلاة الصبح",
+              "prayers": [
+                "fajr"
+              ],
+              "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",
+              "hadith": "ibnmajah:925",
+              "note": {
+                "text": "كان النبي ﷺ يقوله «إِذَا صَلَّى الصُّبْحَ حِينَ يُسَلِّمُ» (رواه ابن ماجه).",
+                "hadith": "ibnmajah:925"
+              }
+            }
+          ]
+        },
+        {
+          "id": "waking",
+          "title": "أذكار الاستيقاظ",
+          "items": [
+            {
+              "id": "waking-01",
+              "text": "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ",
+              "hadith": "bukhari:6312",
+              "note": {
+                "text": "(رواه البخاري)"
+              }
+            },
+            {
+              "id": "waking-02",
+              "text": "الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لِي بِذِكْرِهِ",
+              "hadith": "tirmidhi:3401",
+              "note": {
+                "text": "(رواه الترمذي وحسّنه)"
+              }
+            },
+            {
+              "id": "waking-03",
+              "title": "خواتيم سورة آل عمران",
+              "quran": [
+                {
+                  "edition": "alquran-cloud:quran-uthmani",
+                  "surah": 3,
+                  "ayahFrom": 190,
+                  "ayahTo": 200,
+                  "basmala": false,
+                  "text": "إِنَّ فِى خَلْقِ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ وَٱخْتِلَٰفِ ٱلَّيْلِ وَٱلنَّهَارِ لَأٓيَٰتٍۢ لِّأُو۟لِى ٱلْأَلْبَٰبِ ﴿١٩٠﴾ ٱلَّذِينَ يَذْكُرُونَ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِهِمْ وَيَتَفَكَّرُونَ فِى خَلْقِ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ رَبَّنَا مَا خَلَقْتَ هَٰذَا بَٰطِلًۭا سُبْحَٰنَكَ فَقِنَا عَذَابَ ٱلنَّارِ ﴿١٩١﴾ رَبَّنَآ إِنَّكَ مَن تُدْخِلِ ٱلنَّارَ فَقَدْ أَخْزَيْتَهُۥ ۖ وَمَا لِلظَّٰلِمِينَ مِنْ أَنصَارٍۢ ﴿١٩٢﴾ رَّبَّنَآ إِنَّنَا سَمِعْنَا مُنَادِيًۭا يُنَادِى لِلْإِيمَٰنِ أَنْ ءَامِنُوا۟ بِرَبِّكُمْ فَـَٔامَنَّا ۚ رَبَّنَا فَٱغْفِرْ لَنَا ذُنُوبَنَا وَكَفِّرْ عَنَّا سَيِّـَٔاتِنَا وَتَوَفَّنَا مَعَ ٱلْأَبْرَارِ ﴿١٩٣﴾ رَبَّنَا وَءَاتِنَا مَا وَعَدتَّنَا عَلَىٰ رُسُلِكَ وَلَا تُخْزِنَا يَوْمَ ٱلْقِيَٰمَةِ ۗ إِنَّكَ لَا تُخْلِفُ ٱلْمِيعَادَ ﴿١٩٤﴾ فَٱسْتَجَابَ لَهُمْ رَبُّهُمْ أَنِّى لَآ أُضِيعُ عَمَلَ عَٰمِلٍۢ مِّنكُم مِّن ذَكَرٍ أَوْ أُنثَىٰ ۖ بَعْضُكُم مِّنۢ بَعْضٍۢ ۖ فَٱلَّذِينَ هَاجَرُوا۟ وَأُخْرِجُوا۟ مِن دِيَٰرِهِمْ وَأُوذُوا۟ فِى سَبِيلِى وَقَٰتَلُوا۟ وَقُتِلُوا۟ لَأُكَفِّرَنَّ عَنْهُمْ سَيِّـَٔاتِهِمْ وَلَأُدْخِلَنَّهُمْ جَنَّٰتٍۢ تَجْرِى مِن تَحْتِهَا ٱلْأَنْهَٰرُ ثَوَابًۭا مِّنْ عِندِ ٱللَّهِ ۗ وَٱللَّهُ عِندَهُۥ حُسْنُ ٱلثَّوَابِ ﴿١٩٥﴾ لَا يَغُرَّنَّكَ تَقَلُّبُ ٱلَّذِينَ كَفَرُوا۟ فِى ٱلْبِلَٰدِ ﴿١٩٦﴾ مَتَٰعٌۭ قَلِيلٌۭ ثُمَّ مَأْوَىٰهُمْ جَهَنَّمُ ۚ وَبِئْسَ ٱلْمِهَادُ ﴿١٩٧﴾ لَٰكِنِ ٱلَّذِينَ ٱتَّقَوْا۟ رَبَّهُمْ لَهُمْ جَنَّٰتٌۭ تَجْرِى مِن تَحْتِهَا ٱلْأَنْهَٰرُ خَٰلِدِينَ فِيهَا نُزُلًۭا مِّنْ عِندِ ٱللَّهِ ۗ وَمَا عِندَ ٱللَّهِ خَيْرٌۭ لِّلْأَبْرَارِ ﴿١٩٨﴾ وَإِنَّ مِنْ أَهْلِ ٱلْكِتَٰبِ لَمَن يُؤْمِنُ بِٱللَّهِ وَمَآ أُنزِلَ إِلَيْكُمْ وَمَآ أُنزِلَ إِلَيْهِمْ خَٰشِعِينَ لِلَّهِ لَا يَشْتَرُونَ بِـَٔايَٰتِ ٱللَّهِ ثَمَنًۭا قَلِيلًا ۗ أُو۟لَٰٓئِكَ لَهُمْ أَجْرُهُمْ عِندَ رَبِّهِمْ ۗ إِنَّ ٱللَّهَ سَرِيعُ ٱلْحِسَابِ ﴿١٩٩﴾ يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱصْبِرُوا۟ وَصَابِرُوا۟ وَرَابِطُوا۟ وَٱتَّقُوا۟ ٱللَّهَ لَعَلَّكُمْ تُفْلِحُونَ ﴿٢٠٠﴾",
+                  "citation": "آل عمران ١٩٠–٢٠٠"
+                }
+              ],
+              "note": {
+                "text": "استيقظ رسول الله ﷺ «فَجَلَسَ يَمْسَحُ النَّوْمَ عَنْ وَجْهِهِ بِيَدِهِ، ثُمَّ قَرَأَ الْعَشْرَ الْآيَاتِ الْخَوَاتِمَ مِنْ سُورَةِ آلِ عِمْرَانَ» (متفق عليه).",
+                "hadith": "bukhari:183"
+              }
+            }
+          ]
+        }
+      ]
+    };
+
     const collections = { morning: morningAthkar, evening: eveningAthkar };
-    const sectionNames = { morning: "أذكار الصباح", evening: "أذكار المساء", ruqyah: "رقية القرين", suwar: "سور", salawat: "الصلاة على النبي ﷺ", sleep: "أذكار النوم", tasbih: "مسبحة" };
+    const sectionNames = { morning: "أذكار الصباح", evening: "أذكار المساء", ruqyah: "رقية القرين", suwar: "سور", salawat: "الصلاة على النبي ﷺ", sleep: "أذكار النوم", waking: "أذكار الاستيقاظ", "after-prayer": "أذكار بعد الصلاة", tasbih: "مسبحة", other: "أخرى" };
+    // «أذكار بعد الصلاة» (spec/sessions/deck-definition.md §13): one reading deck for each of the five prayers, picked by
+    // the chips. Its ID is `after-` and the prayer.
+    const afterPrayers = Object.freeze([
+      { id: "fajr", name: "الفجر" },
+      { id: "dhuhr", name: "الظهر" },
+      { id: "asr", name: "العصر" },
+      { id: "maghrib", name: "المغرب" },
+      { id: "isha", name: "العشاء" }
+    ]);
+    const afterPrayerDeckIds = afterPrayers.map(prayer => `after-${prayer.id}`);
+    for (const { id, name } of afterPrayers) sectionNames[`after-${id}`] = `الأذكار بعد صلاة ${name}`;
+    // The sections of «أخرى», in the order of the iOS app's grid, with the paths of their icons (24 × 24, stroked).
+    const otherSections = Object.freeze([
+      { id: "ruqyah", icon: "M12 3l7 2.8v5.4c0 4.5-2.9 7.8-7 9.8-4.1-2-7-5.3-7-9.8V5.8z" },
+      { id: "suwar", icon: "M4 19.2V5.5A2.5 2.5 0 0 1 6.5 3H20v18H6a2 2 0 0 1 0-4h14" },
+      { id: "salawat", icon: "M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z" },
+      { id: "sleep", icon: "M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6z" },
+      { id: "after-prayer", icon: "M3 21h18M5 21v-6.5a7 7 0 0 1 14 0V21M12 7.5V3M9.8 21v-3.8a2.2 2.2 0 0 1 4.4 0V21" },
+      { id: "waking", icon: "M3 19h18M6.5 15a5.5 5.5 0 0 1 11 0M12 3.5V6M4.4 8l1.8 1.7M19.6 8l-1.8 1.7" },
+      { id: "tasbih", icon: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" }
+    ]);
+    const isOtherSection = period => otherSections.some(section => section.id === period);
+    const librarySection = id => libraryContent.sections.find(section => section.id === id).items;
     const suwarById = Object.fromEntries(suwarContent.suwar.map(sura => [sura.id, sura]));
     const suwarStorageKey = "athkar-suwar-v1";
     const suwarHistoryDays = 7;
@@ -6762,7 +7027,18 @@
         storageKey: "athkar-salawat-v1",
         items: [{ id: "salawat-quran", opening: true }, ...salawatContent.items],
         completionTitle: "تمت الصلاة على النبي ﷺ بحمد الله"
-      }
+      },
+      waking: {
+        storageKey: "athkar-waking-v1",
+        items: librarySection("waking"),
+        completionTitle: "تمت أذكار الاستيقاظ بحمد الله"
+      },
+      // An item that names its `prayers` is only in their decks.
+      ...Object.fromEntries(afterPrayers.map(({ id, name }) => [`after-${id}`, {
+        storageKey: `athkar-after-${id}-v1`,
+        items: librarySection("after-prayer").filter(item => !item.prayers || item.prayers.includes(id)),
+        completionTitle: `تمت الأذكار بعد صلاة ${name} بحمد الله`
+      }]))
     };
     const ruqyahSuwar = groupRuqyahSuwar(ruqyahContent.segments);
     const ruqyahSuraById = Object.fromEntries(ruqyahSuwar.map(sura => [sura.id, sura]));
@@ -6848,6 +7124,7 @@
     const sessionSummary = document.getElementById("session-summary");
     const suraPicker = document.getElementById("sura-picker");
     const ruqyahPicker = document.getElementById("ruqyah-picker");
+    const afterPrayerPicker = document.getElementById("after-prayer-picker");
     const ruqyahToday = document.getElementById("ruqyah-today");
     const deckHint = document.getElementById("deck-hint");
     const sessionReset = document.getElementById("session-reset");
@@ -6904,6 +7181,12 @@
     const themeColor = document.getElementById("theme-color");
     const liveRegion = document.getElementById("live-region");
     const skipLink = document.getElementById("skip-link");
+    const appTitle = document.getElementById("app-title");
+    const headerBack = document.getElementById("header-back");
+    const headerBackTitle = document.getElementById("header-back-title");
+    const periodTabs = document.getElementById("period-tabs");
+    const otherPanel = document.getElementById("other-panel");
+    const sectionTiles = document.getElementById("section-tiles");
     const tasbihPanel = document.getElementById("tasbih-panel");
     const tasbihPicker = document.getElementById("tasbih-picker");
     const tasbihLabelButton = document.getElementById("tasbih-label-button");
@@ -6951,7 +7234,10 @@
     // The card each ruqyah sura shows while the page is open; null opens its first incomplete segment (0 when complete).
     const ruqyahIndices = Object.fromEntries(ruqyahSuwar.map(sura => [sura.id, null]));
     // The card each reading deck shows while the page is open; null opens its first incomplete counted card.
-    const readingIndices = { sleep: null, salawat: null };
+    const readingIndices = Object.fromEntries(Object.keys(readingDecks).map(id => [id, null]));
+    // The prayer whose adhkar the «بعد الصلاة» tab shows, and the day and prayer it last followed (followAfterPrayer).
+    let afterPrayerSelected = afterPrayers[0].id;
+    let afterPrayerFollowed = null;
     const decks = { morning: null, evening: null };
     const reminderTimers = { morning: null, evening: null };
     let swipeGesture = null;
@@ -6982,7 +7268,9 @@
     let state = loadState();
     let suwarState = loadSuwarState();
     let ruqyahState = loadRuqyahState();
-    // athkar-sleep-v1 and athkar-salawat-v1, by deck ID.
+    // Loaded before the reading decks: the after-prayer decks' day turns at Fajr, which needs the location.
+    let reminderPreferences = loadReminderPreferences();
+    // The stored reading decks (athkar-sleep-v1 …), by deck ID.
     const readingStates = Object.fromEntries(Object.keys(readingDecks).map(id => [id, loadReadingState(id)]));
     // The ruqyah sura on screen. Not stored: the tab opens on ق unless a sura link (#jinn …) names another.
     let ruqyahSelected = ruqyahSuwar[0].id;
@@ -7020,7 +7308,6 @@
     let hapticArmRestAt = 0;
     if (initialRoute.sura && initialRoute.period === "suwar") suwarState.selected = initialRoute.sura;
     if (initialRoute.sura && initialRoute.period === "ruqyah") ruqyahSelected = initialRoute.sura;
-    let reminderPreferences = loadReminderPreferences();
     let hapticsEnabled = true;
     try { hapticsEnabled = localStorage.getItem(hapticsStorageKey) !== "off"; } catch (_) {}
     hapticsToggle.checked = hapticsEnabled;
@@ -7318,8 +7605,50 @@
     // athkar-sleep-v1 / athkar-salawat-v1: one reading deck each. `counts` are today's ({ itemId: n }, counted cards
     // only), `completedAt` is when every counted card first reached its target today, and `history` maps each earlier
     // local date recorded complete to that instant, inside the reset-epoch window.
-    function emptyReadingState(date = localDateKey()) {
+    function emptyReadingState(date) {
       return { date, counts: {}, completedAt: null, history: {}, resets: {} };
+    }
+
+    // The date a reading deck counts on. An after-prayer deck keeps the day before until Fajr, so the adhkar of an Isha
+    // prayed after midnight are that night's. A deck already on the calendar date stays on it if Fajr then moves later
+    // (another location or method).
+    function readingToday(id, now = new Date(), shown = null) {
+      const today = localDateKey(now);
+      if (!afterPrayerDeckIds.includes(id) || shown === today || now >= afterPrayerDayStart(now)) return today;
+      return localDateKey(localNoon(now, -1));
+    }
+
+    // Fajr of `now`'s date, or 03:00 without a location.
+    function afterPrayerDayStart(now) {
+      return prayerTimesForDate(localNoon(now))?.fajr ?? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 3);
+    }
+
+    // The last prayer whose time has begun, Isha until Fajr. It only picks the chip the tab opens on, so Dhuhr is
+    // taken as 12:00 and Isha as 90 minutes after Maghrib; without a location every time is fixed.
+    function currentAfterPrayer(now = new Date()) {
+      if (now < afterPrayerDayStart(now)) return "isha";
+      const noon = localNoon(now);
+      const at = (hour, minute = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
+      const maghrib = nightTimesForDate(noon)?.maghrib ?? at(18);
+      const starts = {
+        dhuhr: at(12),
+        asr: prayerTimesForDate(noon)?.asr ?? at(15),
+        maghrib,
+        isha: new Date(maghrib.getTime() + 90 * 60 * 1000)
+      };
+      return ["isha", "maghrib", "asr", "dhuhr"].find(prayer => now >= starts[prayer]) ?? "fajr";
+    }
+
+    // Turns the tab to the current prayer when the prayer or the day has changed since it last did; until then a chip
+    // the reader picked stays.
+    function followAfterPrayer(now = new Date()) {
+      const prayer = currentAfterPrayer(now);
+      const turn = `${readingToday("after-fajr", now)} ${prayer}`;
+      if (turn === afterPrayerFollowed) return false;
+      afterPrayerFollowed = turn;
+      const changed = afterPrayerSelected !== prayer;
+      afterPrayerSelected = prayer;
+      return changed;
     }
 
     function readingIsCounted(item) {
@@ -7348,7 +7677,7 @@
     }
 
     function normalizeReadingState(id, parsed) {
-      const date = typeof parsed?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) ? parsed.date : localDateKey();
+      const date = typeof parsed?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) ? parsed.date : readingToday(id);
       const normalized = emptyReadingState(date);
       const counted = readingDecks[id].items.filter(readingIsCounted);
       const stored = parsed?.counts && typeof parsed.counts === "object" ? parsed.counts : {};
@@ -7375,11 +7704,11 @@
     function parseStoredReadingState(id, raw) {
       try {
         const parsed = JSON.parse(raw);
-        const normalized = parsed && typeof parsed === "object" ? normalizeReadingState(id, parsed) : emptyReadingState();
-        const today = localDateKey();
+        const normalized = parsed && typeof parsed === "object" ? normalizeReadingState(id, parsed) : emptyReadingState(readingToday(id));
+        const today = readingToday(id, new Date(), normalized.date);
         return normalized.date === today ? normalized : rollReadingStateToDate(normalized, today);
       } catch (_) {
-        return emptyReadingState();
+        return emptyReadingState(readingToday(id));
       }
     }
 
@@ -7387,7 +7716,7 @@
       try {
         return parseStoredReadingState(id, localStorage.getItem(readingDecks[id].storageKey));
       } catch (_) {
-        return emptyReadingState();
+        return emptyReadingState(readingToday(id));
       }
     }
 
@@ -7419,7 +7748,13 @@
       for (const date of dates ?? recentDates(resetEpochDays)) markReset(readingStates[id], date);
     }
 
-    // The earlier days either reading deck recorded complete, for the reset confirmations' day count.
+    // Whether a reading deck was complete on `date`: its own day, which for an after-prayer deck starts at Fajr, or an
+    // earlier one.
+    function readingWasComplete(id, date) {
+      return readingStates[id].date === date ? readingDayIsComplete(id) : Object.hasOwn(readingStates[id].history, date);
+    }
+
+    // The earlier days any reading deck recorded complete, for the reset confirmations' day count.
     function readingRecordedDates() {
       return Object.keys(readingDecks).flatMap(id => Object.keys(readingStates[id].history));
     }
@@ -7904,8 +8239,11 @@
       const suwarRolled = suwarState.date !== today;
       const ruqyahRolled = ruqyahState.date !== today;
       const tasbihRolled = tasbihState.date !== today;
-      const readingRolled = Object.keys(readingDecks).filter(id => readingStates[id].date !== today);
+      const now = new Date();
+      const readingRolled = Object.keys(readingDecks).filter(id => readingStates[id].date !== readingToday(id, now, readingStates[id].date));
       if (!adhkarRolled && !suwarRolled && !ruqyahRolled && !tasbihRolled && !readingRolled.length) return false;
+      // At Fajr only the after-prayer decks roll: nothing changes for a reader of another tab.
+      const elsewhere = !adhkarRolled && !suwarRolled && !ruqyahRolled && !tasbihRolled && !readingRolled.includes(activeReadingId());
       if (adhkarRolled) {
         state = rollStateToDate(state, today);
         currentIndices.morning = null;
@@ -7924,7 +8262,7 @@
         saveRuqyahState();
       }
       for (const id of readingRolled) {
-        readingStates[id] = rollReadingStateToDate(readingStates[id], today);
+        readingStates[id] = rollReadingStateToDate(readingStates[id], readingToday(id, now));
         readingIndices[id] = null;
         saveReadingState(id);
       }
@@ -7934,6 +8272,11 @@
         refreshTasbihState();
         if (tasbihState.date !== today) tasbihState = rollTasbihStateToDate(tasbihState, today);
         saveTasbihState();
+      }
+      if (elsewhere) {
+        updatePeriodTabs();
+        updateHistoryView();
+        return false;
       }
       if (refresh) {
         renderCards();
@@ -8229,13 +8572,19 @@
     }
 
     function isReadingDeck(period = activePeriod) {
-      return Object.hasOwn(readingDecks, period);
+      return period === "after-prayer" || Object.hasOwn(readingDecks, period);
+    }
+
+    // The reading deck on screen: the tab's own, or in «بعد الصلاة» the chosen prayer's. Null on another tab.
+    function activeReadingId() {
+      if (activePeriod === "after-prayer") return `after-${afterPrayerSelected}`;
+      return isReadingDeck() ? activePeriod : null;
     }
 
     // The deck on screen: the adhkar of the active period, the pages of the selected sura, the segments of the
     // ruqyah sura shown, or the cards of a reading deck.
     function activeItems() {
-      if (isReadingDeck()) return readingDecks[activePeriod].items;
+      if (isReadingDeck()) return readingDecks[activeReadingId()].items;
       if (activePeriod === "suwar") return activeSura().pages;
       if (activePeriod === "ruqyah") return activeRuqyahSura().segments;
       return deck(activePeriod);
@@ -8244,14 +8593,14 @@
     function activeIndex() {
       if (activePeriod === "suwar") return suwarIndices[suwarState.selected] ?? 0;
       if (activePeriod === "ruqyah") return ruqyahIndices[ruqyahSelected] ?? 0;
-      if (isReadingDeck()) return readingIndices[activePeriod] ?? 0;
+      if (isReadingDeck()) return readingIndices[activeReadingId()] ?? 0;
       return currentIndices[activePeriod] ?? 0;
     }
 
     function setActiveIndex(index) {
       if (activePeriod === "suwar") suwarIndices[suwarState.selected] = index;
       else if (activePeriod === "ruqyah") ruqyahIndices[ruqyahSelected] = index;
-      else if (isReadingDeck()) readingIndices[activePeriod] = index;
+      else if (isReadingDeck()) readingIndices[activeReadingId()] = index;
       else currentIndices[activePeriod] = index;
     }
 
@@ -8289,8 +8638,8 @@
     function updateDeckNavigation() {
       // Every change to the card on screen or its count ends here, so the armed haptic switch follows it.
       syncHapticArm();
-      // The tasbih has no deck; its own controls are drawn by renderTasbih.
-      if (activePeriod === "tasbih") return;
+      // The tasbih has no deck (its own controls are drawn by renderTasbih), and «أخرى» shows its tiles.
+      if (activePeriod === "tasbih" || activePeriod === "other") return;
       // Each deck locks «التالي» (and the forward swipe, which follows it) until the card is complete, unless the
       // «التنقل دون إكمال العدد» setting (advanceUnfinished) lifts the lock: moving on never counts the card.
       const items = activeItems();
@@ -8300,10 +8649,10 @@
         // As the adhkar lock: forward once the card is complete; uncounted cards always are.
         const position = `البطاقة ${formatNumber(index + 1)} من ${formatNumber(items.length)}`;
         previousCardButton.disabled = index <= 0;
-        nextCardButton.disabled = index >= items.length - 1 || (!advanceUnfinished && !(item && readingItemIsComplete(activePeriod, item)));
+        nextCardButton.disabled = index >= items.length - 1 || (!advanceUnfinished && !(item && readingItemIsComplete(activeReadingId(), item)));
         cardPosition.textContent = `${formatNumber(index + 1)} من ${formatNumber(items.length)}`;
         cardPosition.setAttribute("aria-label", position);
-        list.setAttribute("aria-label", `بطاقات ${sectionNames[activePeriod]}، ${position}`);
+        list.setAttribute("aria-label", `بطاقات ${sectionNames[activeReadingId()]}، ${position}`);
         return;
       }
       if (activePeriod === "suwar") {
@@ -9008,7 +9357,7 @@
     function scheduleReadingAdvance(id, item, index) {
       if (index >= readingDecks[id].items.length - 1) return;
       advanceTimer = setTimeout(() => {
-        if (activePeriod !== id || activeIndex() !== index) return;
+        if (activeReadingId() !== id || activeIndex() !== index) return;
         if (!readingItemIsComplete(id, item)) return;
         showCard(index + 1, "forward", true, true);
       }, motionIsReduced.matches ? 20 : 320);
@@ -9072,6 +9421,7 @@
         card.querySelector(".card-reset").addEventListener("click", () => resetReadingCard(id, item, card, index));
       });
       updateReadingFridayPill();
+      updateAfterPrayerPicker();
       showCard(readingIndices[id], "forward");
       updateSessionProgress();
     }
@@ -9085,6 +9435,25 @@
       progressBar.value = done;
       progressBar.setAttribute("aria-label", `${sectionNames[id]}: ${formatNumber(done)} من ${formatNumber(total)}`);
       sessionSummary.classList.toggle("is-complete", complete);
+      updateAfterPrayerPicker();
+    }
+
+    function updateAfterPrayerPicker() {
+      for (const { id, name } of afterPrayers) {
+        const chip = afterPrayerPicker.querySelector(`[data-after-prayer="${id}"]`);
+        const complete = readingDayIsComplete(`after-${id}`);
+        chip.setAttribute("aria-pressed", String(id === afterPrayerSelected));
+        chip.classList.toggle("is-complete", complete);
+        chip.querySelector(".sura-chip-status").textContent = complete ? "✓" : "";
+        chip.setAttribute("aria-label", `بعد صلاة ${name}${complete ? "، مكتملة اليوم" : ""}`);
+      }
+    }
+
+    function selectAfterPrayer(id) {
+      if (ensureCurrentDay()) return;
+      afterPrayerSelected = id;
+      updateSessionTitle();
+      renderCards();
     }
 
     function openReadingCompletionDialog(id) {
@@ -9096,16 +9465,95 @@
       completionDialog.showModal();
     }
 
-    // Every minute: the salawat tab's Friday dot, its opening card and the last third in the settings follow the clock.
+    // Every minute: the salawat tile's Friday line, its opening card and the last third in the settings follow the clock.
     function refreshNightTimes() {
+      ensureCurrentDay();
       updatePeriodTabs();
       if (activePeriod === "salawat") updateReadingFridayPill();
       updateReminderControls();
     }
 
+    // «أخرى»: what each tile shows of its section today, as the iOS app's grid does. `progress` draws a line.
+    function otherSectionSummary(id) {
+      if (id === "ruqyah") {
+        const [value, total] = [ruqyahReadings(ruqyahContent.segments), ruqyahRepeats(ruqyahContent.segments)];
+        return { line: `${formatNumber(value)} من ${formatNumber(total)} تكرارًا`, progress: { value, total }, complete: Boolean(ruqyahState.dayCompletedAt) };
+      }
+      if (id === "suwar") {
+        const [value, total] = [suwarContent.suwar.filter(sura => suraIsComplete(sura)).length, suwarContent.suwar.length];
+        return { line: `${formatNumber(value)} من ${formatNumber(total)} سور`, progress: { value, total }, complete: value === total };
+      }
+      if (id === "after-prayer") {
+        const [value, total] = [afterPrayerDeckIds.filter(deckId => readingDayIsComplete(deckId)).length, afterPrayers.length];
+        const started = afterPrayerDeckIds.some(deckId => readingHasCountToday(deckId));
+        return { line: started ? `${formatNumber(value)} من ${formatNumber(total)} صلوات` : "بعد كل فريضة", progress: { value, total }, complete: value === total };
+      }
+      if (id === "tasbih") return { line: "مجموع اليوم", total: tasbihDayTotal(), complete: false };
+      const complete = readingDayIsComplete(id);
+      const phase = id === "salawat" ? fridayPhase(new Date()) : null;
+      const idle = { salawat: "صيغتان", sleep: "قبل النوم وفي الليل", waking: "عند الاستيقاظ" }[id];
+      const counted = readingDecks[id].items.filter(readingIsCounted).length;
+      return {
+        line: phase ? fridayPhaseNames[phase] : complete ? "اكتملت اليوم"
+          : readingHasCountToday(id) ? `${formatNumber(readingCompletedCount(id))} من ${formatNumber(counted)}` : idle,
+        complete
+      };
+    }
+
+    function readingHasCountToday(id) {
+      return readingDecks[id].items.some(item => readingIsCounted(item) && readingCount(id, item) > 0);
+    }
+
+    // The tiles are drawn once and then updated in place, so a refresh never takes the focus from one.
+    function renderOtherSections() {
+      if (!sectionTiles.children.length) {
+        sectionTiles.innerHTML = otherSections.map(({ id, icon }) => `
+          <li${id === "tasbih" ? ' class="is-wide"' : ""}>
+            <button class="section-tile" type="button" data-section="${id}">
+              <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"></path></svg></span>
+              <span class="tile-text">
+                <span class="tile-title">${escapeHtml(sectionNames[id])} <span class="tile-status" aria-hidden="true"></span></span>
+                <span class="tile-line"></span>
+              </span>
+              ${id === "tasbih" ? '<span class="tile-total"></span>' : ["ruqyah", "suwar", "after-prayer"].includes(id) ? '<progress class="progress-track" aria-hidden="true"></progress>' : ""}
+            </button>
+          </li>`).join("");
+        sectionTiles.querySelectorAll("[data-section]").forEach(tile => tile.addEventListener("click", () => openOtherSection(tile.dataset.section)));
+      }
+      for (const { id } of otherSections) {
+        const tile = sectionTiles.querySelector(`[data-section="${id}"]`);
+        const { line, progress, total, complete } = otherSectionSummary(id);
+        tile.classList.toggle("is-complete", complete);
+        tile.querySelector(".tile-status").textContent = complete ? "✓" : "";
+        tile.querySelector(".tile-line").textContent = line;
+        if (progress) Object.assign(tile.querySelector("progress"), { max: progress.total, value: progress.value });
+        if (total !== undefined) tile.querySelector(".tile-total").textContent = formatNumber(total);
+        tile.setAttribute("aria-label", `${sectionNames[id]}${complete ? "، مكتملة اليوم" : ""}، ${line}${total !== undefined ? `: ${formatNumber(total)}` : ""}`);
+      }
+    }
+
+    // A tile's section is a step of its own in the browser's history, so the phone's back leads to the tiles too.
+    function openOtherSection(id) {
+      switchPeriod(id, false);
+      history.pushState({ adhkarTurn: followedTurn, fromOther: true }, "", `#${id}`);
+      window.scrollTo({ top: 0, behavior: "auto" });
+      headerBack.focus({ preventScroll: true });
+    }
+
+    function closeOtherSection() {
+      if (history.state?.fromOther) history.back();
+      else switchPeriod("other");
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+
     function renderCards() {
+      if (activePeriod === "other") {
+        renderOtherSections();
+        updateSessionProgress();
+        return;
+      }
       if (isReadingDeck()) {
-        renderReadingDeck(activePeriod);
+        renderReadingDeck(activeReadingId());
         return;
       }
       if (activePeriod === "suwar") {
@@ -9215,6 +9663,7 @@
         const count = tasbihCount();
         return target && count < tasbihMaxCount && (count + 1) % target === 0 ? tasbihSurface : null;
       }
+      if (activePeriod === "other") return null;
       const item = activeItems()[activeIndex()];
       if (!item || item.review || (isReadingDeck() && !readingIsCounted(item))) return null;
       const domId = activePeriod === "suwar" ? `page-${item.id}` : activePeriod === "ruqyah" ? `segment-${item.id}`
@@ -9225,7 +9674,7 @@
       if (hapticArmCardOverflows) return null;
       if (activePeriod === "suwar") return suwarState.read[activeSura().id][item.id] ? null : card;
       if (activePeriod === "ruqyah") return ruqyahCount(item) === item.repeat - 1 ? card : null;
-      if (isReadingDeck()) return readingCount(activePeriod, item) === readingTarget(item) - 1 ? card : null;
+      if (isReadingDeck()) return readingCount(activeReadingId(), item) === readingTarget(item) - 1 ? card : null;
       const target = targetFor(item);
       return target > 1 && countFor(item) === target - 1 ? card : null;
     }
@@ -9376,39 +9825,16 @@
         : `أُلغي الإكمال اليدوي لـ${sectionNames[period]}`;
     }
 
+    // «✓» on الصباح and المساء, and on each tile while «أخرى» shows them. The أخرى tab itself never shows one.
     function updatePeriodTabs() {
-      document.querySelectorAll(".period-tab").forEach(tab => {
-        const period = tab.dataset.period;
-        if (!period) return;
-        // A reading deck's ✓ is today's completion; from Thursday's Maghrib to Friday's the salawat tab shows a dot
-        // until then.
-        if (isReadingDeck(period)) {
-          const complete = readingDayIsComplete(period);
-          const phase = period === "salawat" && !complete ? fridayPhase(new Date()) : null;
-          tab.classList.toggle("is-complete", complete);
-          tab.classList.toggle("is-due", Boolean(phase));
-          tab.querySelector(".period-status").textContent = complete ? "✓" : phase ? "•" : "";
-          tab.setAttribute("aria-label", complete ? `${sectionNames[period]}، مكتملة اليوم`
-            : phase ? `${sectionNames[period]}، ${fridayPhaseNames[phase]}` : sectionNames[period]);
-          return;
-        }
-        // The tasbih is open-ended: its tab never shows a ✓.
-        if (period === "tasbih") {
-          tab.setAttribute("aria-label", sectionNames[period]);
-          return;
-        }
-        // The ruqyah's ✓ is today's record, which a day reset keeps.
-        const complete = period === "suwar" ? suwarContent.suwar.every(sura => suraIsComplete(sura))
-          : period === "ruqyah" ? Boolean(ruqyahState.dayCompletedAt)
-          : periodIsComplete(period);
-        const status = tab.querySelector(".period-status");
+      for (const period of ["morning", "evening"]) {
+        const tab = document.getElementById(`${period}-tab`);
+        const complete = periodIsComplete(period);
         tab.classList.toggle("is-complete", complete);
-        status.textContent = complete ? "✓" : "";
-        tab.setAttribute(
-          "aria-label",
-          `${sectionNames[period]}${complete ? (period === "suwar" ? "، اكتملت كلها اليوم" : "، مكتملة اليوم") : ""}`
-        );
-      });
+        tab.querySelector(".period-status").textContent = complete ? "✓" : "";
+        tab.setAttribute("aria-label", `${sectionNames[period]}${complete ? "، مكتملة اليوم" : ""}`);
+      }
+      if (activePeriod === "other") renderOtherSections();
     }
 
     function historyDateLabel(date, isToday = false) {
@@ -9429,7 +9855,7 @@
 
     // Same entries envelope v1 carries: real calendar days before today, de-duplicated, newest first (backupHistory).
     // The suras completed on a day (athkar-suwar-v1), its ruqyah (athkar-ruqyah-v1), its completed reading decks
-    // (athkar-sleep-v1, athkar-salawat-v1) and its tasbih counts (athkar-tasbih-v1), none in envelope v1, are listed
+    // (athkar-sleep-v1 …) and its tasbih counts (athkar-tasbih-v1), none in envelope v1, are listed
     // under its row.
     function updateHistoryView() {
       const adhkarDays = new Map(backupHistory(state.history, state.date).map(entry => [entry.date, entry]));
@@ -9449,7 +9875,7 @@
             completedAt: ruqyahState.dayCompletedAt,
             suwar: Object.fromEntries(ruqyahSuwar.filter(sura => ruqyahSuraIsComplete(sura)).map(sura => [sura.id, true]))
           },
-          reading: Object.keys(readingDecks).filter(id => readingDayIsComplete(id)),
+          reading: Object.keys(readingDecks).filter(id => readingWasComplete(id, state.date)),
           tasbih: tasbihDayCounts(),
           isToday: true
         },
@@ -9459,7 +9885,7 @@
           evening: Boolean(adhkarDays.get(date)?.evening),
           suwar: suwarState.history[date] || {},
           ruqyah: ruqyahState.history[date] || { completedAt: null, suwar: {} },
-          reading: Object.keys(readingDecks).filter(id => Object.hasOwn(readingStates[id].history, date)),
+          reading: Object.keys(readingDecks).filter(id => readingWasComplete(id, date)),
           tasbih: tasbihState.history[date] || {},
           isToday: false
         }))
@@ -9473,11 +9899,21 @@
           ${historyStateMarkup("المساء", entry.evening)}
           ${suwar.length ? `<span class="history-suwar">${suwar.map(sura => historyStateMarkup(suraShortName(sura), true)).join("")}</span>` : ""}
           ${ruqyahHistoryMarkup(entry.ruqyah)}
-          ${entry.reading.length ? `<span class="history-suwar">${entry.reading.map(id => historyStateMarkup(sectionNames[id], true)).join("")}</span>` : ""}
+          ${readingHistoryMarkup(entry.reading)}
           ${tasbihHistoryMarkup(entry.tasbih)}
         </li>
       `;
       }).join("");
+    }
+
+    // Each completed reading deck; the after-prayer ones as «أذكار بعد الصلاة ✓» when all five are, otherwise by prayer.
+    function readingHistoryMarkup(ids) {
+      const single = ids.filter(id => !afterPrayerDeckIds.includes(id));
+      const prayers = afterPrayers.filter(prayer => ids.includes(`after-${prayer.id}`));
+      const all = prayers.length === afterPrayers.length;
+      const row = [...single, ...(all ? ["after-prayer"] : [])].map(id => historyStateMarkup(sectionNames[id], true)).join("");
+      return `${row ? `<span class="history-suwar">${row}</span>` : ""}${prayers.length && !all
+        ? `<span class="history-suwar"><span class="history-state">بعد الصلاة:</span>${prayers.map(prayer => historyStateMarkup(prayer.name, true)).join("")}</span>` : ""}`;
     }
 
     // «الرقية ✓» on a completed day; otherwise the ruqyah suras completed on it, if any.
@@ -9903,8 +10339,8 @@
     function updateSessionProgress() {
       if (activePeriod === "suwar") updateSuraProgress();
       else if (activePeriod === "ruqyah") updateRuqyahProgress();
-      else if (isReadingDeck()) updateReadingProgress(activePeriod);
-      else if (activePeriod === "tasbih") sessionSummary.classList.remove("is-complete");
+      else if (isReadingDeck()) updateReadingProgress(activeReadingId());
+      else if (activePeriod === "tasbih" || activePeriod === "other") sessionSummary.classList.remove("is-complete");
       else updateAdhkarProgress();
       sessionReset.disabled = !hasResettableState();
       updatePeriodTabs();
@@ -9938,21 +10374,33 @@
 
 
     function switchPeriod(period, updateHash = true) {
-      if (!collections[period] && !["ruqyah", "suwar", "salawat", "sleep", "tasbih"].includes(period)) return;
+      if (!collections[period] && period !== "other" && !isOtherSection(period)) return;
+      const previousPeriod = activePeriod;
+      const showsTiles = period === "other";
+      const showsSection = isOtherSection(period);
       const tasbihActive = period === "tasbih";
+      if (period === "after-prayer") followAfterPrayer();
       activePeriod = period;
       body.dataset.period = period;
       suraPicker.hidden = period !== "suwar";
       ruqyahPicker.hidden = period !== "ruqyah";
+      afterPrayerPicker.hidden = period !== "after-prayer";
       ruqyahToday.hidden = period !== "ruqyah";
       deckHint.textContent = period === "ruqyah"
         ? "اضغط على البطاقة بعد كل قراءة؛ واسحب للتنقل بين المقاطع."
         : "اسحب للتنقل؛ ويظهر التالي تلقائيًا بعد الإكمال.";
       tasbihPicker.hidden = !tasbihActive;
-      panel.hidden = tasbihActive;
+      panel.hidden = tasbihActive || showsTiles;
+      otherPanel.hidden = !showsTiles;
+      sessionSummary.hidden = showsTiles;
+      periodTabs.hidden = showsSection;
+      appTitle.hidden = showsSection;
+      headerBack.hidden = !showsSection;
+      headerBackTitle.textContent = showsSection ? sectionNames[period] : "";
+      headerBack.setAttribute("aria-label", `${sectionNames[period]}، العودة إلى أخرى`);
       tasbihPanel.hidden = !tasbihActive;
       skipLink.textContent = tasbihActive ? "تخطَّ إلى المسبحة" : period === "salawat" ? "تخطَّ إلى الصلاة على النبي ﷺ"
-        : period === "sleep" ? "تخطَّ إلى أذكار النوم" : "تخطَّ إلى الأذكار";
+        : isReadingDeck(period) || showsTiles ? `تخطَّ إلى ${sectionNames[period]}` : "تخطَّ إلى الأذكار";
       // Only "open in new tab" follows it (a click moves focus instead), and that should open this same tab.
       skipLink.setAttribute("href", collections[period] ? `#${period}-deck` : `#${period}`);
       if (!tasbihActive) {
@@ -9960,11 +10408,11 @@
         tasbihAnnounceTimer = null;
       }
       sessionReset.setAttribute("aria-label", "خيارات الإعادة");
-      if (!tasbihActive) panel.setAttribute("aria-labelledby", `${period}-tab`);
+      if (!tasbihActive) panel.setAttribute("aria-labelledby", collections[period] ? `${period}-tab` : "session-title");
       updateSessionTitle();
 
       document.querySelectorAll(".period-tab").forEach(tab => {
-        const selected = tab.dataset.period === period;
+        const selected = tab.dataset.period === (showsSection ? "other" : period);
         tab.setAttribute("aria-selected", String(selected));
         tab.tabIndex = selected ? 0 : -1;
       });
@@ -9972,22 +10420,25 @@
       if (updateHash) writeRoute();
 
       renderCards();
+      // Back from a section, the focus returns to its tile.
+      if (showsTiles && isOtherSection(previousPeriod)) sectionTiles.querySelector(`[data-section="${previousPeriod}"]`).focus({ preventScroll: true });
     }
 
     function updateSessionTitle() {
-      const title = activePeriod === "suwar" ? activeSura().surah : sectionNames[activePeriod];
+      const title = activePeriod === "suwar" ? activeSura().surah : sectionNames[activeReadingId() ?? activePeriod];
       sessionTitle.textContent = title;
       document.title = `${title}، أذكار المسلم`;
     }
 
-    // `#morning`, `#evening`, `#ruqyah`, `#suwar`, `#salawat`, `#sleep` and `#tasbih` name a tab. `#ruqyah` opens on ق; `#qaf`, `#jinn`,
+    // `#morning`, `#evening`, `#ruqyah`, `#suwar`, `#salawat`, `#sleep`, `#waking`, `#after-prayer` and `#tasbih` name a tab or a section
+    // of «أخرى», and `#other` its tiles. `#ruqyah` opens on ق; `#qaf`, `#jinn`,
     // `#takwir`, `#kafirun`, `#nas` open that sura in it. `#suwar` opens on the last sura read; `#kahf`, `#yasin`,
     // `#saffat`, `#waqiah`, `#mulk` open that sura in it. `#morning-deck` and `#evening-deck` (the manifest's shortcuts,
     // the reminders) name a deck whatever the time. Anything else shows morning; when the page opens, it, `#morning` and
     // `#evening` follow the time of day (openingPeriod).
     function routeFromHash(hash = location.hash) {
       const name = hash.slice(1);
-      if (["morning", "evening", "ruqyah", "suwar", "salawat", "sleep", "tasbih"].includes(name)) return { period: name, sura: null };
+      if (["morning", "evening", "after-prayer", "ruqyah", "suwar", "salawat", "sleep", "waking", "tasbih", "other"].includes(name)) return { period: name, sura: null };
       if (name === "morning-deck" || name === "evening-deck") return { period: name.slice(0, 7), sura: null };
       if (Object.hasOwn(ruqyahSuraById, name)) return { period: "ruqyah", sura: name };
       if (Object.hasOwn(suwarById, name)) return { period: "suwar", sura: name };
@@ -10009,7 +10460,8 @@
 
     // Writes the open tab to the address, with the turn it followed, which a reload or a restored page reads back.
     function writeRoute() {
-      history.replaceState({ adhkarTurn: followedTurn }, "", `#${activePeriod}`);
+      const fromOther = Boolean(history.state?.fromOther) && isOtherSection(activePeriod);
+      history.replaceState({ adhkarTurn: followedTurn, fromOther }, "", `#${activePeriod}`);
     }
 
     // The tab the page opens on. An adhkar tab follows the time of day, unless a link names its deck (`-deck`), or the page
@@ -10845,7 +11297,7 @@
       // WAI-ARIA tabs: arrows cycle through the tabs in reading order (right to left, so ArrowLeft is the next tab),
       // Home/End go to the first/last.
       tab.addEventListener("keydown", event => {
-        const periods = ["morning", "evening", "ruqyah", "suwar", "salawat", "sleep", "tasbih"];
+        const periods = ["morning", "evening", "other"];
         const steps = { ArrowLeft: 1, ArrowRight: -1 };
         let nextPeriod;
         if (event.key === "Home") nextPeriod = periods[0];
@@ -10858,9 +11310,17 @@
       });
     });
 
+    headerBack.addEventListener("click", closeOtherSection);
+
     suraPicker.querySelectorAll("[data-sura]").forEach(chip => {
       chip.addEventListener("click", () => {
         if (chip.dataset.sura !== suwarState.selected) selectSura(chip.dataset.sura);
+      });
+    });
+
+    afterPrayerPicker.querySelectorAll("[data-after-prayer]").forEach(chip => {
+      chip.addEventListener("click", () => {
+        if (chip.dataset.afterPrayer !== afterPrayerSelected) selectAfterPrayer(chip.dataset.afterPrayer);
       });
     });
 
@@ -10873,8 +11333,8 @@
     // The skip link moves focus without following its href: a hash change would route the page away from the open tab.
     skipLink.addEventListener("click", event => {
       event.preventDefault();
-      if (activePeriod === "tasbih") {
-        tasbihSurface.focus();
+      if (activePeriod === "tasbih" || activePeriod === "other") {
+        (activePeriod === "tasbih" ? tasbihSurface : sectionTiles.querySelector("button")).focus();
         return;
       }
       list.tabIndex = -1;
@@ -12532,7 +12992,7 @@
       const previousDate = readingStates[id].date;
       readingStates[id] = loadReadingState(id);
       if (readingStates[id].date !== previousDate) readingIndices[id] = null;
-      if (activePeriod === id) renderCards();
+      if (activeReadingId() === id) renderCards();
       else updateSessionProgress();
     }
 
@@ -13950,6 +14410,10 @@
       if (document.visibilityState !== "visible") return;
       ensureCurrentDay();
       turnToCurrentPeriod();
+      if (activePeriod === "after-prayer" && !document.querySelector("dialog[open]") && followAfterPrayer()) {
+        updateSessionTitle();
+        renderCards();
+      }
       showStoredTasbihState();
       refreshNightTimes();
       scheduleReminders();

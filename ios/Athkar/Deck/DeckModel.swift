@@ -1,10 +1,10 @@
 import AthkarCore
 import Foundation
 
-/// The decks of the أذكار screen: the PWA's `tabOrder`, the ruqyah, «سور», and the reading decks «أذكار النوم» and
-/// «الصلاة على النبي ﷺ».
+/// The decks of the أذكار screen: the PWA's `tabOrder`, the ruqyah, «سور», and the reading decks «أذكار النوم»,
+/// «الصلاة على النبي ﷺ», «أذكار بعد الصلاة» and «أذكار الاستيقاظ».
 enum DeckID: String, CaseIterable, Identifiable, Sendable {
-    case morning, evening, ruqyah, suwar, sleep, salawat
+    case morning, evening, ruqyah, suwar, sleep, salawat, afterPrayer, waking
 
     var id: String { rawValue }
 }
@@ -29,6 +29,8 @@ struct DeckDefinition: Sendable {
     var chipsGrowFromContent = false
     /// A reading deck's أخرى line until today has a count (spec/sessions/deck-definition.md §12 "أخرى row").
     var listIdle: String?
+    /// The spoken name of the row of section chips.
+    var chipsLabel = "اختيار السورة"
 
     static let morning = adhkar(.morning, "أذكار الصباح")
     static let evening = adhkar(.evening, "أذكار المساء")
@@ -46,6 +48,24 @@ struct DeckDefinition: Sendable {
     /// The reading decks (§12) keep the adhkar decks' navigation label and hint.
     static let sleep = reading(.sleep, "أذكار النوم", listIdle: "قبل النوم وفي الليل")
     static let salawat = reading(.salawat, "الصلاة على النبي ﷺ", listIdle: "صيغتان")
+    static let waking = reading(.waking, "أذكار الاستيقاظ", listIdle: "عند الاستيقاظ")
+    /// The five prayers together (``AfterPrayerDeckModel``); each one's own deck is ``of(_:)``.
+    static let afterPrayer: DeckDefinition = {
+        var definition = DeckDefinition.reading(.afterPrayer, "أذكار بعد الصلاة", listIdle: "بعد كل فريضة")
+        definition.chipsLabel = "اختيار الصلاة"
+        return definition
+    }()
+
+    /// A reading deck's definition: one prayer's is «الأذكار بعد صلاة الفجر».
+    static func of(_ deck: ReadingDeck) -> DeckDefinition {
+        switch deck {
+        case .sleep: sleep
+        case .salawat: salawat
+        case .waking: waking
+        case .afterFajr, .afterDhuhr, .afterAsr, .afterMaghrib, .afterIsha:
+            reading(.afterPrayer, "الأذكار بعد صلاة \(deck.prayer?.arabicName ?? "")", listIdle: "بعد كل فريضة")
+        }
+    }
 
     private static func reading(_ id: DeckID, _ title: String, listIdle: String) -> DeckDefinition {
         DeckDefinition(id: id, title: title, cardNoun: "البطاقة", cardsLabel: "بطاقات \(title)",
@@ -63,7 +83,8 @@ struct DeckDefinition: Sendable {
     }
 }
 
-/// One part of a deck the reader picks with a chip (`.sura-chip` in both PWAs): a sura of the ruqyah or of «سور».
+/// One part of a deck the reader picks with a chip (`.sura-chip` in both PWAs): a sura of the ruqyah or of «سور», or a prayer
+/// of «أذكار بعد الصلاة».
 struct DeckSection: Identifiable, Equatable {
     var id: String
     /// The chip's text: the sura's name without «سورة ».
