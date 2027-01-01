@@ -78,11 +78,14 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         public var adhanSound: AdhanSound?
         /// «منبّه» for the prayer reminders: absent while off.
         public var prayerAlarm: Bool?
+        /// «عدّاد الصلاة», the minutes before each adhan: absent while off.
+        public var prayerActivity: Int?
 
         public init(theme: Theme? = nil, textSize: TextSize? = nil, lineSpacing: LineSpacing? = nil,
                     haptics: Bool? = nil, longOrder: LongOrder? = nil, longOrderPromptAnswered: Bool? = nil,
                     homePrayerRow: Bool? = nil, colourTheme: ColourTheme? = nil,
-                    advanceUnfinished: Bool? = nil, adhanSound: AdhanSound? = nil, prayerAlarm: Bool? = nil) {
+                    advanceUnfinished: Bool? = nil, adhanSound: AdhanSound? = nil, prayerAlarm: Bool? = nil,
+                    prayerActivity: Int? = nil) {
             self.theme = theme
             self.textSize = textSize
             self.lineSpacing = lineSpacing
@@ -94,6 +97,7 @@ public struct NativeBackup: Codable, Equatable, Sendable {
             self.advanceUnfinished = advanceUnfinished
             self.adhanSound = adhanSound
             self.prayerAlarm = prayerAlarm
+            self.prayerActivity = prayerActivity
         }
     }
 
@@ -502,6 +506,9 @@ extension NativeBackup {
                 try checkRange(value, -30...30, "prayerSettings.adjustments.\(name)")
             }
         }
+        if let lead = preferences.prayerActivity {
+            try checkRange(lead, PrayerActivityItem.leadRange, "preferences.prayerActivity")
+        }
         if let offset = prayerSettings.hijriOffset { try checkRange(offset, -2...2, "prayerSettings.hijriOffset") }
         if let delays = prayerSettings.iqamaDelays {
             for prayer in ObligatoryPrayer.allCases {
@@ -686,7 +693,7 @@ extension KeyShape {
             "meta": object(["format", "app", "exportedAt", "timeZone"]),
             "preferences": object(["theme", "textSize", "lineSpacing", "haptics", "longOrder",
                                    "longOrderPromptAnswered", "homePrayerRow", "colourTheme",
-                                   "advanceUnfinished", "adhanSound", "prayerAlarm"]),
+                                   "advanceUnfinished", "adhanSound", "prayerAlarm", "prayerActivity"]),
             "prayerSettings": .object([
                 "calculationMethod": .value, "asrSchool": .value, "highLatitudeRule": .value, "hijriOffset": .value,
                 "ramadanIsha": .value,

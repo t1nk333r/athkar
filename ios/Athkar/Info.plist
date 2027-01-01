@@ -75,6 +75,8 @@
 	<string>تُستخدم الكاميرا لقراءة رمز QR لنقل التقدّم من تطبيق الويب فقط. يُقرأ الرمز على جهازك، ولا تُحفظ الصور ولا تُرسل إلى أي جهة.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>يُطلب موقعك مرة واحدة عند الحاجة، لحساب مواقيت الصلاة واتجاه القبلة فقط. يُحفظ على جهازك بدقة تقريبية ولا يُرسل إلى أي جهة.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>kfgqpc-uthman-taha-naskh.ttf</string>
