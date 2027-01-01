@@ -68,9 +68,7 @@ struct RootTabView: View {
         let palette = Palette.resolve(app.settings.colourTheme, colorScheme)
         let ramadanTab = app.showsRamadanTab(at: now)
         Group {
-            // Set only on a change: an @Observable property set to its own value still invalidates every view that
-            // reads it, and TabView writes its selection back as it updates.
-            TabView(selection: Binding(get: { app.shownRootTab }, set: { if app.rootTab != $0 { app.rootTab = $0 } })) {
+            TabView(selection: Binding(get: { app.shownRootTab }, set: { app.chooseRootTab($0) })) {
                 TabPage(title: RootTab.prayer.title) {
                     PrayerTimesView(model: app.prayer, reminders: app.reminders, timeLeftStyle: app.timeLeftStyle)
                         .id(app.routesOpened)

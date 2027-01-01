@@ -377,7 +377,9 @@ final class AppModel {
 
     /// Back from the background, the الأذكار tab turns to the period of the time of day (spec/routes.md "Opening the
     /// app"): when the day or the period has changed since the tab last followed it, or when the deck on screen is
-    /// already complete. A deck still being read otherwise stays, and so do أخرى and the place a route opened.
+    /// already complete. A deck still being read otherwise stays, and so do أخرى and the place a route opened in
+    /// الأذكار. A route to another tab (أوقات الصلاة, from a widget or an adhan's notification) chose no deck, so the
+    /// one behind it turns.
     func turnToCurrentPeriod(now: Date = AppModel.now()) {
         guard let routesBefore = routesWhenLeft else { return }
         routesWhenLeft = nil
@@ -385,8 +387,23 @@ final class AppModel {
         let turn = adhkarTurn(at: now)
         let changed = turn != followedTurn
         followedTurn = turn
-        guard routesBefore == routesOpened, tab != .other, changed || deck(selection).isComplete else { return }
+        let routeChoseDeck = routesBefore != routesOpened && rootTab == .adhkar
+        guard !routeChoseDeck, tab != .other, changed || deck(selection).isComplete else { return }
         show(turn.period)
+    }
+
+    /// A tab chosen in the tab bar. الأذكار, opened from another tab, turns to the period of the time of day when it has
+    /// changed since the tab last followed it: Asr may have come while the app was open on أوقات الصلاة.
+    func chooseRootTab(_ chosen: RootTab, now: Date = AppModel.now()) {
+        // Set only on a change: an @Observable property set to its own value still invalidates every view that reads
+        // it, and TabView writes its selection back as it updates.
+        guard rootTab != chosen else { return }
+        rootTab = chosen
+        guard chosen == .adhkar else { return }
+        let turn = adhkarTurn(at: now)
+        guard turn != followedTurn else { return }
+        followedTurn = turn
+        if tab != .other { show(turn.period) }
     }
 
     /// «أذكار بعد الصلاة» turns to the prayer whose time `now` is in, on opening it and on returning to the app.
