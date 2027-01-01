@@ -190,6 +190,31 @@ struct NativeBackupRoundTripTests {
         #expect(!text.contains(#""prayerAlarm""#))
     }
 
+    /// «عدّاد الصلاة» is left out while off, goes out with its minutes once on and comes back on restore; minutes out of
+    /// range are refused.
+    @Test func prayerActivityRoundTripsAndAnOlderFileRestoresItOff() throws {
+        let file = try NativeBackup.decode(RepoFile.data(nativeFile))
+        #expect(file.preferences.prayerActivity == nil)
+        let database = try imported(nativeFile)
+        #expect(try database.settings.value(for: .prayerActivity) == 0)
+
+        try database.settings.set(30, for: .prayerActivity)
+        let exported = try exportNative(database, like: file)
+        #expect(exported.preferences.prayerActivity == 30)
+        let restored = try AppDatabase.inMemory()
+        try importer(restored).importFile(try BackupFile.decode(exported.encoded()))
+        #expect(try restored.settings.value(for: .prayerActivity) == 30)
+
+        let text30 = String(decoding: try exported.encoded(), as: UTF8.self)
+        let text121 = text30.replacing(#/"prayerActivity"(\s*:\s*)30/#) { #""prayerActivity"\#($0.output.1)121"# }
+        #expect(text121 != text30)
+        #expect(throws: (any Error).self) { try NativeBackup.decode(Data(text121.utf8)) }
+
+        try database.settings.set(0, for: .prayerActivity)
+        let text = String(decoding: try exportNative(database, like: file).encoded(), as: UTF8.self)
+        #expect(!text.contains(#""prayerActivity""#))
+    }
+
     @Test func emptyDatabaseExportsEmptySections() throws {
         let backup = try BackupExporter(database: AppDatabase.inMemory()).exportNative(
             timeZone: "UTC", exportedAt: Instant.at("2026-10-31T00:00:00.000Z"))

@@ -378,6 +378,14 @@ to the lock screen after the app has a location. «افتح التطبيق وح�
 means the extension cannot read the item under that signature. The App Store build
 (`plans/app-store-release.md`, slice 3) signs per target with that shared group.
 
+«عدّاد الصلاة», the prayers' Live Activity (`PrayerActivityItem`, iOS 26 and later), needs a device too: no test
+shows one. The app schedules the next five prayers whenever it is in the foreground. iOS has no scheduled end, so a
+finished one is ended when the app is opened, when a background refresh runs, or when a widget reads its timeline;
+with no widget added and the app closed it can stay on the Lock Screen at ٠:٠٠. Check on a device: that it appears at
+its time with the app closed and the phone locked, without a sound; that it turns to the iqama at the adhan; that it
+leaves after the iqama with a widget added, and without one; how many iOS accepts (the footer names the last prayer
+scheduled); the Dynamic Island's digits; and that one swiped away does not come back.
+
 `ios/project.yml` is authoritative. The committed `ios/Athkar.xcodeproj` was
 regenerated from it on Luna with XcodeGen 2.46.0. It includes the hosted
 `AthkarTests` target and both test targets in the shared scheme. The iOS IPA

@@ -4,13 +4,15 @@ import WidgetKit
 
 /// The widgets (MOBILE_APP_PLAN.md §14, "1.1 widgets"): the prayer on the Lock Screen and in a small Home Screen
 /// widget, the day in a medium one, and the adhkar ring on the Lock Screen. All read the app's snapshot
-/// (``PrayerWidgetStore``); without it they ask for the app to be opened.
+/// (``PrayerWidgetStore``); without it they ask for the app to be opened. «عدّاد الصلاة», the Live Activity, carries its
+/// own times.
 @main
 struct AthkarWidgets: WidgetBundle {
     var body: some Widget {
         PrayerWidget()
         DayWidget()
         AdhkarWidget()
+        PrayerActivityWidget()
     }
 }
 
@@ -53,6 +55,36 @@ struct AdhkarWidget: Widget {
     }
 }
 
+/// Ends the prayer Live Activities that are finished when a widget reads its timeline. iOS has no scheduled end, so
+/// without this, or the app opened, a finished one would stay on the Lock Screen for hours.
+enum FinishedActivities {
+    /// `date`, or the next activity's end if it comes first, so a timeline is read again then.
+    static func nextRead(_ date: Date, now: Date) -> Date {
+        let ends = PrayerActivities.held().map(\.item.end).filter { $0 > now }
+        // A second on, so that the activity is finished by then.
+        return ends.min().map { min($0.addingTimeInterval(1), date) } ?? date
+    }
+
+    /// Hands `timeline` to WidgetKit, at once when no activity is finished; otherwise after they end, since iOS may
+    /// suspend the extension once it has the timeline.
+    static func reply<Entry: TimelineEntry>(_ timeline: Timeline<Entry>, at now: Date,
+                                            to completion: @escaping (Timeline<Entry>) -> Void) {
+        let finished = PrayerActivities.held().filter { $0.item.end <= now }.map(\.id)
+        guard !finished.isEmpty else { return completion(timeline) }
+        let pending = Pending(timeline: timeline, completion: completion)
+        Task {
+            await PrayerActivities.end(finished)
+            pending.completion(pending.timeline)
+        }
+    }
+
+    /// WidgetKit takes the completion on any thread, once.
+    private struct Pending<Entry: TimelineEntry>: @unchecked Sendable {
+        let timeline: Timeline<Entry>
+        let completion: (Timeline<Entry>) -> Void
+    }
+}
+
 // MARK: - The prayer
 
 struct PrayerTimelineEntry: TimelineEntry {
@@ -81,7 +113,8 @@ struct PrayerTimelineProvider: TimelineProvider {
         let entries = Self.entries(from: now, limit: Self.entryLimit)
         let last = entries.last?.date ?? now
         let soonest = now.addingTimeInterval(entries.count == 1 && entries[0].state == nil ? 15 * 60 : 60 * 60)
-        completion(Timeline(entries: entries, policy: .after(max(last, soonest))))
+        let next = FinishedActivities.nextRead(max(last, soonest), now: now)
+        FinishedActivities.reply(Timeline(entries: entries, policy: .after(next)), at: now, to: completion)
     }
 
     /// At least one entry.
@@ -360,7 +393,8 @@ struct DayTimelineProvider: TimelineProvider {
         let entries = Self.entries(from: now, limit: Self.entryLimit)
         let last = entries.last?.date ?? now
         let soonest = now.addingTimeInterval(entries.count == 1 && entries[0].day == nil ? 15 * 60 : 60 * 60)
-        completion(Timeline(entries: entries, policy: .after(max(last, soonest))))
+        let next = FinishedActivities.nextRead(max(last, soonest), now: now)
+        FinishedActivities.reply(Timeline(entries: entries, policy: .after(next)), at: now, to: completion)
     }
 
     /// At least one entry.

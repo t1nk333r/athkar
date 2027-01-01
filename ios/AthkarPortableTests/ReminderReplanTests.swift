@@ -562,6 +562,22 @@ final class ReminderReplanTests: XCTestCase {
         XCTAssertTrue(harness.world.reports.isEmpty)
     }
 
+    /// A prayer's Live Activity finished before midnight asks for a refresh then, to end it; one already finished asks
+    /// for it now, and a later one changes nothing.
+    @MainActor
+    func testARefreshIsAskedForWhenALiveActivityIsFinished() throws {
+        let harness = try Harness()
+        let scheduler = RecordingRefreshScheduler()
+        harness.model.refreshScheduler = scheduler
+        let now = harness.world.now
+        let midnight = ReminderModel.nextRefresh(after: now, zone: .current)
+        for end in [now.addingTimeInterval(600), now.addingTimeInterval(-600), midnight.addingTimeInterval(600)] {
+            harness.model.nextActivityEnd = { end }
+            harness.model.scheduleBackgroundRefresh()
+        }
+        XCTAssertEqual(scheduler.requests, [now.addingTimeInterval(600), now, midnight])
+    }
+
     /// The next refresh is five minutes after the next local midnight, also across a DST change.
     func testNextRefreshFollowsTheLocalMidnight() throws {
         let newYork = try XCTUnwrap(TimeZone(identifier: "America/New_York"))

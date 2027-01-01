@@ -245,6 +245,7 @@ final class AppModel {
                 followUps: prayer.adhkarFollowUps,
                 prayerAlarm: prayer.prayerAlarm)
         }
+        reminders.nextActivityEnd = { prayer.heldActivities.first?.end }
         // A Ramadan reminder turned on asks for permission, as a rule does; any change replans.
         ramadan.didChangeReminders = { [weak self] enabled in
             guard let self else { return }

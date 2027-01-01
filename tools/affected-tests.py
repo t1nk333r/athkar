@@ -102,6 +102,7 @@ APP_RESOURCES = ["content/manifest.json", "content/adhkar.v1.json", "content/ruq
                  "content/salawat.v1.json", "content/sleep.v1.json", "content/library.v1.json", "content/occasions.v1.json",
                  "fonts/kfgqpc-uthman-taha-naskh.ttf", "fonts/kfgqpc-hafs-v30.ttf", "data/cities.tsv",
                  "audio/adhan-takbeer.caf", "audio/adhan-takbeer-alarm.caf", "audio/pre-adhan-chime.caf", "audio/adhan-full.m4a",
+                 "audio/silence.caf",
                  "store/ar/whats_new.txt"]
 # The manifest and the packs it lists, which the app bundles and the bundle tests read.
 BUNDLED_PACKS = ["content/manifest.json", "content/adhkar.v1.json", "content/ruqyah.v1.json", "content/suwar.v1.json",
