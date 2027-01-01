@@ -105,8 +105,8 @@ targets:
       properties:
         CFBundleDevelopmentRegion: ar
         CFBundleDisplayName: بكرة وأصيلا
-        CFBundleShortVersionString: "1.30"
-        CFBundleVersion: "31"
+        CFBundleShortVersionString: "1.31"
+        CFBundleVersion: "32"
         # Exempt: the only cryptography is SHA-256 integrity hashing of the bundled content.
         ITSAppUsesNonExemptEncryption: false
         AthkarKeychainGroup: $(ATHKAR_KEYCHAIN_GROUP)
@@ -179,8 +179,8 @@ targets:
       properties:
         CFBundleDevelopmentRegion: ar
         CFBundleDisplayName: بكرة وأصيلا
-        CFBundleShortVersionString: "1.30"
-        CFBundleVersion: "31"
+        CFBundleShortVersionString: "1.31"
+        CFBundleVersion: "32"
         AthkarKeychainGroup: $(ATHKAR_KEYCHAIN_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
