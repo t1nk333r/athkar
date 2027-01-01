@@ -67,8 +67,8 @@ enum FinishedActivities {
 
     /// Hands `timeline` to WidgetKit, at once when no activity is finished; otherwise after they end, since iOS may
     /// suspend the extension once it has the timeline.
-    static func reply<Entry: TimelineEntry>(_ timeline: Timeline<Entry>, at now: Date,
-                                            to completion: @escaping (Timeline<Entry>) -> Void) {
+    static func reply<Entry: TimelineEntry & Sendable>(_ timeline: Timeline<Entry>, at now: Date,
+                                                       to completion: @escaping (Timeline<Entry>) -> Void) {
         let finished = PrayerActivities.held().filter { $0.item.end <= now }.map(\.id)
         guard !finished.isEmpty else { return completion(timeline) }
         let pending = Pending(timeline: timeline, completion: completion)
@@ -79,7 +79,7 @@ enum FinishedActivities {
     }
 
     /// WidgetKit takes the completion on any thread, once.
-    private struct Pending<Entry: TimelineEntry>: @unchecked Sendable {
+    private struct Pending<Entry: TimelineEntry & Sendable>: @unchecked Sendable {
         let timeline: Timeline<Entry>
         let completion: (Timeline<Entry>) -> Void
     }
@@ -319,7 +319,7 @@ struct PrayerWidgetView: View {
     }
 
     /// The app's names (PrayerNames.name).
-    static func name(_ prayer: PrayerTime) -> String {
+    nonisolated static func name(_ prayer: PrayerTime) -> String {
         switch prayer {
         case .fajr: "الفجر"
         case .sunrise: "الشروق"
