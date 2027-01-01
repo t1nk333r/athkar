@@ -33,7 +33,7 @@ struct AdhkarFollowUpTests {
 
     @Test func offPlansNoFollowUp() throws {
         let planned = plan(at: try local("2027-01-10", 1), AdhkarFollowUps())
-        #expect(!planned.contains(where: \.isFollowUp))
+        #expect(!planned.contains { $0.isFollowUp })
         #expect(planned.count == 2 * ReminderPlanner.horizonDays)
     }
 

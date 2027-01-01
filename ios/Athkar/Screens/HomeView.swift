@@ -105,6 +105,8 @@ struct HomeView: View {
         .onChange(of: app.routesOpened) { closeSheets() }
         // The app came back in the other period: that period's deck shows, not the finished one's sheet.
         .onChange(of: app.selection) { completedDeck = nil }
+        // Likewise «أذكار بعد الصلاة» at another prayer.
+        .onChange(of: app.afterPrayer.selected) { if completedDeck == .afterPrayer { completedDeck = nil } }
         .sheet(isPresented: $showsResetScope, onDismiss: confirmChosenScope) {
             ResetScopeSheet { scope in
                 // A scope with a question asks once this sheet is gone; a deck's «تقدم اليوم» resets at once.
@@ -344,10 +346,14 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("summary.copy")
-                ProgressBar(value: Double(summary.value), total: Double(summary.total),
-                            tint: summary.isComplete ? palette.completed : palette.accentStrong)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(summary.accessibilityLabel)
+                if deck.definition.isReference {
+                    Spacer(minLength: 0)
+                } else {
+                    ProgressBar(value: Double(summary.value), total: Double(summary.total),
+                                tint: summary.isComplete ? palette.completed : palette.accentStrong)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(summary.accessibilityLabel)
+                }
                 moreMenu(palette: palette)
                     .padding(.vertical, -8)
                     .padding(.trailing, -10)
@@ -393,6 +399,21 @@ struct HomeView: View {
             DeckView(model: app.salawat, haptics: haptics, ensureCurrentDay: { app.ensureCurrentDay(for: .salawat) },
                      onDeckCompleted: { completedDeck = .salawat })
             .id(DeckID.salawat)
+        case .waking:
+            DeckView(model: app.waking, haptics: haptics, ensureCurrentDay: { app.ensureCurrentDay(for: .waking) },
+                     onDeckCompleted: { completedDeck = .waking })
+            .id(DeckID.waking)
+        case .afterPrayer:
+            DeckView(model: app.afterPrayer, haptics: haptics,
+                     ensureCurrentDay: { app.ensureCurrentDay(for: .afterPrayer) },
+                     onDeckCompleted: { completedDeck = .afterPrayer })
+            // One deck view per prayer, so a chip switch also cancels a pending auto-advance.
+            .id("\(DeckID.afterPrayer.rawValue).\(app.afterPrayer.selected.rawValue)")
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing:
+            if let model = app.occasions[app.selection] {
+                DeckView(model: model, haptics: haptics, ensureCurrentDay: { false }, onDeckCompleted: {})
+                    .id("\(app.selection.rawValue).\(model.selectedSection)")
+            }
         }
     }
 

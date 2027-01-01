@@ -49,16 +49,17 @@ is treated as the first (`normalizeSuwarState`). Each sura keeps the page it sho
 
 The screen has three tabs in this order: الصباح, المساء, أخرى. The first two open their adhkar deck. أخرى opens a list
 of sections (رقية القرين, سور, الصلاة على النبي ﷺ, مسبحة, أذكار النوم, أذكار بعد الصلاة, أذكار الاستيقاظ, أوقات الصلاة,
-القبلة). The app opens all but أذكار بعد الصلاة and أذكار الاستيقاظ, which it lists as «قريبًا». «أذكار النوم» is a reading
-deck of `content/sleep.v1.json`, and «الصلاة على النبي ﷺ» a deck of `content/salawat.v1.json` (§12); the PWA shows
-them as its «النوم» and «ﷺ» tabs. A deck row shows the deck's
+القبلة). «أذكار بعد الصلاة» and «أذكار الاستيقاظ» are decks of `content/library.v1.json` (§13). Nine reference groups
+follow them (§14). «أذكار النوم» is a reading
+deck of `content/sleep.v1.json`, and «الصلاة على النبي ﷺ» a deck of `content/salawat.v1.json` (§12); the PWA has
+the same three tabs and shows its sections as the tiles of the native grid. A deck row shows the deck's
 summary copy and «✓» once today is complete. «مسبحة» is a counter, not a deck ([`tasbih.md`](tasbih.md)); its row
 shows today's total, «اليوم: N». The أوقات الصلاة row shows the next prayer and its time, or «حدّد موقعك لعرض
 المواقيت». When a section is open, the header replaces its title with a back button labeled with the section's title,
 and the tabs are hidden. The back button returns to the list, where the tabs show again. The list has no summary, and
 its reset button is disabled. The أخرى tab never shows «✓»; each row shows completion. Each deck keeps its current
 card while another deck is open. The رقية القرين row shows the whole day's «N من ٣٣ تكرارًا». The سور row shows the
-suras complete today, «N من ٥ سور» (a native addition; the PWA's tab has no such line), and its «✓» needs all five.
+suras complete today, «N من ٥ سور», and its «✓» needs all five.
 The list's «⋯» menu chooses its layout, «قائمة» or «شبكة» (a native addition). The list puts one section on a row
 with its line at the end. The grid puts two on a row, in list order from the leading edge, with the line under the
 title. The choice is kept on the device in `UserDefaults` (`display.otherLayout`); a backup leaves it out.
@@ -646,7 +647,7 @@ ruqyah or «سور» rule it follows. Storage is `athkar-sleep-v1` and `athkar-s
 | «كل شيء» | Day reset, plus every count and completion record of the deck deleted. | Yes |
 
   The confirmation counts the earlier days in scope with a completion record. Each deck resets alone.
-- **PWA tab.** «✓» once today is complete; the salawat tab's Friday dot shows only while it is not.
+- **PWA tile.** «✓» once today is complete; its line is the native row's, with «اكتملت اليوم» for a complete deck.
 - **أخرى row** (native). Sleep: «قبل النوم وفي الليل» until today has a count, then the summary copy; «✓» once
   today is complete. Salawat: «ليلة الجمعة» or «يوم الجمعة» in the Friday window, otherwise the summary copy, or
   «صيغتان» before any count; «✓» once complete.
@@ -662,3 +663,43 @@ ruqyah or «سور» rule it follows. Storage is `athkar-sleep-v1` and `athkar-s
 | `summary.reading.progress` / `.done` / `.label` | {x} من {y} / اكتملت {section} اليوم / {section}: {x} من {y} |
 | `completion.sleep.title` / `completion.salawat.title` | تمت أذكار النوم بحمد الله / تمت الصلاة على النبي ﷺ بحمد الله |
 | `completion.reading.message` / `.done` | حُفظ إكمال اليوم على هذا الجهاز. / تم |
+
+## 13. Library decks (أذكار بعد الصلاة, أذكار الاستيقاظ)
+
+Both read a section of `content/library.v1.json` and follow every rule of §12, except where this section says otherwise.
+«أذكار الاستيقاظ» is one reading deck (`waking`, `athkar-waking-v1`). Its idle line is «عند الاستيقاظ».
+
+«أذكار بعد الصلاة» is **five** reading decks, one for each prayer: `after-fajr`, `after-dhuhr`, `after-asr`,
+`after-maghrib` and `after-isha` (`athkar-after-fajr-v1` … in the PWA). Each has its own counts, completion and history.
+
+- **Cards.** The section's items in pack order. An item with `prayers` is only in the decks of those prayers.
+- **Chips.** The five prayers, spoken «اختيار الصلاة», each «بعد صلاة الظهر» with «، مكتملة اليوم» once complete. The cards,
+  position, lock, summary and dialog are the chosen prayer's, titled «الأذكار بعد صلاة الظهر».
+- **Day.** It turns at Fajr, not at midnight, so the adhkar of an Isha prayed after midnight count for that night. A date
+  without a Fajr, or no location, turns at 03:00. Once turned, a deck does not turn back if Fajr then moves later. In
+  the PWA, the turn at Fajr changes nothing for a reader of another tab.
+- **Opening prayer.** The last prayer whose time has begun, and Isha until Fajr. It is followed when the section opens and
+  when the app is shown again, and only when the prayer or the day has changed since: a chip the reader picked otherwise
+  stays. The PWA takes Dhuhr as 12:00 and Isha as 90 minutes after Maghrib; the iOS app uses its prayer times. Without a
+  location both split the day at 03:00, 12:00, 15:00, 18:00 and 19:30.
+- **«✓» and the أخرى row.** «✓» needs all five prayers. The row reads «بعد كل فريضة» until a prayer has a count, then
+  «N من ٥ صلوات», with a progress line.
+- **Reset.** The native scoped reset covers the five prayers in one transaction; its confirmation counts a day once.
+- **History** (PWA). A day with all five shows «أذكار بعد الصلاة ✓»; otherwise its complete prayers are listed.
+
+## 14. Reference groups (أذكار الصلاة … الرقية الشرعية)
+
+`content/occasions.v1.json` holds adhkar said when their occasion comes, in six groups: `prayer`, `travel`, `daily`,
+`hardship`, `people` and `remembrance`; and three of duas for any time: `quran` (those in
+the Quran), `duas` (those of the Sunnah) and `healing` (what is read for ruqyah, apart from the counted رقية القرين). Each group is one section of أخرى, a tile or row of its own, whose line is its
+number of adhkar («٥٢ ذكرًا»).
+
+- **Chips.** The group's sections, spoken «اختيار القسم». They keep their width, and the row scrolls sideways. Each
+  section opens on its first card and keeps the card it showed while the app or page is open.
+- **Cards.** As a sleep card (§12), always uncounted. The footer is `countLabel`, else the group's `footer`
+  («في أي وقت» for `quran` and `duas`, «عند الرقية» for `healing`), else «عند مناسبته».
+- **For reading only.** Nothing is counted, locked, completed, reset, saved, backed up or transferred, and no day applies.
+  The progress row is hidden (the native row keeps the section's count and the «⋯» menu). The hint is «اسحب للتنقل بين
+  البطاقات.».
+- **Routes** (PWA). `#prayer` … `#healing` open a group. The native search lists every card under its group and
+  section.

@@ -1,10 +1,31 @@
 import Foundation
 import GRDB
 
-/// A reading deck (spec/sessions/deck-definition.md §12): «أذكار النوم» (the PWA's `athkar-sleep-v1`) or «الصلاة على
-/// النبي ﷺ» (`athkar-salawat-v1`). The raw value keys its rows in `reading_item_progress` and `reading_days`.
+/// A reading deck (spec/sessions/deck-definition.md §12): «أذكار النوم» (the PWA's `athkar-sleep-v1`), «الصلاة على
+/// النبي ﷺ» (`athkar-salawat-v1`), «أذكار الاستيقاظ» (`athkar-waking-v1`), and «أذكار بعد الصلاة» as one deck for each
+/// prayer (`athkar-after-fajr-v1` …, §13). The raw value keys its rows in `reading_item_progress` and `reading_days`.
 public enum ReadingDeck: String, CaseIterable, Codable, Sendable, DatabaseValueConvertible {
-    case sleep, salawat
+    case sleep, salawat, waking
+    case afterFajr = "after-fajr"
+    case afterDhuhr = "after-dhuhr"
+    case afterAsr = "after-asr"
+    case afterMaghrib = "after-maghrib"
+    case afterIsha = "after-isha"
+
+    /// The prayer whose adhkar the deck holds, or `nil` for another deck.
+    public var prayer: ObligatoryPrayer? {
+        switch self {
+        case .sleep, .salawat, .waking: nil
+        case .afterFajr: .fajr
+        case .afterDhuhr: .dhuhr
+        case .afterAsr: .asr
+        case .afterMaghrib: .maghrib
+        case .afterIsha: .isha
+        }
+    }
+
+    /// The five after-prayer decks, in prayer order.
+    public static let afterPrayer = allCases.filter { $0.prayer != nil }
 
     /// The pack's items that are not counted: the four situational sleep items, said when their occasion comes during
     /// the night rather than at bedtime (§12 "Situational sleep items"). The pack has no field for them yet, so both
@@ -12,7 +33,7 @@ public enum ReadingDeck: String, CaseIterable, Codable, Sendable, DatabaseValueC
     public var uncountedItemIDs: Set<String> {
         switch self {
         case .sleep: ["sleep-14", "sleep-15", "sleep-16", "sleep-17"]
-        case .salawat: []
+        case .salawat, .waking, .afterFajr, .afterDhuhr, .afterAsr, .afterMaghrib, .afterIsha: []
         }
     }
 }
@@ -101,10 +122,15 @@ public struct ReadingRepository: Sendable {
 
     /// The scoped reset in one transaction: the counts and the day record of `localDate` are deleted (تقدم اليوم),
     /// and with a removal also every row of the deck it covers (هذا الأسبوع, كل شيء). Without a removal, earlier days
-    /// keep their rows. The other deck is never touched.
+    /// keep their rows. The other decks are never touched.
     public func reset(_ deck: ReadingDeck, on localDate: String, removing removal: HistoryRemoval? = nil) throws {
+        try reset([deck], on: localDate, removing: removal)
+    }
+
+    /// The same reset of several decks in one transaction: the five prayers of «أذكار بعد الصلاة».
+    public func reset(_ decks: [ReadingDeck], on localDate: String, removing removal: HistoryRemoval? = nil) throws {
         try writer.write { db in
-            let rows = Column("deck") == deck
+            let rows = decks.contains(Column("deck"))
             try ReadingItemProgress.filter(rows && Column("local_date") == localDate).deleteAll(db)
             try ReadingDay.filter(rows && Column("local_date") == localDate).deleteAll(db)
             if let removal {
@@ -123,10 +149,17 @@ public struct ReadingRepository: Sendable {
     /// How many recorded days `removal` covers, as the reset confirmations count them: the dates before `today` with
     /// a day record of `deck`. Today's record is today's progress.
     public func recordedDayCount(_ deck: ReadingDeck, _ removal: HistoryRemoval, before today: String) throws -> Int {
+        try recordedDayCount([deck], removal, before: today)
+    }
+
+    /// The same count over several decks: a date counts once, however many of them it completed.
+    public func recordedDayCount(_ decks: [ReadingDeck], _ removal: HistoryRemoval, before today: String) throws -> Int {
         try writer.read { db in
-            try ReadingDay
-                .filter(Column("deck") == deck && removal.covers() && Column("local_date") < today)
-                .fetchCount(db)
+            let dates = try ReadingDay
+                .filter(decks.contains(Column("deck")) && removal.covers() && Column("local_date") < today)
+                .fetchAll(db)
+                .map(\.localDate)
+            return Set(dates).count
         }
     }
 }

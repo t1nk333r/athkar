@@ -573,7 +573,13 @@
               "deck": {
                 "enum": [
                   "sleep",
-                  "salawat"
+                  "salawat",
+                  "waking",
+                  "after-fajr",
+                  "after-dhuhr",
+                  "after-asr",
+                  "after-maghrib",
+                  "after-isha"
                 ]
               },
               "date": {
@@ -602,7 +608,13 @@
               "deck": {
                 "enum": [
                   "sleep",
-                  "salawat"
+                  "salawat",
+                  "waking",
+                  "after-fajr",
+                  "after-dhuhr",
+                  "after-asr",
+                  "after-maghrib",
+                  "after-isha"
                 ]
               },
               "date": {

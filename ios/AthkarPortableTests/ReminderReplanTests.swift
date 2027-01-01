@@ -424,14 +424,19 @@ final class ReminderReplanTests: XCTestCase {
         harness.model.replan()
         await harness.settle()
         let requests = harness.center.requests
-        XCTAssertEqual(requests.count, 13, "today's Fajr reminder has passed")
+        XCTAssertEqual(requests.count, 19, "today's Fajr reminders have passed")
         XCTAssertEqual(Set(requests.map(\.adhanSound)), [.full])
         let isha = requests.filter { $0.item.target == .prayer(.isha) }
         XCTAssertEqual(isha.count, 7)
         XCTAssertTrue(isha.allSatisfy { AdhanSound.full.playsFullAdhan(for: $0.item) })
-        // Fajr's reminder here is 10 minutes before the adhan: the system sound, and no adhan.
+        // Fajr's reminder here is 10 minutes before the adhan, with the system sound. It brings one at the adhan, with
+        // the takbeer: «الأذان كاملًا» never plays at Fajr.
         let fajr = requests.filter { $0.item.target == .prayer(.fajr) }
-        XCTAssertTrue(fajr.allSatisfy { AdhanSound.full.notificationSound(for: $0.item) == .standard })
+        let (atAdhan, before) = (fajr.filter { $0.item.offsetMinutes == 0 }, fajr.filter { $0.item.offsetMinutes != 0 })
+        XCTAssertEqual([before.count, atAdhan.count], [6, 6])
+        XCTAssertTrue(before.allSatisfy { AdhanSound.full.notificationSound(for: $0.item) == .standard })
+        XCTAssertTrue(atAdhan.allSatisfy { AdhanSound.full.notificationSound(for: $0.item) == .takbeer })
+        XCTAssertFalse(fajr.contains { AdhanSound.full.playsFullAdhan(for: $0.item) })
         XCTAssertTrue(harness.world.reports.isEmpty)
     }
 

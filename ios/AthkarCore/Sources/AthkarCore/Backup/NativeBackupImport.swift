@@ -15,6 +15,10 @@ public struct BackupImportSummary: Equatable, Sendable {
     public var sleep = 0
     /// Dates of «الصلاة على النبي ﷺ» counts or completion.
     public var salawat = 0
+    /// Dates of «أذكار الاستيقاظ» counts or completion.
+    public var waking = 0
+    /// Prayers, each on its date, with «أذكار بعد الصلاة» counts or completion.
+    public var afterPrayer = 0
     /// Prayer records.
     public var prayers = 0
     /// Reminder rules.
@@ -28,7 +32,8 @@ public struct BackupImportSummary: Equatable, Sendable {
 
     /// Nothing in the file is missing here.
     public var isEmpty: Bool {
-        adhkar + ruqyah + suwar + tasbih + sleep + salawat + prayers + reminders + settings + cities == 0
+        adhkar + ruqyah + suwar + tasbih + sleep + salawat + waking + afterPrayer + prayers + reminders
+            + settings + cities == 0
     }
 }
 
@@ -60,6 +65,8 @@ extension BackupImporter {
                 let merged = try Self.merge(readings, targets: content.readingTargets, into: db, stamp: stamp)
                 summary.sleep += merged[.sleep] ?? 0
                 summary.salawat += merged[.salawat] ?? 0
+                summary.waking += merged[.waking] ?? 0
+                summary.afterPrayer += ReadingDeck.afterPrayer.reduce(0) { $0 + (merged[$1] ?? 0) }
             }
             summary.prayers += try Self.merge(backup.prayers, into: db, stamp: stamp)
             try Self.merge(backup.reminders, into: db, stamp: stamp, summary: &summary)

@@ -282,7 +282,7 @@ public struct NativeBackup: Codable, Equatable, Sendable {
         }
     }
 
-    /// `reading_days` and `reading_item_progress`, every date of both reading decks (spec/sessions/deck-definition.md
+    /// `reading_days` and `reading_item_progress`, every date of every reading deck (spec/sessions/deck-definition.md
     /// §12).
     public struct Readings: Codable, Equatable, Sendable {
         public var days: [Day]

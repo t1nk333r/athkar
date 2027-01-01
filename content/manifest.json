@@ -29,6 +29,18 @@
       "version": "1.0.0",
       "sha256": "2476affb0db7c5a9c0f527373589e4dba374e9c3359ead5972607a1631ececfa",
       "reviewRecord": "R15"
+    },
+    "library": {
+      "file": "library.v1.json",
+      "version": "1.0.0",
+      "sha256": "24a6acdf15eb5a4c7c5041a6b02c02983735a7e6cdc81e2fe453fc68f52c763b",
+      "reviewRecord": "R16"
+    },
+    "occasions": {
+      "file": "occasions.v1.json",
+      "version": "1.0.0",
+      "sha256": "6fcadede9361b76a8735a3edadb31704b444ca154fde2bd6aa5862b470aaf3b5",
+      "reviewRecord": "R17"
     }
   }
 }

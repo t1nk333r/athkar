@@ -71,6 +71,12 @@ final class PortableTestSupport {
     }
 
     @MainActor
+    func makeAfterPrayer(on date: String? = nil) throws -> AfterPrayerDeckModel {
+        try AfterPrayerDeckModel(database: database, content: content, today: date ?? today,
+                                 report: { XCTFail("Production database write failed: \($0)") })
+    }
+
+    @MainActor
     func makeTasbih(on date: String? = nil) throws -> TasbihModel {
         try TasbihModel(database: database, today: date ?? today,
                         report: { XCTFail("Production database write failed: \($0)") })

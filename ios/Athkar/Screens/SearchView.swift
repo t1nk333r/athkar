@@ -10,7 +10,8 @@ struct SearchEntry: Identifiable, Equatable {
     }
 
     let deck: DeckID
-    /// The ruqyah sura the segment belongs to, selected before the card opens.
+    /// The ruqyah sura the segment belongs to, the only prayer the card is said after, or a reference
+    /// group's section, selected before it opens.
     let section: String?
     /// «أذكار الصباح», «رقية القرين · ق».
     let title: String
@@ -24,14 +25,18 @@ struct SearchEntry: Identifiable, Equatable {
 
     var id: String { "\(deck.rawValue)/\(cardID)" }
 
-    /// The morning and evening adhkar, «أذكار النوم», «الصلاة على النبي ﷺ» and every ruqyah segment, in that order.
+    /// The morning and evening adhkar, «أذكار النوم», «الصلاة على النبي ﷺ», «أذكار الاستيقاظ», «أذكار بعد الصلاة» (each
+    /// card once), every ruqyah segment and the reference groups, in that order.
     /// «سور» is left out: it is a mushaf to read, not a list of adhkar.
     @MainActor
     static func index(_ app: AppModel) -> [SearchEntry] {
-        let decks = [DeckID.morning, .evening, .sleep, .salawat].flatMap { id -> [SearchEntry] in
+        let decks = [DeckID.morning, .evening, .sleep, .salawat, .waking].flatMap { id -> [SearchEntry] in
             let deck = app.deck(id)
             return deck.cards.compactMap { entry($0, deck: id, title: deck.definition.title) }
                 .sorted { $0.number < $1.number }
+        }
+        let afterPrayer = app.afterPrayer.everyCard.compactMap {
+            entry($0.card, deck: .afterPrayer, section: $0.section, title: app.afterPrayer.definition.title)
         }
         let ruqyahTitle = app.ruqyah.definition.title
         let ruqyah = app.ruqyah.everySegment.map { sura, number, segment in
@@ -39,16 +44,22 @@ struct SearchEntry: Identifiable, Equatable {
                  number: number, heading: "\(segment.surah)، \(segment.range)",
                  blocks: [Block(text: segment.ayahs.map(\.text).joined(separator: " "), mushaf: true)], details: [])
         }
-        return decks + ruqyah
+        let occasions = DeckID.references.flatMap { id in
+            (app.occasions[id]?.everyCard ?? []).compactMap {
+                entry($0.card, deck: id, section: $0.section.id,
+                      title: "\(app.deck(id).definition.title) · \($0.section.title)")
+            }
+        }
+        return decks + afterPrayer + ruqyah + occasions
     }
 
-    private static func entry(_ card: DeckCard, deck: DeckID, title: String) -> SearchEntry? {
+    private static func entry(_ card: DeckCard, deck: DeckID, section: String? = nil, title: String) -> SearchEntry? {
         switch card.content {
         case let .dhikr(item):
             guard !item.isReview else { return nil }
             var blocks = [Block(text: item.text, mushaf: item.isMushafText)]
             if let count = item.countLabel { blocks.append(Block(text: count)) }
-            return make(deck: deck, section: nil, title: title, cardID: card.id, number: card.number,
+            return make(deck: deck, section: section, title: title, cardID: card.id, number: card.number,
                         heading: item.prefix, headingIsMushaf: item.isMushafText, blocks: blocks,
                         details: item.details)
         case let .reading(item):
@@ -56,7 +67,7 @@ struct SearchEntry: Identifiable, Equatable {
                 + [item.text].compactMap { $0 }.map { Block(text: $0) }
                 + item.steps.map { Block(text: $0) }
             let heading = [item.title, item.prefix].compactMap { $0 }.joined(separator: " · ")
-            return make(deck: deck, section: nil, title: title, cardID: card.id, number: card.number,
+            return make(deck: deck, section: section, title: title, cardID: card.id, number: card.number,
                         heading: heading.isEmpty ? nil : heading, blocks: blocks,
                         details: item.passages.map(\.citation) + [item.note].compactMap { $0 })
         case .ruqyah, .page:
@@ -152,8 +163,8 @@ struct SearchView: View {
         .task { entries = SearchEntry.index(app) }
     }
 
-    /// Whether «افتح البطاقة» is offered: a ruqyah segment always (it opens its sura, at the segment when the deck can
-    /// move there); another card when its deck can move there from the current card.
+    /// Whether «افتح البطاقة» is offered: a card with a section always (it opens its sura, prayer or section, at the card when the
+    /// deck can move there); another card when its deck can move there from the current card.
     private func canOpen(_ entry: SearchEntry) -> Bool {
         guard entry.section == nil else { return true }
         let deck = app.deck(entry.deck)

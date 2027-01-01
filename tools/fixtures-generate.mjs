@@ -65,7 +65,7 @@ const constants = [
   "tasbihStorageKey", "tasbihPresets", "tasbihDefaultTarget", "suwarHistoryDays", "tasbihPresetById",
   "tasbihMaxTarget", "tasbihMaxCount", "tasbihMaxCustom", "tasbihMaxPhraseLength",
   "ruqyahSuwar", "ruqyahSuraById", "ruqyahHistoryDays", "ruqyahIndices",
-  "readingSituationalIds", "readingDecks", "readingIndices",
+  "afterPrayers", "afterPrayerDeckIds", "librarySection", "occasionGroups", "occasionItemIds", "readingSituationalIds", "readingDecks", "readingIndices",
   // reset epochs and the transfer (spec/transfer/transfer-v1.md)
   "suwarById", "hapticsStorageKey", "textSizeStorageKey", "lineSpacingStorageKey", "longOrderStorageKey",
   "longOrderPromptStorageKey", "advanceUnfinishedStorageKey", "resetEpochDays", "backupDatePattern", "backupInstantPattern", "transferVersion",
@@ -115,7 +115,8 @@ const functions = [
   // and athkar-ruqyah-v1 (kept empty too; saveRuqyahState is stubbed, so the storage writes under test are unchanged)
   "groupRuqyahSuwar", "emptyRuqyahState", "trimRuqyahHistory", "rollRuqyahStateToDate", "ruqyahCount",
   "ruqyahReadings", "ruqyahHasResettableState", "ruqyahRecordedDates", "resetRuqyahProgress", "deleteRuqyahHistory",
-  // and athkar-sleep-v1 / athkar-salawat-v1 (kept empty too; saveReadingState is stubbed, as saveRuqyahState is)
+  // and the reading decks' stores (kept empty too; saveReadingState is stubbed, as saveRuqyahState is)
+  "readingToday", "afterPrayerDayStart", "isReadingDeck", "activeReadingId",
   "emptyReadingState", "readingIsCounted", "readingTarget", "readingCount", "rollReadingStateToDate",
   "readingHasResettableState", "resetReadingProgress", "deleteReadingHistory", "readingRecordedDates",
   // athkar-tasbih-v1 load: normalisation (phrase-key migration) and rollover
@@ -140,6 +141,7 @@ const stubs = `
     const liveRegion = { textContent: "" };
     function renderCards() {}
     function updateHistoryView() {}
+    function updatePeriodTabs() {}
     function updateManualCompletionControls() {}
     function updateSessionProgress() {}
     function updateDeckNavigation() {}
@@ -177,7 +179,7 @@ let advanceUnfinished = false;
 let suwarState = emptySuwarState("2000-01-01");
 let tasbihState = emptyTasbihState("2000-01-01");
 let ruqyahState = emptyRuqyahState("2000-01-01");
-const readingStates = { sleep: emptyReadingState("2000-01-01"), salawat: emptyReadingState("2000-01-01") };
+const readingStates = Object.fromEntries(Object.keys(readingDecks).map(id => [id, emptyReadingState("2000-01-01")]));
 let ruqyahSelected = "qaf";
 let tasbihStorageWorks = true;
 let transferJournal = null;

@@ -155,7 +155,7 @@ class DeckTestCase: XCTestCase {
     }
 
     /// `morning`, `evening`, `other` (its list or last section), or a section of أخرى (`ruqyah`, `suwar`, `tasbih`,
-    /// `sleep`, `salawat`):
+    /// `sleep`, `salawat`, `afterPrayer`, `waking`, a reference group):
     /// أخرى, then its row when the list shows. A section of أخرى hides the switch, so its title leads back first.
     func selectTab(_ id: String) {
         let back = app.buttons["header.back"]
@@ -163,7 +163,8 @@ class DeckTestCase: XCTestCase {
             back.tap()
             XCTAssertTrue(app.buttons["tab.other"].waitForExistence(timeout: 3), "the list shows the switch")
         }
-        guard ["ruqyah", "suwar", "tasbih", "sleep", "salawat"].contains(id) else {
+        guard ["ruqyah", "suwar", "tasbih", "sleep", "salawat", "afterPrayer", "waking",
+               "prayer", "travel", "daily", "hardship", "people", "remembrance", "quran", "duas", "healing"].contains(id) else {
             app.buttons["tab.\(id)"].tap()
             return
         }

@@ -68,15 +68,16 @@ struct StorageSchemaTests {
     @Test func migrationsCreateExactlyTheDocumentedSchema() throws {
         let documented = try Self.documentedTables()
         #expect(documented.count == 16)
-        #expect(try Self.documentedMigrations() == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
-        #expect(Set(documented.values.map(\.migration)) == Set(try Self.documentedMigrations()))
+        #expect(try Self.documentedMigrations() == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
+        // v8 rebuilt both of v6's tables, which are documented under it.
+        #expect(Set(documented.values.map(\.migration)).union(["v6"]) == Set(try Self.documentedMigrations()))
         #expect(documented["ruqyah_sura_days"]?.migration == "v2")
         #expect(documented["suwar_page_reads"]?.migration == "v3")
         #expect(documented["suwar_sura_days"]?.migration == "v3")
         #expect(documented["tasbih_counts"]?.migration == "v4")
         #expect(documented["prayer_records"]?.migration == "v5")
-        #expect(documented["reading_item_progress"]?.migration == "v6")
-        #expect(documented["reading_days"]?.migration == "v6")
+        #expect(documented["reading_item_progress"]?.migration == "v8")
+        #expect(documented["reading_days"]?.migration == "v8")
         #expect(documented["location_profiles"]?.migration == "v7")
 
         let database = try AppDatabase.inMemory()
@@ -112,7 +113,7 @@ struct StorageSchemaTests {
              try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations"))
         }
         #expect(journalMode == "wal")
-        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+        #expect(migrations == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
         #expect(migrations == (try Self.documentedMigrations()))
         #expect(try reopened.settings.value(for: .theme) == .dark)
     }

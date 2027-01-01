@@ -9,38 +9,56 @@ struct SectionChips: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        ChipRow(spacing: 4.8, growsFromContent: model.definition.chipsGrowFromContent) {
-            ForEach(model.sections) { section in
-                let selected = section.id == model.selectedSectionID
-                Button {
-                    model.selectSection(section.id)
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(section.title)
-                        if section.isComplete {
-                            Text("✓").foregroundStyle(palette.completed)
-                        }
+        Group {
+            if model.definition.isReference {
+                // Up to nine sections: the chips keep their width and the row scrolls to the selected one.
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 4.8) { chips(padding: 10) }
                     }
-                    .font(.subheadline.weight(selected ? .bold : .regular))
-                    .foregroundStyle(selected ? palette.textPrimary : palette.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 4)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .overlay(alignment: .bottom) {
-                        if selected { Rectangle().fill(palette.accent).frame(height: 2) }
+                    .scrollIndicators(.hidden)
+                    .onAppear { proxy.scrollTo(model.selectedSectionID ?? "", anchor: .center) }
+                    .onChange(of: model.selectedSectionID) { _, id in
+                        withAnimation { proxy.scrollTo(id ?? "", anchor: .center) }
                     }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(section.accessibilityLabel)
-                .accessibilityAddTraits(selected ? [.isSelected] : [])
-                .accessibilityIdentifier("deck.section.\(section.id)")
+            } else {
+                ChipRow(spacing: 4.8, growsFromContent: model.definition.chipsGrowFromContent) { chips(padding: 4) }
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("اختيار السورة")
+        .accessibilityLabel(model.definition.chipsLabel)
         .accessibilityIdentifier("deck.sections")
+    }
+
+    private func chips(padding: CGFloat) -> some View {
+        ForEach(model.sections) { section in
+            let selected = section.id == model.selectedSectionID
+            Button {
+                model.selectSection(section.id)
+            } label: {
+                HStack(spacing: 4) {
+                    Text(section.title)
+                    if section.isComplete {
+                        Text("✓").foregroundStyle(palette.completed)
+                    }
+                }
+                .font(.subheadline.weight(selected ? .bold : .regular))
+                .foregroundStyle(selected ? palette.textPrimary : palette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, padding)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .overlay(alignment: .bottom) {
+                    if selected { Rectangle().fill(palette.accent).frame(height: 2) }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(section.accessibilityLabel)
+            .accessibilityAddTraits(selected ? [.isSelected] : [])
+            .accessibilityIdentifier("deck.section.\(section.id)")
+        }
     }
 }
 

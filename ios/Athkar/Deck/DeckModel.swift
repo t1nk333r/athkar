@@ -1,12 +1,21 @@
 import AthkarCore
 import Foundation
 
-/// The decks of the أذكار screen: the PWA's `tabOrder`, the ruqyah, «سور», and the reading decks «أذكار النوم» and
-/// «الصلاة على النبي ﷺ».
+/// The decks of the أذكار screen: the PWA's `tabOrder`, the ruqyah, «سور», and the reading decks «أذكار النوم»,
+/// «الصلاة على النبي ﷺ», «أذكار بعد الصلاة» and «أذكار الاستيقاظ».
 enum DeckID: String, CaseIterable, Identifiable, Sendable {
-    case morning, evening, ruqyah, suwar, sleep, salawat
+    case morning, evening, ruqyah, suwar, sleep, salawat, afterPrayer, waking
+    /// The reference groups (``OccasionDeckModel``); the raw value is the group's ID in `content/occasions.v1.json`.
+    case prayer, travel, daily, hardship, people, remembrance, quran, duas, healing
 
     var id: String { rawValue }
+
+    /// Read when their occasion comes: never counted, stored or reset, and without a day.
+    var isReference: Bool { Self.references.contains(self) }
+
+    static let references: [DeckID] = [.prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing]
+    /// The decks with a day of their own.
+    static let counted = allCases.filter { !$0.isReference }
 }
 
 /// What distinguishes one deck from another beyond its cards: its names and wording. Counting, navigation and
@@ -29,6 +38,10 @@ struct DeckDefinition: Sendable {
     var chipsGrowFromContent = false
     /// A reading deck's أخرى line until today has a count (spec/sessions/deck-definition.md §12 "أخرى row").
     var listIdle: String?
+    /// The spoken name of the row of section chips.
+    var chipsLabel = "اختيار السورة"
+    /// A reference group (``DeckID/isReference``): no progress row, and its chips scroll sideways.
+    var isReference = false
 
     static let morning = adhkar(.morning, "أذكار الصباح")
     static let evening = adhkar(.evening, "أذكار المساء")
@@ -46,6 +59,33 @@ struct DeckDefinition: Sendable {
     /// The reading decks (§12) keep the adhkar decks' navigation label and hint.
     static let sleep = reading(.sleep, "أذكار النوم", listIdle: "قبل النوم وفي الليل")
     static let salawat = reading(.salawat, "الصلاة على النبي ﷺ", listIdle: "صيغتان")
+    static let waking = reading(.waking, "أذكار الاستيقاظ", listIdle: "عند الاستيقاظ")
+    /// The five prayers together (``AfterPrayerDeckModel``); each one's own deck is ``of(_:)``.
+    static let afterPrayer: DeckDefinition = {
+        var definition = DeckDefinition.reading(.afterPrayer, "أذكار بعد الصلاة", listIdle: "بعد كل فريضة")
+        definition.chipsLabel = "اختيار الصلاة"
+        return definition
+    }()
+
+    /// A reading deck's definition: one prayer's is «الأذكار بعد صلاة الفجر».
+    static func of(_ deck: ReadingDeck) -> DeckDefinition {
+        switch deck {
+        case .sleep: sleep
+        case .salawat: salawat
+        case .waking: waking
+        case .afterFajr, .afterDhuhr, .afterAsr, .afterMaghrib, .afterIsha:
+            reading(.afterPrayer, "الأذكار بعد صلاة \(deck.prayer?.arabicName ?? "")", listIdle: "بعد كل فريضة")
+        }
+    }
+
+    static func occasion(_ id: DeckID, title: String) -> DeckDefinition {
+        var definition = DeckDefinition.reading(id, title, listIdle: "")
+        definition.listIdle = nil
+        definition.hint = "اسحب للتنقل بين البطاقات."
+        definition.chipsLabel = "اختيار القسم"
+        definition.isReference = true
+        return definition
+    }
 
     private static func reading(_ id: DeckID, _ title: String, listIdle: String) -> DeckDefinition {
         DeckDefinition(id: id, title: title, cardNoun: "البطاقة", cardsLabel: "بطاقات \(title)",
@@ -63,7 +103,8 @@ struct DeckDefinition: Sendable {
     }
 }
 
-/// One part of a deck the reader picks with a chip (`.sura-chip` in both PWAs): a sura of the ruqyah or of «سور».
+/// One part of a deck the reader picks with a chip (`.sura-chip` in both PWAs): a sura of the ruqyah or of «سور», a prayer
+/// of «أذكار بعد الصلاة», or a section of a reference group.
 struct DeckSection: Identifiable, Equatable {
     var id: String
     /// The chip's text: the sura's name without «سورة ».

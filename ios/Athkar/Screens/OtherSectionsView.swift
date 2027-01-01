@@ -8,10 +8,12 @@ enum HomeTab: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 }
 
-/// The sections of the أخرى tab, in list order: what is read and counted. Those not ``isAvailable`` yet are hidden.
+/// The sections of the أخرى tab, in list order: what is read and counted.
 /// أوقات الصلاة, القبلة, «التقويم» and «رمضان» are not here: they have their tabs or are in المزيد.
 enum OtherSection: String, CaseIterable, Identifiable, Sendable {
     case ruqyah, suwar, salawat, sleep, tasbih, afterPrayer, waking
+    /// The reference groups, named as their decks (``DeckID/references``).
+    case prayer, travel, daily, hardship, people, remembrance, quran, duas, healing
 
     var id: String { rawValue }
 
@@ -24,6 +26,15 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .sleep: "أذكار النوم"
         case .afterPrayer: "أذكار بعد الصلاة"
         case .waking: "أذكار الاستيقاظ"
+        case .prayer: "أذكار الصلاة"
+        case .travel: "السفر والحج"
+        case .daily: "أذكار اليوم"
+        case .hardship: "الكرب والمرض والمصيبة"
+        case .people: "الأهل والناس"
+        case .remembrance: "الاستغفار والتسبيح"
+        case .quran: "أدعية القرآن"
+        case .duas: "جوامع الدعاء"
+        case .healing: "الرقية الشرعية"
         }
     }
 
@@ -36,6 +47,15 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .sleep: "moon"
         case .afterPrayer: "hands.sparkles"
         case .waking: "sunrise"
+        case .prayer: "figure.mind.and.body"
+        case .travel: "airplane"
+        case .daily: "house"
+        case .hardship: "heart"
+        case .people: "person.2"
+        case .remembrance: "sparkles"
+        case .quran: "text.book.closed"
+        case .duas: "text.quote"
+        case .healing: "leaf"
         }
     }
 
@@ -46,18 +66,16 @@ enum OtherSection: String, CaseIterable, Identifiable, Sendable {
         case .suwar: .suwar
         case .sleep: .sleep
         case .salawat: .salawat
-        case .tasbih, .afterPrayer, .waking: nil
+        case .afterPrayer: .afterPrayer
+        case .waking: .waking
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing: DeckID(rawValue: rawValue)
+        case .tasbih: nil
         }
     }
 
-    /// Whether the section opens yet; «أذكار بعد الصلاة» and «أذكار الاستيقاظ» are hidden until they do.
-    var isAvailable: Bool { deck != nil || self == .tasbih }
-
-    /// Whether its row shows today's progress as a line: the ruqyah's repetitions and the suwar read.
-    var showsProgress: Bool { self == .ruqyah || self == .suwar }
-
-    /// The sections the list shows, in list order.
-    static let shown = allCases.filter(\.isAvailable)
+    /// Whether its row shows today's progress as a line: the ruqyah's repetitions, the suwar read and the prayers whose
+    /// adhkar are complete.
+    var showsProgress: Bool { self == .ruqyah || self == .suwar || self == .afterPrayer }
 }
 
 /// How the أخرى list lays out its sections: one to a row, or two to a row.
@@ -110,8 +128,8 @@ struct OtherSectionsView: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             switch app.otherLayout {
-            case .list: rows(OtherSection.shown)
-            case .grid: grid(OtherSection.shown)
+            case .list: rows(OtherSection.allCases)
+            case .grid: grid(OtherSection.allCases)
             }
             if app.offersWebImport {
                 importOffer.padding(.top, 20)
@@ -142,11 +160,8 @@ struct OtherSectionsView: View {
             ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
                 HStack(spacing: 8) {
                     tile(pair[0])
-                    if pair.count > 1 {
-                        tile(pair[1])
-                    } else {
-                        Color.clear.frame(maxWidth: .infinity)
-                    }
+                    // A section left alone on the last row fills it.
+                    if pair.count > 1 { tile(pair[1]) }
                 }
                 // Both tiles take the taller tile's height.
                 .fixedSize(horizontal: false, vertical: true)

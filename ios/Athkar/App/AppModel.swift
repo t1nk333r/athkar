@@ -16,6 +16,12 @@ final class AppModel {
     let sleep: ReadingDeckModel
     /// «الصلاة على النبي ﷺ».
     let salawat: ReadingDeckModel
+    /// «أذكار الاستيقاظ».
+    let waking: ReadingDeckModel
+    /// «أذكار بعد الصلاة».
+    let afterPrayer: AfterPrayerDeckModel
+    /// The reference groups, by deck.
+    let occasions: [DeckID: OccasionDeckModel]
     let tasbih: TasbihModel
     let prayer: PrayerTimesModel
     let reminders: ReminderModel
@@ -37,7 +43,9 @@ final class AppModel {
     /// (``turnToCurrentPeriod(now:)``).
     var tab: HomeTab = .morning
     /// The section open in the أخرى tab, or `nil` for its list.
-    var otherSection: OtherSection?
+    var otherSection: OtherSection? {
+        didSet { if otherSection == .afterPrayer, oldValue != .afterPrayer { followPrayer() } }
+    }
     /// The deck on screen, or the one the أخرى tab's colours follow while its list shows. Setting it opens the deck.
     var selection: DeckID {
         get {
@@ -67,6 +75,15 @@ final class AppModel {
             case .salawat:
                 tab = .other
                 otherSection = .salawat
+            case .afterPrayer:
+                tab = .other
+                otherSection = .afterPrayer
+            case .waking:
+                tab = .other
+                otherSection = .waking
+            case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing:
+                tab = .other
+                otherSection = OtherSection(rawValue: newValue.rawValue)
             }
         }
     }
@@ -156,10 +173,20 @@ final class AppModel {
         suwar = try SuwarDeckModel(database: database, content: content, today: today, report: report)
         sleep = try ReadingDeckModel(.sleep, database: database, content: content, today: today, report: report)
         salawat = try ReadingDeckModel(.salawat, database: database, content: content, today: today, report: report)
+        waking = try ReadingDeckModel(.waking, database: database, content: content, today: today, report: report)
+        occasions = Dictionary(uniqueKeysWithValues: DeckID.references.compactMap { id in
+            content.occasions.groups.first { $0.id == id.rawValue }.map {
+                (id, OccasionDeckModel(id, group: $0, basmala: content.suwar.basmala))
+            }
+        })
         tasbih = try TasbihModel(database: database, today: today, report: report)
         let prayer = try PrayerTimesModel(database: database, widget: widget ?? KeychainPrayerWidget(),
                                           widgetAdhkar: { adhkar.widgetProgress }, report: report)
         self.prayer = prayer
+        // Its day starts at Fajr, so it needs the prayer times.
+        let afterPrayerDay = AfterPrayer.day(at: openedAt, in: .current) { prayer.schedule(on: $0) }
+        afterPrayer = try AfterPrayerDeckModel(database: database, content: content, today: afterPrayerDay,
+                                               report: report)
         // The calendar's dates are the prayer times' dates.
         calendar = CalendarModel(repository: database.prayerRecords, report: report,
                                  clock: { (Self.now(), prayer.zone) })
@@ -320,6 +347,10 @@ final class AppModel {
         case .suwar: suwar
         case .sleep: sleep
         case .salawat: salawat
+        case .afterPrayer: afterPrayer
+        case .waking: waking
+        // `BundledContent.validate()` has checked that every group is there.
+        case .prayer, .travel, .daily, .hardship, .people, .remembrance, .quran, .duas, .healing: occasions[id]!
         }
     }
 
@@ -349,11 +380,18 @@ final class AppModel {
     func turnToCurrentPeriod(now: Date = AppModel.now()) {
         guard let routesBefore = routesWhenLeft else { return }
         routesWhenLeft = nil
+        if tab == .other, otherSection == .afterPrayer { followPrayer(at: now) }
         let turn = adhkarTurn(at: now)
         let changed = turn != followedTurn
         followedTurn = turn
         guard routesBefore == routesOpened, tab != .other, changed || deck(selection).isComplete else { return }
         show(turn.period)
+    }
+
+    /// «أذكار بعد الصلاة» turns to the prayer whose time `now` is in, on opening it and on returning to the app.
+    private func followPrayer(at now: Date = AppModel.now()) {
+        ensureCurrentDay()
+        afterPrayer.follow(AfterPrayer.current(at: now, in: prayer.zone) { prayer.schedule(on: $0) })
     }
 
     /// Opens the deck of `now`'s period.
@@ -415,14 +453,14 @@ final class AppModel {
     /// The day rollover at `now`: a reminder pass rolls at its own planning instant.
     @discardableResult
     func ensureCurrentDay(now: Date) -> Bool {
-        !rollover.roll(to: Self.today(now: now)).isEmpty
+        !roll(at: now).isEmpty
     }
 
     /// `DeckView`'s gate: the same rollover, answering only for `deck`'s own session, so a day the other session
     /// cannot read leaves this deck working.
     @discardableResult
     func ensureCurrentDay(for deck: DeckID) -> Bool {
-        rollover.roll(to: Self.today()).contains(deck)
+        roll(at: Date()).contains(deck)
     }
 
     /// «مسبحة»'s gate: the same rollover, answering whether the counter shows today. Unlike a deck's, a change made as
@@ -430,12 +468,20 @@ final class AppModel {
     /// be read drops it.
     func ensureTasbihDay() -> Bool {
         let today = Self.today()
-        _ = rollover.roll(to: today)
+        roll(at: Date())
         return tasbih.date == today
     }
 
     private var rollover: DayRollover {
-        DayRollover(adhkar: adhkar, ruqyah: ruqyah, suwar: suwar, sleep: sleep, salawat: salawat, tasbih: tasbih)
+        DayRollover(adhkar: adhkar, ruqyah: ruqyah, suwar: suwar, sleep: sleep, salawat: salawat, waking: waking,
+                    afterPrayer: afterPrayer, tasbih: tasbih)
+    }
+
+    /// Rolls every deck to `now`'s day, and «أذكار بعد الصلاة» to its own, which starts at Fajr.
+    @discardableResult
+    private func roll(at now: Date) -> Set<DeckID> {
+        let day = AfterPrayer.day(at: Self.now(now), in: .current, shown: afterPrayer.date) { prayer.schedule(on: $0) }
+        return rollover.roll(to: Self.today(now: now), afterPrayerDay: day)
     }
 
     /// The settings toggle «تأخير الأذكار الطويلة». The decks are reordered only once the choice is saved.
@@ -515,6 +561,8 @@ final class AppModel {
         suwar.reload()
         sleep.reload()
         salawat.reload()
+        waking.reload()
+        afterPrayer.reload()
         tasbih.reload()
         prayer.reload()
         calendar.reload()
@@ -559,6 +607,8 @@ final class AppModel {
         suwar.reload()
         sleep.reload()
         salawat.reload()
+        waking.reload()
+        afterPrayer.reload()
         tasbih.reload()
         prayer.reload()
         calendar.reload()

@@ -12,7 +12,7 @@ public struct RuqyahSegment: Sendable, Hashable {
 }
 
 /// The parts of the bundled content packs (`content/adhkar.v1.json`, `content/ruqyah.v1.json`, and the reading decks'
-/// `content/sleep.v1.json` and `content/salawat.v1.json`) that the domain rules read. Text, sources and review
+/// `content/sleep.v1.json`, `content/salawat.v1.json` and `content/library.v1.json`) that the domain rules read. Text, sources and review
 /// metadata are the UI's business.
 public struct ContentPacks: Sendable {
     /// Adhkar items per period, in content order.
@@ -31,10 +31,16 @@ public struct ContentPacks: Sendable {
     }
 
     /// Decodes the packs from their JSON files; without the reading packs, no reading item is counted.
-    public init(adhkarPack: Data, ruqyahPack: Data, sleepPack: Data? = nil, salawatPack: Data? = nil) throws {
+    public init(adhkarPack: Data, ruqyahPack: Data, sleepPack: Data? = nil, salawatPack: Data? = nil,
+                libraryPack: Data? = nil) throws {
         var readingTargets: [ReadingDeck: [String: Int]] = [:]
         if let sleepPack { readingTargets[.sleep] = try Self.readingTargets(of: .sleep, from: sleepPack) }
         if let salawatPack { readingTargets[.salawat] = try Self.readingTargets(of: .salawat, from: salawatPack) }
+        if let libraryPack {
+            for deck in ReadingDeck.allCases where deck.librarySection != nil {
+                readingTargets[deck] = try Self.libraryTargets(of: deck, from: libraryPack)
+            }
+        }
         self.init(adhkar: try Self.adhkar(from: adhkarPack), ruqyahSegments: try Self.ruqyahSegments(from: ruqyahPack),
                   readingTargets: readingTargets)
     }
@@ -47,6 +53,20 @@ public struct ContentPacks: Sendable {
         var targets: [String: Int] = [:]
         for item in pack.items where !deck.uncountedItemIDs.contains(item.id) {
             targets[item.id] = max(1, item.count ?? 1)
+        }
+        return targets
+    }
+
+    /// `content/library.v1.json` → the targets of one of its decks: the items of the deck's section, without those said
+    /// after other prayers only.
+    public static func libraryTargets(of deck: ReadingDeck, from data: Data) throws -> [String: Int] {
+        try checkPack(data, is: "library")
+        let pack = try JSONDecoder().decode(LibraryPack.self, from: data)
+        var targets: [String: Int] = [:]
+        for section in pack.sections where section.id == deck.librarySection {
+            for item in section.items where deck.includes(prayers: item.prayers) {
+                targets[item.id] = max(1, item.count ?? 1)
+            }
         }
         return targets
     }
@@ -105,6 +125,21 @@ public struct ContentPacks: Sendable {
         var items: [Item]
     }
 
+    private struct LibraryPack: Decodable {
+        struct Section: Decodable {
+            var id: String
+            var items: [Item]
+        }
+
+        struct Item: Decodable {
+            var id: String
+            var count: Int?
+            var prayers: [ObligatoryPrayer]?
+        }
+
+        var sections: [Section]
+    }
+
     private struct RuqyahPack: Decodable {
         struct Segment: Decodable {
             var id: String
@@ -112,6 +147,23 @@ public struct ContentPacks: Sendable {
         }
 
         var segments: [Segment]
+    }
+}
+
+extension ReadingDeck {
+    /// The section of `content/library.v1.json` the deck reads, or `nil` for a deck with a pack of its own.
+    public var librarySection: String? {
+        switch self {
+        case .sleep, .salawat: nil
+        case .waking: "waking"
+        case .afterFajr, .afterDhuhr, .afterAsr, .afterMaghrib, .afterIsha: "after-prayer"
+        }
+    }
+
+    /// Whether the deck has an item said after `prayers`; `nil` is every prayer.
+    public func includes(prayers: [ObligatoryPrayer]?) -> Bool {
+        guard let prayers, let prayer else { return true }
+        return prayers.contains(prayer)
     }
 }
 

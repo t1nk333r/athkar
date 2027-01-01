@@ -78,7 +78,7 @@ final class MigrationPrivacyUITests: DeckTestCase {
         XCTAssertTrue(element("about.content.adhkar").waitForExistence(timeout: 3))
         XCTAssertFalse((element("about.content.adhkar").value as? String ?? "").isEmpty)
         // In order down the page: each pack has a row, so the sources below them can start past the screen.
-        for id in ["appVersion", "content.adhkar", "content.ruqyah", "content.salawat", "content.sleep", "content.suwar",
+        for id in ["appVersion", "content.adhkar", "content.library", "content.occasions", "content.ruqyah", "content.salawat", "content.sleep", "content.suwar",
                    "adhkar", "quran", "fonts", "prayerTimes", "adhan", "prohibitedTimes"] {
             XCTAssertTrue(scrolledTo(element("about.\(id)")).exists, id)
         }
