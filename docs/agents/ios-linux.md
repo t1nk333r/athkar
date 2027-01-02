@@ -378,6 +378,14 @@ to the lock screen after the app has a location. «افتح التطبيق وح�
 means the extension cannot read the item under that signature. The App Store build
 (`plans/app-store-release.md`, slice 3) signs per target with that shared group.
 
+«عدّاد الصلاة», the prayers' Live Activity (`PrayerActivityItem`, iOS 26 and later), needs a device too: no test
+shows one. The app schedules the next five prayers whenever it is in the foreground. iOS has no scheduled end, so a
+finished one is ended when the app is opened, when a background refresh runs, or when a widget reads its timeline;
+with no widget added and the app closed it can stay on the Lock Screen at ٠:٠٠. Check on a device: that it appears at
+its time with the app closed and the phone locked, without a sound; that it turns to the iqama at the adhan; that it
+leaves after the iqama with a widget added, and without one; how many iOS accepts (the footer names the last prayer
+scheduled); the Dynamic Island's digits; and that one swiped away does not come back.
+
 `ios/project.yml` is authoritative. The committed `ios/Athkar.xcodeproj` was
 regenerated from it on Luna with XcodeGen 2.46.0. It includes the hosted
 `AthkarTests` target and both test targets in the shared scheme. The iOS IPA
@@ -432,8 +440,8 @@ XcodeGen generates `ios/Athkar/Info.plist` and `ios/AthkarWidget/Info.plist`. De
 version/build bumps in `ios/project.yml` under `targets.Athkar.info.properties`, using
 `CFBundleShortVersionString` and `CFBundleVersion`, and the same values under
 `targets.AthkarWidget.info.properties`; the IPA workflow fails when they differ. Their current values are
-`1.30` and `31`. `1.0` (`1`), `1.1` (`2`), `1.2` (`3`), `1.3` (`4`), `1.4` (`5`), `1.5` (`6`), `1.6` (`7`),
-`1.7` (`8`), `1.8` (`9`), `1.9` (`10`), `1.10` (`11`), `1.11` (`12`), `1.12` (`13`), `1.13` (`14`), `1.14` (`15`), `1.15` (`16`), `1.16` (`17`), `1.17` (`18`), `1.18` (`19`), `1.19` (`20`), `1.20` (`21`), `1.21` (`22`), `1.22` (`23`), `1.23` (`24`), `1.24` (`25`), `1.25` (`26`), `1.26` (`27`), `1.27` (`28`), `1.28` (`29`) and `1.29` (`30`) were built before. Feather lists one entry per `CFBundleShortVersionString` and answers a publish
+`1.31` and `32`. `1.0` (`1`), `1.1` (`2`), `1.2` (`3`), `1.3` (`4`), `1.4` (`5`), `1.5` (`6`), `1.6` (`7`),
+`1.7` (`8`), `1.8` (`9`), `1.9` (`10`), `1.10` (`11`), `1.11` (`12`), `1.12` (`13`), `1.13` (`14`), `1.14` (`15`), `1.15` (`16`), `1.16` (`17`), `1.17` (`18`), `1.18` (`19`), `1.19` (`20`), `1.20` (`21`), `1.21` (`22`), `1.22` (`23`), `1.23` (`24`), `1.24` (`25`), `1.25` (`26`), `1.26` (`27`), `1.27` (`28`), `1.28` (`29`), `1.29` (`30`) and `1.30` (`31`) were built before. Feather lists one entry per `CFBundleShortVersionString` and answers a publish
 whose short version it already lists with "Already present", storing nothing, so every published IPA needs a
 new short version as well as a new build number.
 

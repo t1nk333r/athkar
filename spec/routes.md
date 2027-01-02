@@ -58,10 +58,13 @@ time has not come.
 
 Coming back from the background follows the same rule when the day or the period has changed since the app last
 followed it, or when the deck on screen is complete. Otherwise the deck on screen stays, so a deck chosen by hand is
-not taken away while it is being read. أخرى stays too, and so does the place a route opened. The PWA follows the same
-rule when its page is opened, reloaded or shown again. The address it opens at with
-`#morning` or `#evening` follows it too, since `#morning` was the installed app's start address; `#morning-deck` and
-`#evening-deck` name a deck whatever the time, for the manifest's shortcuts and the reminders.
+not taken away while it is being read. أخرى stays too, and so does the place a route opened in الأذكار. A route to
+another tab, such as `prayers` from a widget or a tapped adhan notification, chooses no deck, so the one behind it
+follows the rule. On iOS, choosing الأذكار in the tab bar from another tab follows it too when the day or the period has
+changed, since Asr may come while the app is open on المواقيت. The PWA follows the same rule when its page is opened,
+reloaded or shown again. The address it opens at with `#morning` or `#evening` follows it too, since `#morning` was the
+installed app's start address; `#morning-deck` and `#evening-deck` name a deck whatever the time, for the manifest's
+shortcuts and the reminders.
 
 ## First launch
 

@@ -110,6 +110,9 @@ extension SettingKey where Value == Int {
     /// «أيام القضاء»: the fasts the user owes, 0…``RamadanReminders/qadaRange``. Stays on the device; a backup
     /// carries it, the diagnostics never do.
     public static var qadaOwed: Self { Self(name: "qada_owed", defaultValue: 0) }
+    /// «عدّاد الصلاة»: on iOS 26 and later, the minutes before each adhan its Live Activity appears
+    /// (``PrayerActivityItem``), or 0 for none. Native only.
+    public static var prayerActivity: Self { Self(name: "prayer_activity", defaultValue: 0) }
 }
 
 extension SettingKey where Value == Bool {

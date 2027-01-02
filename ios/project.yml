@@ -80,6 +80,10 @@ targets:
       - path: ../audio/adhan-full.m4a
         buildPhase: resources
         group: Resources
+      # The silent alert a scheduled «عدّاد الصلاة» must carry (PrayerActivityScheduler.swift).
+      - path: ../audio/silence.caf
+        buildPhase: resources
+        group: Resources
       # «ما الجديد» (WhatsNewView.swift): the store's What's New for this version, at the bundle's root.
       - path: ../store/ar/whats_new.txt
         buildPhase: resources
@@ -101,8 +105,8 @@ targets:
       properties:
         CFBundleDevelopmentRegion: ar
         CFBundleDisplayName: بكرة وأصيلا
-        CFBundleShortVersionString: "1.30"
-        CFBundleVersion: "31"
+        CFBundleShortVersionString: "1.31"
+        CFBundleVersion: "32"
         # Exempt: the only cryptography is SHA-256 integrity hashing of the bundled content.
         ITSAppUsesNonExemptEncryption: false
         AthkarKeychainGroup: $(ATHKAR_KEYCHAIN_GROUP)
@@ -113,6 +117,8 @@ targets:
         # follow-ups ring as AlarmKit alarms.
         NSAlarmKitUsageDescription: يُستخدم المنبّه لتنبيهات الصلاة ولإعادة تذكيرك بالأذكار إن لم تُكملها، حين تختار «منبّه» في «تنبيهات الصلاة» أو «إعادة التذكير». لا يُضبط أي منبّه آخر.
         NSCameraUsageDescription: تُستخدم الكاميرا لقراءة رمز QR لنقل التقدّم من تطبيق الويب فقط. يُقرأ الرمز على جهازك، ولا تُحفظ الصور ولا تُرسل إلى أي جهة.
+        # «عدّاد الصلاة» (iOS 26 and later): the Live Activity counting down to each adhan, then its iqama.
+        NSSupportsLiveActivities: true
         # A transfer code saved as text, or a PWA backup, opened from Files or the share sheet; it is copied in, not
         # edited in place.
         CFBundleDocumentTypes:
@@ -173,8 +179,8 @@ targets:
       properties:
         CFBundleDevelopmentRegion: ar
         CFBundleDisplayName: بكرة وأصيلا
-        CFBundleShortVersionString: "1.30"
-        CFBundleVersion: "31"
+        CFBundleShortVersionString: "1.31"
+        CFBundleVersion: "32"
         AthkarKeychainGroup: $(ATHKAR_KEYCHAIN_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

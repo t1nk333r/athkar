@@ -101,6 +101,11 @@
         },
         "prayerAlarm": {
           "type": "boolean"
+        },
+        "prayerActivity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120
         }
       }
     },

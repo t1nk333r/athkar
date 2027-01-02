@@ -16,6 +16,10 @@ struct AthkarApp: App {
             #if canImport(AlarmKit)
             if #available(iOS 26.0, *) { app.reminders.alarms = AlarmKitReminderScheduler() }
             #endif
+            // «عدّاد الصلاة»: Live Activities scheduled ahead, iOS 26 and later.
+            #if canImport(ActivityKit)
+            if #available(iOS 26.0, *) { app.prayer.activities = ActivityKitPrayerScheduler() }
+            #endif
         }
         let center = UNUserNotificationCenter.current()
         // No actions: the prayer category that carried «سجّل الصلاة» is cleared from earlier versions.
@@ -42,6 +46,8 @@ struct AthkarApp: App {
         // widget's days ahead are filled again too.
         .backgroundTask(.appRefresh(ReminderModel.refreshTaskIdentifier)) {
             await app?.prayer.publishWidget()
+            // The finished Live Activities end before iOS suspends the app.
+            await app?.prayer.activityTask?.value
             await app?.reminders.runBackgroundRefresh()
         }
     }

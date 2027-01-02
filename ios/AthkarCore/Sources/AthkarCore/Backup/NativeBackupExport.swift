@@ -48,7 +48,9 @@ private enum Tables {
             // Left out for «الافتراضي», likewise.
             adhanSound: try stored(.adhanSound, in: db).flatMap { $0 == .system ? nil : $0 },
             // Left out while off, likewise.
-            prayerAlarm: try stored(.prayerAlarm, in: db).flatMap { $0 ? true : nil })
+            prayerAlarm: try stored(.prayerAlarm, in: db).flatMap { $0 ? true : nil },
+            // Left out while off, likewise.
+            prayerActivity: try stored(.prayerActivity, in: db).flatMap { $0 == 0 ? nil : $0 })
     }
 
     static func prayerSettings(in db: Database) throws -> NativeBackup.PrayerSettings {

@@ -68,7 +68,7 @@ vote above is background.
 | 26 | عدّاد الإفطار | Live Activity | In `plans/ramadan-widgets.md`, waiting on RD3 |
 | 2 | اليوم | Home Screen, medium | Shipped in 1.21 |
 | 3 | المواقيت | Home Screen, large | New |
-| 8 | عدّاد الصلاة | Live Activity | New |
+| 8 | عدّاد الصلاة | Live Activity | Built on 2027-01-01 (`PrayerActivityItem`), not released yet |
 | 12 | الذكر التالي, with duas, ayat and hadith | Home Screen, medium | New, needs content |
 | 15 | يوم الجمعة | Home Screen, small | New |
 | 17 | التاريخ الهجري | Home Screen, small | New |

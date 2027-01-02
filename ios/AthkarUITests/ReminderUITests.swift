@@ -59,13 +59,16 @@ final class ReminderUITests: DeckTestCase {
         closeSettings()
     }
 
-    /// «قبل منتصف الليل» is planned with iOS, offers its minutes, and is still on after a relaunch.
+    /// «قبل منتصف الليل» is planned with iOS, offers its minutes, and is still on after a relaunch; so is «عدّاد الصلاة».
     func testTheMidnightReminderIsPlannedAndPersists() {
         launch()
         enterRiyadh()
 
         app.buttons["prayer.reminders"].tap()
         XCTAssertTrue(app.switches["prayer.reminder.fajr"].waitForExistence(timeout: 3))
+        // «عدّاد الصلاة» comes first on the page; it needs iOS 26, which the newest simulator has.
+        toggle("prayer.activity", to: true)
+        XCTAssertTrue(reveal(app.buttons["prayer.activity.lead"]).exists, "its minutes picker")
         toggle("prayer.reminder.exit.midnight", to: true)
         allowNotificationsIfAsked()
         XCTAssertTrue(reveal(app.buttons["prayer.reminder.exit.midnight.offset"]).exists, "minutes picker")
@@ -78,6 +81,7 @@ final class ReminderUITests: DeckTestCase {
         XCTAssertTrue(app.buttons["prayer.reminders"].waitForExistence(timeout: 3))
         app.buttons["prayer.reminders"].tap()
         XCTAssertTrue(app.switches["prayer.reminder.fajr"].waitForExistence(timeout: 3))
+        XCTAssertTrue(isOn(reveal(app.switches["prayer.activity"])))
         XCTAssertTrue(isOn(reveal(app.switches["prayer.reminder.exit.midnight"])))
         XCTAssertFalse(isOn(reveal(app.switches["prayer.reminder.exit.asr"])))
     }

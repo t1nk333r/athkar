@@ -231,6 +231,53 @@ final class RoutingAndDeleteAllTests: XCTestCase {
         XCTAssertEqual(app.selection, .ruqyah)
     }
 
+    /// Opened after Asr at أوقات الصلاة, by a widget or an adhan's notification, the unfinished morning behind it gives
+    /// way to the evening. A morning chosen by hand after that stays.
+    @MainActor
+    func testARouteToPrayerTimesDoesNotHoldTheUnfinishedMorning() throws {
+        let adhan = ReminderPayload(ruleId: "prayer_asr", requestId: "prayer.asr.2026-10-14")
+        for open in [{ $0.open(.prayers) }, { $0.open(adhan) }] as [@MainActor (AppModel) -> Void] {
+            let app = try makeApp(riyadhSupport(), openedAt: riyadh(6))
+            XCTAssertFalse(app.adhkar.isComplete(.morning))
+            app.didEnterBackground()
+            open(app)
+            app.turnToCurrentPeriod(now: riyadh(17))
+            XCTAssertEqual(app.rootTab, .prayer, "the route's tab stays")
+            XCTAssertEqual(app.selection, .evening)
+
+            app.selection = .morning
+            app.didEnterBackground()
+            open(app)
+            app.turnToCurrentPeriod(now: riyadh(17, 10))
+            XCTAssertEqual(app.selection, .morning, "chosen in the evening")
+        }
+    }
+
+    /// Asr came while the app was open on another tab: الأذكار opens on the evening. On الأذكار itself the deck stays.
+    @MainActor
+    func testChoosingTheAdhkarTabTurnsToThePeriodOfTheTimeOfDay() throws {
+        let app = try makeApp(riyadhSupport(), openedAt: riyadh(6))
+        app.chooseRootTab(.adhkar, now: riyadh(17))
+        XCTAssertEqual(app.selection, .morning, "the tab was already open")
+        app.chooseRootTab(.prayer, now: riyadh(17))
+        XCTAssertEqual(app.rootTab, .prayer)
+        app.chooseRootTab(.adhkar, now: riyadh(17, 1))
+        XCTAssertEqual(app.rootTab, .adhkar)
+        XCTAssertEqual(app.selection, .evening)
+
+        // A morning chosen by hand in the evening stays across tabs.
+        app.selection = .morning
+        app.chooseRootTab(.qibla, now: riyadh(17, 2))
+        app.chooseRootTab(.adhkar, now: riyadh(17, 3))
+        XCTAssertEqual(app.selection, .morning)
+
+        // أخرى stays too.
+        app.selection = .sleep
+        app.chooseRootTab(.prayer, now: riyadh(23))
+        app.chooseRootTab(.adhkar, now: riyadh(day: 15, 6))
+        XCTAssertEqual(app.selection, .sleep)
+    }
+
     // MARK: Routes
 
     /// A deck's route opens it in الأذكار; `prayers` opens أوقات الصلاة in its tab.

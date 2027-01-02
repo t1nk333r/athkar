@@ -144,8 +144,8 @@ struct AdhkarFollowUpSection: View {
 }
 
 /// «تنبيهات الصلاة»: a reminder per prayer, at the adhan or a few minutes before it, the sound of the reminders at the
-/// adhan, on iOS 26 and later «منبّه», which rings them as alarms, and the reminders before the yellowing and midnight,
-/// as cards on the page (``PageSection``), like الإعدادات.
+/// adhan, on iOS 26 and later «منبّه», which rings them as alarms, and «عدّاد الصلاة», a Live Activity, and the reminders
+/// before the yellowing and midnight, as cards on the page (``PageSection``), like الإعدادات.
 struct PrayerRemindersView: View {
     let reminders: ReminderModel
     let prayer: PrayerTimesModel
@@ -178,6 +178,9 @@ struct PrayerRemindersView: View {
                 }
                 if reminders.alarmAuthorization != nil {
                     alarmSection
+                }
+                if prayer.activitiesAllowed != nil {
+                    activitySection
                 }
                 PageSection("خروج الوقت") {
                     ForEach(ExitReminders.Kind.allCases, id: \.self) { kind in exitRow(kind) }
@@ -261,6 +264,53 @@ struct PrayerRemindersView: View {
         let base = "يرنّ تنبيه كل صلاة مفعّلة منبّهًا في موعده ولو كان الجهاز صامتًا أو وضع التركيز مفعّلًا، فيه «إيقاف» و«أوقات الصلاة». يرنّ تنبيه «عند الأذان» بالتكبير إن اخترته أو الأذان كاملًا في «صوت الأذان»، ويرنّ تنبيه «قبل الأذان» بنغمة لطيفة، ومع «الأذان كاملًا» يرفع زرّه الثاني الأذان في التطبيق."
         guard prayer.prayerAlarm, reminders.alarmAuthorization == .denied else { return base }
         return base + " المنبّهات غير مسموح بها لهذا التطبيق، فتصل التنبيهات إشعارات حتى تسمح بها من الإعدادات."
+    }
+
+    /// «عدّاد الصلاة» (iOS 26 and later): a Live Activity before each adhan, until the iqama.
+    private var activitySection: some View {
+        PageSection("عدّاد الصلاة") {
+            Toggle(isOn: Binding(get: { prayer.activityLead > 0 }, set: { on in
+                prayer.setActivityLead(on ? PrayerActivityItem.defaultLead : 0)
+            })) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("عدّاد الصلاة").font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
+                    Text("الوقت الباقي على الأذان ثم الإقامة، على شاشة القفل والجزيرة التفاعلية")
+                        .font(.footnote).foregroundStyle(palette.textSecondary)
+                }
+            }
+            .accessibilityIdentifier("prayer.activity")
+            if prayer.activityLead > 0 {
+                Picker(selection: Binding(get: { prayer.activityLead }, set: { prayer.setActivityLead($0) })) {
+                    ForEach(PrayerActivityItem.leads, id: \.self) { lead in
+                        Text("قبل الأذان بـ\(ReminderModel.minutesLabel(lead))").tag(lead)
+                    }
+                } label: {
+                    Text("موعد الظهور").foregroundStyle(palette.textSecondary)
+                }
+                .accessibilityIdentifier("prayer.activity.lead")
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(activityFooter)
+                if prayer.activityLead > 0, prayer.activitiesAllowed == false,
+                   let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link("فتح إعدادات التطبيق", destination: url)
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityIdentifier("prayer.activity.openSettings")
+                }
+            }
+        }
+    }
+
+    private var activityFooter: String {
+        let base = "يظهر بلا صوت قبل أذان كل صلاة، ثم يعدّ إلى إقامتها. يُضبط للصلوات الخمس القادمة كلما فتحت التطبيق. ليختفي بعد الإقامة دون أن تفتح التطبيق، أضف إحدى أدوات التطبيق إلى شاشتك."
+        guard prayer.activityLead > 0 else { return base }
+        if prayer.activitiesAllowed == false {
+            return base + " «الأنشطة المباشرة» متوقفة لهذا التطبيق، فاسمح بها من الإعدادات ليظهر العدّاد."
+        }
+        guard let last = prayer.heldActivities.last else { return base }
+        let time = ArabicFormat.time(last.adhan, in: prayer.zone)
+        return base + " مضبوط الآن حتى صلاة \(PrayerNames.name(last.prayer)) \(time)."
     }
 
     /// A changed choice is stored, then the pending reminders are planned again with it. Turning it on asks for

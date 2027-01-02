@@ -41,6 +41,8 @@ final class ReminderModel {
     @ObservationIgnored private(set) var replanTask: Task<Void, Never>?
     /// Asks iOS for the next background refresh; `nil` where there is none (the portable tests that do not set one).
     @ObservationIgnored var refreshScheduler: (any ReminderRefreshScheduler)?
+    /// When the prayer Live Activity on screen, or the next one, is finished: a background refresh can then end it.
+    @ObservationIgnored var nextActivityEnd: () -> Date? = { nil }
     /// Schedules the alarms; `nil` before iOS 26 and in the portable tests that do not set one.
     @ObservationIgnored var alarms: (any ReminderAlarmScheduler)? {
         didSet { alarmAuthorization = alarms?.authorization() }
@@ -334,11 +336,14 @@ final class ReminderModel {
         (Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])?.first
             ?? "local.dev.athkar.reminders.refresh"
 
-    /// Asks iOS for one background refresh, not before the next local midnight: a new day enters the horizon then.
+    /// Asks iOS for one background refresh, not before the next local midnight, when a new day enters the horizon, or
+    /// before the next prayer Live Activity is finished, whichever comes first.
     /// iOS decides whether and when it runs. Called on going to the background and from each refresh.
     func scheduleBackgroundRefresh() {
         guard let refreshScheduler else { return }
-        let earliest = Self.nextRefresh(after: clock(), zone: planZone)
+        let now = clock()
+        let midnight = Self.nextRefresh(after: now, zone: planZone)
+        let earliest = nextActivityEnd().map { min(max($0, now), midnight) } ?? midnight
         do {
             try refreshScheduler.submit(earliestBegin: earliest)
             diagnostics.refreshRequest = .accepted(earliestBegin: earliest)

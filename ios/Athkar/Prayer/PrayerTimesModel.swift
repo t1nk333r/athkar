@@ -23,6 +23,19 @@ final class PrayerTimesModel {
     private(set) var adhanSound: AdhanSound
     /// «منبّه» (`prayer_alarm`): on iOS 26 and later, each prayer's reminder rings as an alarm.
     private(set) var prayerAlarm: Bool
+    /// «عدّاد الصلاة» (`prayer_activity`): the minutes before each adhan its Live Activity appears, 0 for none.
+    private(set) var activityLead: Int
+    /// The prayers whose Live Activity iOS holds, by adhan, after the last sync.
+    private(set) var heldActivities: [PrayerActivityItem] = []
+    /// Whether the system's «الأنشطة المباشرة» is on for the app; `nil` where none can be scheduled (before iOS 26).
+    private(set) var activitiesAllowed: Bool?
+    /// Schedules the Live Activities; `nil` before iOS 26 and in the tests that do not set one.
+    @ObservationIgnored var activities: (any PrayerActivityScheduler)? {
+        didSet { activitiesAllowed = activities?.isAllowed }
+    }
+    /// The plan the next sync takes, and the single task that runs the syncs, one at a time.
+    @ObservationIgnored private var activityPlan: (items: [PrayerActivityItem], now: Date)?
+    @ObservationIgnored private(set) var activityTask: Task<Void, Never>?
     /// Days from today of the schedule on screen.
     private(set) var dayOffset = 0
     private(set) var isLocating = false
@@ -57,6 +70,7 @@ final class PrayerTimesModel {
         adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
         adhanSound = try settingsRepository.value(for: .adhanSound)
         prayerAlarm = try settingsRepository.value(for: .prayerAlarm)
+        activityLead = try settingsRepository.value(for: .prayerActivity)
         publishWidget()
     }
 
@@ -124,15 +138,34 @@ final class PrayerTimesModel {
     /// What the widgets show (``PrayerWidgetSnapshot``): yesterday's times and those of the next
     /// ``PrayerWidgetSnapshot/days`` days, the Hijri offset and today's adhkar, or nothing without a location. After
     /// every change to the location, the calculation or the iqama, when the day changes, so the days ahead stay
-    /// filled, and when an adhkar period's progress changes (`AthkarApp`).
+    /// filled, and when an adhkar period's progress changes (`AthkarApp`). The Live Activities follow the same times.
     func publishWidget(now: Date = Date()) {
         guard location != nil else {
             widget.publish(nil)
+            syncActivities(with: nil, now: now)
             return
         }
         let schedules = (-1..<PrayerWidgetSnapshot.days).compactMap { schedule(dayOffset: $0, now: now) }
-        widget.publish(PrayerWidgetSnapshot(zone: zone, schedules: schedules, delays: iqama,
-                                            hijriOffset: settings.hijriOffset, adhkar: widgetAdhkar()))
+        let snapshot = PrayerWidgetSnapshot(zone: zone, schedules: schedules, delays: iqama,
+                                            hijriOffset: settings.hijriOffset, adhkar: widgetAdhkar())
+        widget.publish(snapshot)
+        syncActivities(with: snapshot, now: now)
+    }
+
+    /// Plans the Live Activities of `snapshot`'s next prayers and hands them to iOS. A call made while a sync runs is
+    /// taken up after it; only the last plan is.
+    private func syncActivities(with snapshot: PrayerWidgetSnapshot?, now: Date) {
+        guard let activities else { return }
+        activitiesAllowed = activities.isAllowed
+        activityPlan = (PrayerActivityItem.plan(snapshot, lead: activityLead, now: now), now)
+        guard activityTask == nil else { return }
+        activityTask = Task { [weak self] in
+            while let self, let plan = self.activityPlan {
+                self.activityPlan = nil
+                self.heldActivities = await activities.sync(plan.items, now: plan.now)
+            }
+            self?.activityTask = nil
+        }
     }
 
     static func localDate(daysFromToday offset: Int, now: Date, in zone: TimeZone) -> String {
@@ -221,6 +254,7 @@ final class PrayerTimesModel {
             adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
             adhanSound = try settingsRepository.value(for: .adhanSound)
             prayerAlarm = try settingsRepository.value(for: .prayerAlarm)
+            activityLead = try settingsRepository.value(for: .prayerActivity)
         } catch {
             report(error)
         }
@@ -240,6 +274,7 @@ final class PrayerTimesModel {
             adhkarFollowUps = try settingsRepository.value(for: .adhkarFollowUps)
             adhanSound = try settingsRepository.value(for: .adhanSound)
             prayerAlarm = try settingsRepository.value(for: .prayerAlarm)
+            activityLead = try settingsRepository.value(for: .prayerActivity)
             locationProblem = nil
         } catch {
             report(error)
@@ -312,6 +347,19 @@ final class PrayerTimesModel {
             report(error)
             return false
         }
+    }
+
+    /// Stores «عدّاد الصلاة», then schedules its Live Activities with the new minutes, or ends them with 0. A refused
+    /// write is reported and changes nothing.
+    func setActivityLead(_ minutes: Int) {
+        do {
+            try settingsRepository.set(minutes, for: .prayerActivity)
+            activityLead = minutes
+        } catch {
+            report(error)
+            return
+        }
+        publishWidget()
     }
 
     /// Sets «صوت الأذان». Returns whether it was stored; a refused write is reported and changes nothing.
